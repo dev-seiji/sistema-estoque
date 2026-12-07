@@ -15,7 +15,8 @@ class Firearm extends Model
 {
     use LogsActivity, SoftDeletes;
 
-    protected $guarded = ['id'];
+    /** open_service_order_id só muda pelas Actions, por atribuição direta (docs/modelo-de-dados.md). */
+    protected $guarded = ['id', 'open_service_order_id'];
 
     protected function casts(): array
     {
@@ -60,7 +61,6 @@ class Firearm extends Model
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontLogEmptyChanges()
             ->logExcept(['serial_number', 'registry_number']);
     }
 }

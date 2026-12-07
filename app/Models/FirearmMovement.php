@@ -17,6 +17,9 @@ class FirearmMovement extends Model
 
     protected $guarded = ['id'];
 
+    /** Mesmo default do banco. */
+    protected $attributes = ['is_reversal' => false];
+
     protected function casts(): array
     {
         return [

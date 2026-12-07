@@ -43,12 +43,11 @@ it('cria os 2 triggers do livro', function () {
     expect($triggers)->toContain('trg_firearm_movements_immutable', 'trg_firearm_movements_reversal_target');
 });
 
-it('usa ON DELETE RESTRICT em todas as FKs do domínio', function () {
+it('usa ON DELETE RESTRICT em todas as FKs, inclusive as dos pacotes', function () {
     $fks = DB::select(
         "SELECT conrelid::regclass::text AS tabela, confrelid::regclass::text AS alvo, conname, confdeltype
            FROM pg_constraint
-          WHERE contype = 'f' AND conrelid::regclass::text IN (".implode(',', array_fill(0, count(TABELAS_DE_DOMINIO), '?')).')',
-        TABELAS_DE_DOMINIO
+          WHERE contype = 'f' AND connamespace = 'public'::regnamespace"
     );
 
     expect($fks)->not->toBeEmpty();
@@ -68,4 +67,43 @@ it('grava properties e attribute_changes do activity_log em JSONB', function () 
     ))->pluck('data_type', 'column_name');
 
     expect($tipos->all())->toEqual(['properties' => 'jsonb', 'attribute_changes' => 'jsonb']);
+});
+
+it('grava os snapshots e os detalhes da conciliação em JSONB', function () {
+    $colunas = ['service_orders.owner_snapshot', 'service_orders.firearm_snapshot',
+        'firearm_movements.delivery_snapshot', 'firearm_reconciliations.details'];
+
+    foreach ($colunas as $coluna) {
+        [$tabela, $nome] = explode('.', $coluna);
+        expect(DB::scalar('SELECT data_type FROM information_schema.columns WHERE table_name = ? AND column_name = ?', [$tabela, $nome]))
+            ->toBe('jsonb', $coluna);
+    }
+});
+
+it('usa TIMESTAMPTZ em todas as datas e horas', function () {
+    $semFuso = collect(DB::select(
+        "SELECT table_name || '.' || column_name AS coluna FROM information_schema.columns
+          WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'"
+    ))->pluck('coluna');
+
+    expect($semFuso->all())->toBe([]);
+});
+
+it('troca o UNIQUE de e-mail pelo índice parcial', function () {
+    expect(DB::scalar("SELECT count(*) FROM pg_indexes WHERE indexname = 'users_email_unique'"))->toBe(0);
+});
+
+it('cria todos os CHECKs do modelo de dados', function () {
+    $nomes = ['chk_owners_document_type', 'chk_owners_document', 'chk_owners_responsible', 'chk_owners_responsible_cpf',
+        'chk_firearms_type', 'chk_firearms_brand', 'chk_firearms_serial_number', 'chk_firearms_registry_system',
+        'chk_document_sequences_prefix', 'chk_service_orders_transit_doc_type', 'chk_service_orders_status',
+        'chk_firearm_movements_direction', 'chk_firearm_reconciliations_status'];
+
+    expect(collect(DB::select("SELECT conname FROM pg_constraint WHERE contype = 'c'"))->pluck('conname'))
+        ->toContain(...$nomes);
+});
+
+it('cria os índices não parciais do livro e da OS', function () {
+    expect(collect(DB::select('SELECT indexname FROM pg_indexes'))->pluck('indexname'))
+        ->toContain('idx_service_orders_owner', 'idx_firearm_movements_firearm', 'idx_firearm_movements_occurred');
 });

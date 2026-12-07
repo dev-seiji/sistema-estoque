@@ -47,7 +47,7 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 
 ## Mascaramento
 - **Para `viewer` (telas, listas e exportacoes):** CPF como `***.456.789-**`. Os demais documentos e o numero de serie mostram so os 4 ultimos caracteres. Telefone, e-mail e endereco ficam ocultos.
-- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password` e `remember_token`. A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `tapActivity`. Os eventos de negocio levam so ids e o codigo da OS.
+- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password` e `remember_token`. A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `beforeActivityLogged` (nome da v5; o `tapActivity` da v4 nao existe mais). Como o `logExcept` compara nomes exatos, `owners.address_*` e listado coluna a coluna. Os eventos de negocio levam so ids e o codigo da OS.
 - **Logs do Laravel (`storage/logs`):** nunca logar request com esses campos. Ja e o padrao com `APP_DEBUG=false`.
 - **Termos impressos e livro em PDF:** CPF completo, porque o documento legal precisa dele.
 

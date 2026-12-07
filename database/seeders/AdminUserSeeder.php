@@ -22,7 +22,8 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        if (! $this->command || ! $this->command->getInput()->isInteractive()) {
+        // Mesmo critério do Laravel (ConfiguresPrompts): sem terminal, o ask() devolve null e o laço não termina.
+        if (! $this->command || $this->command->option('no-interaction') || ! defined('STDIN') || ! stream_isatty(STDIN)) {
             throw new RuntimeException(
                 'Nenhum usuário admin existe e o console não é interativo. '
                 .'Rode php artisan db:seed num console interativo para digitar nome, e-mail e senha do admin.'
@@ -46,11 +47,11 @@ class AdminUserSeeder extends Seeder
         }
 
         while (true) {
-            $password = (string) $this->command->secret('Senha do admin (mínimo 12 caracteres)');
+            $password = (string) $this->command->secret('Senha do admin (mínimo 12 caracteres)', false);
 
             if (mb_strlen($password) < 12) {
                 $this->command->error('A senha precisa ter pelo menos 12 caracteres.');
-            } elseif ($password !== (string) $this->command->secret('Repita a senha')) {
+            } elseif ($password !== (string) $this->command->secret('Repita a senha', false)) {
                 $this->command->error('As senhas não conferem.');
             } else {
                 break;

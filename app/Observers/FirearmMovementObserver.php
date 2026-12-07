@@ -2,7 +2,7 @@
 
 namespace App\Observers;
 
-use App\Exceptions\Domain\ImmutableRecordException;
+use App\Exceptions\ImmutableRecordException;
 use App\Models\FirearmMovement;
 
 class FirearmMovementObserver

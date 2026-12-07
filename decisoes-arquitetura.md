@@ -449,11 +449,11 @@ Os mesmos da v1, nas versões para Laravel 13 e PHP 8.4 (`DECISOES.md` D10, conf
 
 - O OpenSpout fica no 4.x porque o `filament/actions` 5 exige `^4.23`.
 - O Pest 4 usa o PHPUnit 12, o mesmo do esqueleto do Laravel 13. O Pest 5 exige `laravel/framework >=13.23` e PHPUnit 13; fica para uma atualização futura.
-- O activitylog 5 mudou a API (`HasActivity` e a coluna `attribute_changes`): conferir na Fase 1 os nomes de `LogsActivity`, `logExcept` e `tapActivity`, os arquivos publicados no passo 05 e onde ficam os valores alterados, para o teste de LGPD olhar todas as colunas.
+- O activitylog 5 mudou a API (conferido na Fase 1, 07/12/2026): `Spatie\Activitylog\Models\Concerns\LogsActivity`, `LogOptions::defaults()->logAll()->logExcept([...])` (o `logExcept` compara nomes exatos), o hook `beforeActivityLogged` no lugar de `tapActivity`, 1 migration publicada no passo 05, e os valores alterados ficam em `attribute_changes`.
 - O Filament 5 traz o CSS pronto, e as cores do tema vêm do PHP (`->colors()`); não precisa de Node/npm, a não ser que se crie um tema CSS próprio.
 
 ### 7.3. Migrations
-12 passos, na ordem de `docs/modelo-de-dados.md` (substitui as 14 da v1). O `activity_log` do spatie publica as próprias migrations no passo 05 (na v4 eram 3 arquivos; conferir quantas a v5 publica, `DECISOES.md` D10).
+12 passos, na ordem de `docs/modelo-de-dados.md` (substitui as 14 da v1). O `activity_log` do spatie publica 1 migration no passo 05 (conferido na Fase 1).
 
 ### 7.4. Assinaturas das Actions
 ```php

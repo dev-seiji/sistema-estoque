@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exceptions\Domain;
+namespace App\Exceptions;
 
 abstract class DomainException extends \RuntimeException
 {

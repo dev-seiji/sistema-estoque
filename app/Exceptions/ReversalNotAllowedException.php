@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exceptions\Domain;
+namespace App\Exceptions;
 
 final class ReversalNotAllowedException extends DomainException
 {

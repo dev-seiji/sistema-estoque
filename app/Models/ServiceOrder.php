@@ -20,6 +20,9 @@ class ServiceOrder extends Model
 
     protected $guarded = ['id'];
 
+    /** Mesmos defaults do banco, para o log não registrar null -> valor. */
+    protected $attributes = ['status' => 'open', 'dpa_base_fix_pending' => false];
+
     protected function casts(): array
     {
         return [

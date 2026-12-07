@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Data;
+namespace App\DTOs;
 
 final readonly class FirearmReconciliationResult
 {

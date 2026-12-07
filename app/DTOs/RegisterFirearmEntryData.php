@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Data;
+namespace App\DTOs;
 
 use App\Enums\FirearmType;
 use App\Enums\RegistrySystem;
