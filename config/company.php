@@ -1,0 +1,14 @@
+<?php
+
+// Dados da oficina para cabeçalho legal, termos e tema (Fases 3 e 4). Valores vêm do .env.
+return [
+    'name' => env('COMPANY_NAME'),
+    'cnpj' => env('COMPANY_CNPJ'),
+    'address' => env('COMPANY_ADDRESS'),
+    'phone' => env('COMPANY_PHONE'),
+    'gunsmith_name' => env('COMPANY_GUNSMITH_NAME'),
+    'gunsmith_pf_license' => env('COMPANY_GUNSMITH_PF_LICENSE'),
+    'privacy_contact' => env('COMPANY_PRIVACY_CONTACT'),
+    'logo_path' => env('COMPANY_LOGO_PATH'),
+    'primary_color' => env('COMPANY_PRIMARY_COLOR'),
+];
