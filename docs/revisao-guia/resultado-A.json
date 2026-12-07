@@ -1,0 +1,830 @@
+[
+ {
+  "id": "F1-001",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-002",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-003",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-004",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-005",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-006",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-007",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-008",
+  "status": "ajustar",
+  "motivo": "O activitylog 5.1.6 publica uma única migration (create_activity_log_table), com properties e attribute_changes em json (não jsonb) e timestamps sem fuso; a pendência de D10 pode ser fechada. O Blueprint do Laravel 13 não gera índice parcial no PostgreSQL, então ele precisa de SQL bruto.",
+  "ajuste": "São 12 passos. No passo 05 o activitylog 5 publica 1 migration (`php artisan vendor:publish --provider=\"Spatie\\Activitylog\\ActivitylogServiceProvider\" --tag=\"activitylog-migrations\"`); nela, trocar `json` por `jsonb` em `properties` e `attribute_changes` e `timestamps()` por `timestampsTz()`. Publicar a do spatie/permission (04) e a do activitylog (05) antes de criar as migrations 06-12, porque o nome publicado leva a data e hora atuais e é isso que define a ordem. Como a tabela `users` padrão já foi migrada na Fase 0, as alterações nela (feitas na própria migration 0001_01_01_000000) exigem `migrate:fresh`: o `->unique()` de `email` sai e entra `DB::statement('CREATE UNIQUE INDEX uq_users_email_active ON users (email) WHERE deleted_at IS NULL')` (o Blueprint não cria índice parcial). Atualizar também a linha 05 de `docs/modelo-de-dados.md` e a 7.3 da arquitetura.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/spatie/laravel-activitylog/src/ActivitylogServiceProvider.php:20-22 (hasMigrations(['create_activity_log_table'])); vendor/spatie/laravel-activitylog/database/migrations/create_activity_log_table.php.stub ($table->json('attribute_changes'), $table->json('properties')); UPGRADING.md:13 'single consolidated migration'; vendor/laravel/framework/.../PostgresGrammar.php:385 compileIndex sem WHERE"
+ },
+ {
+  "id": "F1-009",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-010",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-011",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-012",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-013",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-014",
+  "status": "ajustar",
+  "motivo": "A migration padrão de users usa timestamps() (timestamp sem fuso) e email->unique(); o modelo de dados exige TIMESTAMPTZ e só o índice parcial.",
+  "ajuste": "`users` ganha `is_active`, `created_by`, `updated_by` (FK `users`, `restrictOnDelete`), `softDeletesTz()` e `timestampsTz()` no lugar de `timestamps()`; o `->unique()` de `email` sai e o índice parcial `uq_users_email_active` entra por `DB::statement`",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "database/migrations/0001_01_01_000000_create_users_table.php ($table->string('email')->unique(); $table->timestamps()); docs/modelo-de-dados.md:18,26"
+ },
+ {
+  "id": "F1-015",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-016",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-017",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-018",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-019",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-020",
+  "status": "ajustar",
+  "motivo": "Na v5 é uma migration só, e ela cria as duas colunas como json; sem editar, elas não ficam em JSONB.",
+  "ajuste": "1 migration publicada pelo activitylog 5 (`create_activity_log_table`); editar para `jsonb('attribute_changes')`, `jsonb('properties')` e `timestampsTz()`",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/spatie/laravel-activitylog/database/migrations/create_activity_log_table.php.stub"
+ },
+ {
+  "id": "F1-021",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-022",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-023",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-024",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-025",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-026",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-027",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-028",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-029",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-030",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-031",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-032",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-033",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-034",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-035",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-036",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-037",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-038",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-039",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-040",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-041",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-042",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-043",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-044",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-045",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-046",
+  "status": "ajustar",
+  "motivo": "No activitylog 5, os defaults de LogOptions não registram nenhum atributo: só logExcept não grava mudança nenhuma, e o teste da LGPD passaria sem provar nada. É preciso logAll() + logExcept, e os namespaces mudaram.",
+  "ajuste": "Em `Owner`, `Firearm`, `ServiceOrder` e `User`: `use Spatie\\Activitylog\\Models\\Concerns\\LogsActivity;` e `getActivitylogOptions(): LogOptions` (`Spatie\\Activitylog\\Support\\LogOptions`) retornando `LogOptions::defaults()->logAll()->logOnlyDirty()->logExcept([...])`, com todos os campos da \"Lista única de campos protegidos\" (`docs/lgpd.md`) do Model e os textos livres (`notes`, `service_requested`, `service_performed`, `reference_notes`, `dpa_base_fix_notes`); em `User`, também `password` e `remember_token`. Os valores alterados ficam em `activity_log.attribute_changes`. `FirearmMovement`, `DocumentSequence` e `FirearmReconciliation` não usam `LogsActivity`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/spatie/laravel-activitylog/src/Models/Concerns/LogsActivity.php:182-235 (attributesToBeLogged só soma fillable/unguarded/logAttributes; logExcept só subtrai); src/Support/LogOptions.php:21-23,42,104; UPGRADING.md:83,90,100"
+ },
+ {
+  "id": "F1-047",
+  "status": "ajustar",
+  "motivo": "`tapActivity` não existe no activitylog 5: foi renomeado para `beforeActivityLogged($activity, $event)`. Com o nome antigo, o método nunca é chamado.",
+  "ajuste": "`beforeActivityLogged(Activity $activity, string $eventName)` (no Model) registra a mudança de um texto livre só como \"alterado\": por exemplo `$activity->properties = collect(['free_text_changed' => array_keys(array_intersect_key($this->getChanges(), array_flip([...textos livres])))])`, sem o conteúdo. Trocar `tapActivity` por `beforeActivityLogged` também em `docs/lgpd.md` (Mascaramento).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/spatie/laravel-activitylog/UPGRADING.md:75; vendor/spatie/laravel-activitylog/src/Actions/LogActivityAction.php:57-67"
+ },
+ {
+  "id": "F1-048",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-049",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-050",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-051",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F1-052",
+  "status": "ajustar",
+  "motivo": "O AdminUserSeeder pede a senha interativamente, então não pode rodar no seed dos testes (php artisan test não é interativo); as Fases 2 e 3 só precisam dos papéis nos testes.",
+  "ajuste": "**Seeders:** `RolesAndPermissionsSeeder` (papéis `admin`, `operator`, `viewer`) e `AdminUserSeeder` (senha do admin pedida na hora com `$this->command->secret()`, nunca no código; se não houver terminal interativo ou `app()->runningUnitTests()`, não roda). Rodar no desenvolvimento já nesta fase (`migrate:fresh --seed`), porque as Fases 2 e 3 dependem deles. Nos testes, semear só os papéis (`$this->seed(RolesAndPermissionsSeeder::class)` no `beforeEach`) e criar o admin pela factory.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "tests/Pest.php:18 (RefreshDatabase comentado); phpunit.xml:26-27 (estoque_test)"
+ },
+ {
+  "id": "F2-001",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-002",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-003",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-004",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-005",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-006",
+  "status": "ajustar",
+  "motivo": "No PostgreSQL, depois de um erro a transação fica abortada (25P02) e o Laravel não repete 23505 (o retry é só para deadlock e serialização), então capturar dentro do callback não funciona. Sem dizer onde capturar, a conversão falha.",
+  "ajuste": "Erro 23505 (violação de unicidade) vira a exceção de domínio certa, nunca erro 500: capturar `QueryException` com `getCode() === '23505'` **fora** do `DB::transaction` (o PostgreSQL aborta a transação no erro, e o `attempts: 3` só repete deadlock e falha de serialização).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/laravel/framework/src/Illuminate/Database/DetectsConcurrencyErrors.php:12; decisoes-arquitetura.md:88,91"
+ },
+ {
+  "id": "F2-007",
+  "status": "ajustar",
+  "motivo": "Nenhuma Action cadastra dono (D6), então a validação do dígito verificador de CPF e CNPJ precisa de um lugar próprio que a Fase 3 (formulário) e a saída (CPF de quem retira) reutilizem.",
+  "ajuste": "Textos normalizados antes de gravar: `trim`; documentos só com dígitos; marca e série em maiúsculas, e a série sem nenhum espaço (só `A-Z`, `0-9`, `.`, `/` e `-`). O dígito verificador de CPF e CNPJ é validado por uma regra única (por exemplo `App\\Rules\\CpfCnpj`), usada pelo cadastro do dono (formulário, Fase 3) e pela `RegisterFirearmExitAction` (CPF de quem retira).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "DECISOES.md D6; decisoes-arquitetura.md:86"
+ },
+ {
+  "id": "F2-008",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-009",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-010",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-011",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-012",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-013",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-014",
+  "status": "ajustar",
+  "motivo": "Faltam dois passos da arquitetura 3.2 que mudam o resultado: validar que o dono está ativo e trocar `owner_id` da arma só depois do lock.",
+  "ajuste": "`RegisterFirearmEntryAction`: recebe um dono já cadastrado e ativo, acha ou cria a arma por marca e série normalizadas, trava a arma (se já tiver `open_service_order_id`, `FirearmAlreadyPresentException`), atualiza `owner_id` se o dono mudou, abre a OS, grava os snapshots e o movimento de entrada e preenche `open_service_order_id`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:86-91"
+ },
+ {
+  "id": "F2-015",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-016",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-017",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-018",
+  "status": "ajustar",
+  "motivo": "\"Campos de entrega\" é vago: o CHECK `chk_so_not_delivered` exige que `service_performed`, `return_transit_doc_*` e `dpa_base_exit_*` também fiquem nulos quando a OS volta a `open`. Se só limpar `delivered_*`, o estorno quebra no banco.",
+  "ajuste": "**estornar saída:** grava um `in` de estorno, a OS volta a `open`, `open_service_order_id` volta a apontar para ela e são limpos `delivered_*`, `service_performed`, `return_transit_doc_*` e `dpa_base_exit_*` (os dados continuam no `delivery_snapshot` do movimento original; antes, data e protocolo da saída vão para `dpa_base_fix_notes`). É bloqueado se a arma ou o dono estiverem arquivados;",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:101 (chk_so_not_delivered); decisoes-arquitetura.md:104"
+ },
+ {
+  "id": "F2-019",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-020",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-021",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-022",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-023",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-024",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-025",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-026",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-027",
+  "status": "ajustar",
+  "motivo": "Com o RefreshDatabase, cada teste roda dentro de uma transação que outra conexão não enxerga, e o Pest roda num processo só. A concorrência real não acontece como está escrito.",
+  "ajuste": "Bloqueio de arma já presente, inclusive com duas entradas concorrentes (simuladas: inserir a mesma arma/OS por uma segunda conexão entre a busca e o insert, ou provocar o 23505 do índice, e conferir que vira `FirearmAlreadyPresentException`; um teste com duas conexões precisa de `DatabaseTruncation` em vez de `RefreshDatabase`).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "tests/Pest.php:3,18; decisoes-arquitetura.md:88"
+ },
+ {
+  "id": "F2-028",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-029",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-030",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-031",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-032",
+  "status": "ajustar",
+  "motivo": "Com RefreshDatabase, o erro do trigger aborta a transação do teste e qualquer consulta depois dele falha com 25P02.",
+  "ajuste": "Movimento imutável, inclusive por SQL direto (trigger): rodar o `UPDATE`/`DELETE` dentro de `DB::transaction(...)` (savepoint) para o teste poder seguir consultando depois do erro.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "tests/Pest.php:3 (RefreshDatabase)"
+ },
+ {
+  "id": "F2-033",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-034",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-035",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-036",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-037",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-038",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-039",
+  "status": "OK",
+  "motivo": "Correto e coerente com DECISOES.md, decisoes-arquitetura.md e docs/modelo-de-dados.md.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F2-040",
+  "status": "ajustar",
+  "motivo": "O lgpd.md item 3 pede que nenhum valor apareça; conferir só os nomes de campos deixaria passar um CPF gravado em properties por um evento de negócio.",
+  "ajuste": "Depois de entrada, saída, estorno e troca de senha, nenhum campo da lista única, texto livre, `password` ou `remember_token` aparece, nem pelo nome nem pelo valor (CPF, série, CRAF etc. buscados no texto JSON), em `activity_log.properties` nem em `activity_log.attribute_changes`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/lgpd.md:72"
+ }
+]

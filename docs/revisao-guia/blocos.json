@@ -1,0 +1,2025 @@
+[
+ {
+  "id": "F1-001",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Fase 1 — Banco, Enums e Models"
+ },
+ {
+  "id": "F1-002",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "A fase termina quando todas estas verificações passam:"
+ },
+ {
+  "id": "F1-003",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "lista check item 1",
+  "texto": "`php artisan migrate:fresh --seed` roda limpo num banco vazio (os 12 passos)."
+ },
+ {
+  "id": "F1-004",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "lista check item 2",
+  "texto": "No `psql`, os CHECKs, índices parciais, os 2 triggers do livro e as FKs `ON DELETE RESTRICT` existem como em `docs/modelo-de-dados.md`."
+ },
+ {
+  "id": "F1-005",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "lista check item 3",
+  "texto": "Os 3 papéis e o usuário admin existem depois do seed."
+ },
+ {
+  "id": "F1-006",
+  "secao": "F1",
+  "subsecao": null,
+  "tipo": "lista check item 4",
+  "texto": "Os Models carregam suas relações no `php artisan tinker`, e um `update` num movimento do livro é barrado pelo Observer."
+ },
+ {
+  "id": "F1-007",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "titulo",
+  "texto": "Migrations, nesta ordem"
+ },
+ {
+  "id": "F1-008",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "parágrafo",
+  "texto": "São 12 passos. O `activity_log` do spatie publica as próprias migrations no passo 05 (na v4 eram 3 arquivos; conferir quantas a v5 publica, D10). Como a tabela `users` padrão já foi migrada na Fase 0, as alterações dela exigem `migrate:fresh`: o índice único padrão de `email` dá lugar ao índice parcial `uq_users_email_active (email) WHERE deleted_at IS NULL`."
+ },
+ {
+  "id": "F1-009",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 0 coluna 0 (cabeçalho)",
+  "texto": "Ordem"
+ },
+ {
+  "id": "F1-010",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 0 coluna 1 (cabeçalho)",
+  "texto": "Migration"
+ },
+ {
+  "id": "F1-011",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 0 coluna 2 (cabeçalho)",
+  "texto": "Atenção"
+ },
+ {
+  "id": "F1-012",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 1 coluna 0",
+  "texto": "01–03"
+ },
+ {
+  "id": "F1-013",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 1 coluna 1",
+  "texto": "Padrão do Laravel: `users`, `cache`, `jobs`"
+ },
+ {
+  "id": "F1-014",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 1 coluna 2",
+  "texto": "`users` ganha `is_active`, `created_by`, `updated_by`, `deleted_at` e o índice parcial"
+ },
+ {
+  "id": "F1-015",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 2 coluna 0",
+  "texto": "04"
+ },
+ {
+  "id": "F1-016",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 2 coluna 1",
+  "texto": "`create_permission_tables`"
+ },
+ {
+  "id": "F1-017",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 2 coluna 2",
+  "texto": "Publicada pelo spatie"
+ },
+ {
+  "id": "F1-018",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 3 coluna 0",
+  "texto": "05"
+ },
+ {
+  "id": "F1-019",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 3 coluna 1",
+  "texto": "`activity_log`"
+ },
+ {
+  "id": "F1-020",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 3 coluna 2",
+  "texto": "migrations publicadas pelo activitylog 5; `properties` e `attribute_changes` em JSONB"
+ },
+ {
+  "id": "F1-021",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 4 coluna 0",
+  "texto": "06"
+ },
+ {
+  "id": "F1-022",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 4 coluna 1",
+  "texto": "`create_owners_table`"
+ },
+ {
+  "id": "F1-023",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 4 coluna 2",
+  "texto": "CPF ou CNPJ, só dígitos; para CNPJ, nome e CPF do responsável"
+ },
+ {
+  "id": "F1-024",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 5 coluna 0",
+  "texto": "07"
+ },
+ {
+  "id": "F1-025",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 5 coluna 1",
+  "texto": "`create_firearms_table`"
+ },
+ {
+  "id": "F1-026",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 5 coluna 2",
+  "texto": "`open_service_order_id` **sem FK** ainda; série em maiúsculas, CHECK que não aceita vazio"
+ },
+ {
+  "id": "F1-027",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 6 coluna 0",
+  "texto": "08"
+ },
+ {
+  "id": "F1-028",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 6 coluna 1",
+  "texto": "`create_document_sequences_table`"
+ },
+ {
+  "id": "F1-029",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 6 coluna 2",
+  "texto": ""
+ },
+ {
+  "id": "F1-030",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 7 coluna 0",
+  "texto": "09"
+ },
+ {
+  "id": "F1-031",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 7 coluna 1",
+  "texto": "`create_service_orders_table`"
+ },
+ {
+  "id": "F1-032",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 7 coluna 2",
+  "texto": "Snapshots JSONB; índice \"uma OS aberta por arma\""
+ },
+ {
+  "id": "F1-033",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 8 coluna 0",
+  "texto": "10"
+ },
+ {
+  "id": "F1-034",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 8 coluna 1",
+  "texto": "`create_firearm_movements_table`"
+ },
+ {
+  "id": "F1-035",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 8 coluna 2",
+  "texto": "Com os 2 triggers: imutabilidade e validação do estorno"
+ },
+ {
+  "id": "F1-036",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 9 coluna 0",
+  "texto": "11"
+ },
+ {
+  "id": "F1-037",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 9 coluna 1",
+  "texto": "`add_open_service_order_fk_to_firearms`"
+ },
+ {
+  "id": "F1-038",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 9 coluna 2",
+  "texto": "Fecha a FK circular"
+ },
+ {
+  "id": "F1-039",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 10 coluna 0",
+  "texto": "12"
+ },
+ {
+  "id": "F1-040",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 10 coluna 1",
+  "texto": "`create_firearm_reconciliations_table`"
+ },
+ {
+  "id": "F1-041",
+  "secao": "F1",
+  "subsecao": "Migrations, nesta ordem",
+  "tipo": "tabela linha 10 coluna 2",
+  "texto": ""
+ },
+ {
+  "id": "F1-042",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "titulo",
+  "texto": "Código"
+ },
+ {
+  "id": "F1-043",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 1",
+  "texto": "**Enums:** `FirearmType`, `RegistrySystem`, `TransitDocType`, `OwnerDocumentType`, `ServiceOrderStatus`, `MovementDirection`, `UserRole`."
+ },
+ {
+  "id": "F1-044",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 2",
+  "texto": "**Models:** `User`, `Owner`, `Firearm`, `ServiceOrder`, `FirearmMovement`, `DocumentSequence`, `FirearmReconciliation`."
+ },
+ {
+  "id": "F1-045",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 2 > item 1",
+  "texto": "`SoftDeletes` em `users`, `owners` e `firearms`."
+ },
+ {
+  "id": "F1-046",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 2 > item 2",
+  "texto": "`LogsActivity` com `logExcept` de todos os campos da \"Lista única de campos protegidos\" (`docs/lgpd.md`) e dos textos livres (`notes`, `service_requested`, `service_performed`, `reference_notes`, `dpa_base_fix_notes`); em `User`, também `password` e `remember_token`. `FirearmMovement` não usa `LogsActivity`, porque já é o livro."
+ },
+ {
+  "id": "F1-047",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 2 > item 3",
+  "texto": "`tapActivity` registra a mudança de um texto livre só como \"alterado\", sem o conteúdo."
+ },
+ {
+  "id": "F1-048",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 2 > item 4",
+  "texto": "`User` com `implements FilamentUser`, o trait `HasRoles` e `canAccessPanel()` com `is_active && ! trashed()`."
+ },
+ {
+  "id": "F1-049",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 3",
+  "texto": "**`FirearmMovementObserver`:** bloqueia update e delete do livro pelo Eloquent (`ImmutableRecordException`); o trigger bloqueia pelo SQL."
+ },
+ {
+  "id": "F1-050",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 4",
+  "texto": "**Exceções de domínio:** `FirearmAlreadyPresentException`, `FirearmNotPresentException`, `WithdrawerNotOwnerException`, `ReversalNotAllowedException`, `ImmutableRecordException`."
+ },
+ {
+  "id": "F1-051",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 5",
+  "texto": "**DTOs:** `RegisterFirearmEntryData`, `RegisterFirearmExitData`, `FirearmReconciliationResult`."
+ },
+ {
+  "id": "F1-052",
+  "secao": "F1",
+  "subsecao": "Código",
+  "tipo": "lista ordered item 6",
+  "texto": "**Seeders:** `RolesAndPermissionsSeeder` (papéis `admin`, `operator`, `viewer`) e `AdminUserSeeder` (senha do admin pedida na hora, nunca no código). Rodar no desenvolvimento já nesta fase, porque as Fases 2 e 3 dependem deles."
+ },
+ {
+  "id": "F2-001",
+  "secao": "F2",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Fase 2 — Domínio e testes"
+ },
+ {
+  "id": "F2-002",
+  "secao": "F2",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "A fase termina quando `php artisan test` passa com todos os testes abaixo, contra o PostgreSQL real (`estoque_test`), inclusive os que tentam burlar o livro por SQL direto."
+ },
+ {
+  "id": "F2-003",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "titulo",
+  "texto": "Regras que valem em todas as Actions"
+ },
+ {
+  "id": "F2-004",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 1",
+  "texto": "Tudo dentro de `DB::transaction(..., attempts: 3)`, gravando o livro só pelo executor único `ApplyFirearmMovement`."
+ },
+ {
+  "id": "F2-005",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 2",
+  "texto": "Locks sempre na mesma ordem: `firearms`, depois `service_orders`, depois `document_sequences`."
+ },
+ {
+  "id": "F2-006",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 3",
+  "texto": "Erro 23505 (violação de unicidade) vira a exceção de domínio certa, nunca erro 500."
+ },
+ {
+  "id": "F2-007",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 4",
+  "texto": "Textos normalizados antes de gravar: `trim`; documentos só com dígitos; marca e série em maiúsculas, e a série sem nenhum espaço (só `A-Z`, `0-9`, `.`, `/` e `-`). CPF e CNPJ têm o dígito verificador validado."
+ },
+ {
+  "id": "F2-008",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 5",
+  "texto": "Só o dono retira: o CPF de quem retira é comparado com o `owner_snapshot` (o CPF do responsável, quando o dono é CNPJ)."
+ },
+ {
+  "id": "F2-009",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 6",
+  "texto": "Estorno: só o **último** movimento da arma, só pelo `admin`, com motivo de no mínimo 10 caracteres, e cada movimento só uma vez."
+ },
+ {
+  "id": "F2-010",
+  "secao": "F2",
+  "subsecao": "Regras que valem em todas as Actions",
+  "tipo": "lista bullet item 7",
+  "texto": "Eventos de auditoria: `custody.entry`, `custody.exit` e `custody.reversal`, só com ids e o código da OS."
+ },
+ {
+  "id": "F2-011",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "titulo",
+  "texto": "Construir"
+ },
+ {
+  "id": "F2-012",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 1",
+  "texto": "`ApplyFirearmMovement`: grava o movimento no livro; só roda dentro de transação."
+ },
+ {
+  "id": "F2-013",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2",
+  "texto": "`SequenceGenerator`: numeração das OS em `document_sequences`."
+ },
+ {
+  "id": "F2-014",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 3",
+  "texto": "`RegisterFirearmEntryAction`: recebe um dono já cadastrado, acha ou cria a arma por marca e série normalizadas, abre a OS, grava os snapshots e o movimento de entrada e preenche `open_service_order_id`."
+ },
+ {
+  "id": "F2-015",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 4",
+  "texto": "`RegisterFirearmExitAction`: confere o CPF de quem retira, grava o `delivery_snapshot`, fecha a OS, grava a saída e limpa `open_service_order_id`."
+ },
+ {
+  "id": "F2-016",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5",
+  "texto": "`ReverseFirearmMovementAction`:"
+ },
+ {
+  "id": "F2-017",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5 > item 1",
+  "texto": "**estornar entrada:** exige que a OS ainda seja a aberta da arma; grava um `out` de estorno, a OS passa a `reversed` e `open_service_order_id` é limpo;"
+ },
+ {
+  "id": "F2-018",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5 > item 2",
+  "texto": "**estornar saída:** grava um `in` de estorno, a OS volta a `open`, `open_service_order_id` volta a apontar para ela e os campos de entrega são limpos (os dados continuam no `delivery_snapshot` do movimento original). É bloqueado se a arma ou o dono estiverem arquivados;"
+ },
+ {
+  "id": "F2-019",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5 > item 3",
+  "texto": "**DPA-BASE:** marca `dpa_base_fix_pending` **só se a direção estornada já foi lançada** (um `in` com `dpa_base_entry_at` ou um `out` com `dpa_base_exit_at`). Antes de limpar `dpa_base_exit_*`, copia data e protocolo para `dpa_base_fix_notes`."
+ },
+ {
+  "id": "F2-020",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6",
+  "texto": "Bloqueio de soft delete para arma presente e para dono com OS aberta."
+ },
+ {
+  "id": "F2-021",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7",
+  "texto": "`ReconcileFirearmsAction` e o comando `php artisan firearms:reconcile`:"
+ },
+ {
+  "id": "F2-022",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7 > item 1",
+  "texto": "`--dry-run` não grava nada e devolve código diferente de zero quando acha divergência;"
+ },
+ {
+  "id": "F2-023",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7 > item 2",
+  "texto": "`--database=<nome>` aponta para outro banco e funciona mesmo com `config:cache`;"
+ },
+ {
+  "id": "F2-024",
+  "secao": "F2",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7 > item 3",
+  "texto": "agendado no `schedule` do Laravel para todo dia às 12:00."
+ },
+ {
+  "id": "F2-025",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "titulo",
+  "texto": "Testes Pest"
+ },
+ {
+  "id": "F2-026",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 1",
+  "texto": "Entrada e saída com sucesso."
+ },
+ {
+  "id": "F2-027",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 2",
+  "texto": "Bloqueio de arma já presente, inclusive com duas entradas concorrentes."
+ },
+ {
+  "id": "F2-028",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 3",
+  "texto": "Saída de arma ausente bloqueada."
+ },
+ {
+  "id": "F2-029",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 4",
+  "texto": "Retirada por CPF diferente do dono bloqueada."
+ },
+ {
+  "id": "F2-030",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 5",
+  "texto": "Dono CNPJ com o CPF do responsável."
+ },
+ {
+  "id": "F2-031",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 6",
+  "texto": "Número de série vazio bloqueado; CPF ou CNPJ com dígito verificador errado bloqueado."
+ },
+ {
+  "id": "F2-032",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 7",
+  "texto": "Movimento imutável, inclusive por SQL direto (trigger)."
+ },
+ {
+  "id": "F2-033",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 8",
+  "texto": "Estorno de entrada e de saída, com o `delivery_snapshot` preservado."
+ },
+ {
+  "id": "F2-034",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 9",
+  "texto": "Estorno de movimento que não é o último bloqueado; motivo com menos de 10 caracteres bloqueado."
+ },
+ {
+  "id": "F2-035",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 10",
+  "texto": "Estorno duplicado e estorno de estorno bloqueados."
+ },
+ {
+  "id": "F2-036",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 11",
+  "texto": "Estorno de saída com arma ou dono arquivado bloqueado."
+ },
+ {
+  "id": "F2-037",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 12",
+  "texto": "Soft delete de arma presente e de dono com OS aberta bloqueados."
+ },
+ {
+  "id": "F2-038",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 13",
+  "texto": "`dpa_base_fix_pending` marcado só quando a direção estornada já tinha sido lançada; no estorno de saída, `dpa_base_fix_notes` recebe data e protocolo antes de limpar `dpa_base_exit_*`."
+ },
+ {
+  "id": "F2-039",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 14",
+  "texto": "Divergência detectada na conciliação, com `--dry-run` devolvendo código diferente de zero."
+ },
+ {
+  "id": "F2-040",
+  "secao": "F2",
+  "subsecao": "Testes Pest",
+  "tipo": "lista check item 15",
+  "texto": "Depois de entrada, saída, estorno e troca de senha, nenhum campo da lista única, texto livre, `password` ou `remember_token` aparece em `activity_log.properties` nem em `activity_log.attribute_changes`."
+ },
+ {
+  "id": "F3-001",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Fase 3 — Policies e painel Filament"
+ },
+ {
+  "id": "F3-002",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "A fase termina quando todas estas verificações passam (termos, livro e exportações são conferidos na Fase 4):"
+ },
+ {
+  "id": "F3-003",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "lista check item 1",
+  "texto": "Testes de Policy cobrem cada linha da matriz que é tela ou ação do painel, para os 3 papéis."
+ },
+ {
+  "id": "F3-004",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "lista check item 2",
+  "texto": "Logado como `viewer`, nenhuma tela de lista, tela de detalhe ou widget mostra um campo da lista única sem máscara."
+ },
+ {
+  "id": "F3-005",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "lista check item 3",
+  "texto": "Usuário desativado ou arquivado não entra no painel."
+ },
+ {
+  "id": "F3-006",
+  "secao": "F3",
+  "subsecao": null,
+  "tipo": "lista check item 4",
+  "texto": "Entrada, saída, estorno e \"Estornar e Duplicar\" funcionam pelas telas, e um erro de domínio aparece como notificação, nunca como erro 500."
+ },
+ {
+  "id": "F3-007",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "titulo",
+  "texto": "Matriz de permissões"
+ },
+ {
+  "id": "F3-008",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 0 coluna 0 (cabeçalho)",
+  "texto": "Ação"
+ },
+ {
+  "id": "F3-009",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 0 coluna 1 (cabeçalho)",
+  "texto": "`admin`"
+ },
+ {
+  "id": "F3-010",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 0 coluna 2 (cabeçalho)",
+  "texto": "`operator`"
+ },
+ {
+  "id": "F3-011",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 0 coluna 3 (cabeçalho)",
+  "texto": "`viewer`"
+ },
+ {
+  "id": "F3-012",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 1 coluna 0",
+  "texto": "Gerenciar usuários"
+ },
+ {
+  "id": "F3-013",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 1 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-014",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 1 coluna 2",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-015",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 1 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-016",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 2 coluna 0",
+  "texto": "Ver proprietários, armas e OS"
+ },
+ {
+  "id": "F3-017",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 2 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-018",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 2 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-019",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 2 coluna 3",
+  "texto": "Sim, mascarado"
+ },
+ {
+  "id": "F3-020",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 3 coluna 0",
+  "texto": "Criar e editar proprietários e armas"
+ },
+ {
+  "id": "F3-021",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 3 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-022",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 3 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-023",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 3 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-024",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 4 coluna 0",
+  "texto": "Desativar ou arquivar cadastros"
+ },
+ {
+  "id": "F3-025",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 4 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-026",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 4 coluna 2",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-027",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 4 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-028",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 5 coluna 0",
+  "texto": "Registrar entrada e saída"
+ },
+ {
+  "id": "F3-029",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 5 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-030",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 5 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-031",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 5 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-032",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 6 coluna 0",
+  "texto": "Marcar \"Lançado\" / \"Corrigido no DPA-BASE\""
+ },
+ {
+  "id": "F3-033",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 6 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-034",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 6 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-035",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 6 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-036",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 7 coluna 0",
+  "texto": "Estornar e \"Estornar e Duplicar\""
+ },
+ {
+  "id": "F3-037",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 7 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-038",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 7 coluna 2",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-039",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 7 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-040",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 8 coluna 0",
+  "texto": "Editar `reference_notes`"
+ },
+ {
+  "id": "F3-041",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 8 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-042",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 8 coluna 2",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-043",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 8 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-044",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 9 coluna 0",
+  "texto": "Imprimir termos e o livro (Fase 4)"
+ },
+ {
+  "id": "F3-045",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 9 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-046",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 9 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-047",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 9 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-048",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 10 coluna 0",
+  "texto": "Relatórios e exportações (Fase 4)"
+ },
+ {
+  "id": "F3-049",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 10 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-050",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 10 coluna 2",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-051",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 10 coluna 3",
+  "texto": "Só os relatórios 1, 3 e 4, só em CSV/XLSX, mascarados; sem PDF"
+ },
+ {
+  "id": "F3-052",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 11 coluna 0",
+  "texto": "Auditoria e conciliação"
+ },
+ {
+  "id": "F3-053",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 11 coluna 1",
+  "texto": "Sim"
+ },
+ {
+  "id": "F3-054",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 11 coluna 2",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-055",
+  "secao": "F3",
+  "subsecao": "Matriz de permissões",
+  "tipo": "tabela linha 11 coluna 3",
+  "texto": "Não"
+ },
+ {
+  "id": "F3-056",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "titulo",
+  "texto": "Construir"
+ },
+ {
+  "id": "F3-057",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 1",
+  "texto": "Policies: `OwnerPolicy`, `FirearmPolicy`, `ServiceOrderPolicy`, `UserPolicy`, `ActivityPolicy`. Elas bloqueiam `forceDelete()` quando há histórico (OS para dono e arma; autoria de registro para usuário)."
+ },
+ {
+  "id": "F3-058",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2",
+  "texto": "Resources: `OwnerResource`, `FirearmResource`, `ServiceOrderResource`, `UserResource` e `ActivityLogResource` (somente leitura, só `admin`). Sem `DeleteAction` para OS nem para movimentos."
+ },
+ {
+  "id": "F3-059",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 3",
+  "texto": "Formulário de entrada que cadastra o dono novo antes e oferece \"nova OS para o mesmo dono\" (uma arma por OS)."
+ },
+ {
+  "id": "F3-060",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 4",
+  "texto": "Ações da OS: Saída, Estornar (com motivo), \"Estornar e Duplicar\", \"Lançado no DPA-BASE\" (entrada e saída, separadas) e \"Corrigido no DPA-BASE\". Depois de criada, a OS só aceita na tela os campos do DPA-BASE e `reference_notes` (este só para `admin`); `dpa_base_fix_notes` aparece só para leitura e só para `admin` e `operator`."
+ },
+ {
+  "id": "F3-061",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5",
+  "texto": "Ação do `admin` para apagar telefone, e-mail e endereço de um dono a pedido, depois da devolução, registrando só o evento no `activity_log` (`docs/lgpd.md`)."
+ },
+ {
+  "id": "F3-062",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6",
+  "texto": "Helper de máscara para `viewer` em **tabelas, telas de detalhe, widgets e exports**: CPF como `***.456.789-**`; série e documentos só com os 4 últimos caracteres; telefone, e-mail e endereço ocultos."
+ },
+ {
+  "id": "F3-063",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7",
+  "texto": "Widgets: `FirearmsPresentWidget`, `DpaBasePendingWidget` (entrada, saída e correção pendentes, a mais antiga primeiro) e `ReconciliationAlertWidget`."
+ },
+ {
+  "id": "F3-064",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 8",
+  "texto": "Filtros: armas por série, marca, modelo, dono e \"na oficina agora\"; donos por nome, telefone e CPF/CNPJ; OS por código, série, dono, período, status, operador e \"pendente no DPA-BASE\"."
+ },
+ {
+  "id": "F3-065",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 9",
+  "texto": "Eventos de auditoria: `custody.dpa_base_marked`, `custody.dpa_base_fixed`, `auth.login` e `auth.failed`."
+ },
+ {
+  "id": "F3-066",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 10",
+  "texto": "Login com limite de 5 tentativas por minuto e usuário desativado sem acesso na hora."
+ },
+ {
+  "id": "F3-067",
+  "secao": "F3",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 11",
+  "texto": "Tema neutro com logo e cor vindos de `COMPANY_LOGO_PATH` e `COMPANY_PRIMARY_COLOR`, com uma cor padrão quando a variável estiver vazia. **Depende da identidade visual do cliente** para a identidade final."
+ },
+ {
+  "id": "F4-001",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Fase 4 — Termos, livro e relatórios"
+ },
+ {
+  "id": "F4-002",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "A fase termina quando os testes automatizados abaixo passam:"
+ },
+ {
+  "id": "F4-003",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 1",
+  "texto": "Termo de recebimento, termo de entrega e livro geram PDF A4 com todos os campos listados nos passos 2, 3 e 5."
+ },
+ {
+  "id": "F4-004",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 2",
+  "texto": "OS estornada sai com a marca d'água \"DOCUMENTO ESTORNADO\" e o motivo."
+ },
+ {
+  "id": "F4-005",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 3",
+  "texto": "Cada impressão grava `term.printed` ou `book.printed`."
+ },
+ {
+  "id": "F4-006",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 4",
+  "texto": "`viewer` recebe 403 em termos, livro e PDFs, e as exportações CSV/XLSX dele saem mascaradas."
+ },
+ {
+  "id": "F4-007",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 5",
+  "texto": "Usuário desativado ou arquivado recebe 403 também nas rotas fora do painel."
+ },
+ {
+  "id": "F4-008",
+  "secao": "F4",
+  "subsecao": null,
+  "tipo": "lista check item 6",
+  "texto": "Os relatórios históricos incluem armas e donos arquivados."
+ },
+ {
+  "id": "F4-009",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "titulo",
+  "texto": "Construir"
+ },
+ {
+  "id": "F4-010",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 1",
+  "texto": "Preencher no `.env` de desenvolvimento as chaves do cabeçalho legal: `COMPANY_NAME`, `COMPANY_CNPJ`, `COMPANY_ADDRESS`, `COMPANY_PHONE`, `COMPANY_GUNSMITH_NAME`, `COMPANY_GUNSMITH_PF_LICENSE` e `COMPANY_PRIVACY_CONTACT`. **Depende do cliente.** Os mesmos valores vão para o PC do cliente na Fase 5."
+ },
+ {
+  "id": "F4-011",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2",
+  "texto": "**Termo de recebimento** (`/os/{order}/termo-recebimento[.pdf]`):"
+ },
+ {
+  "id": "F4-012",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2 > item 1",
+  "texto": "cabeçalho legal, código da OS, data e hora de entrada;"
+ },
+ {
+  "id": "F4-013",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2 > item 2",
+  "texto": "dono (snapshot) e arma: tipo, marca, modelo, calibre, série e registro SINARM/SIGMA;"
+ },
+ {
+  "id": "F4-014",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2 > item 3",
+  "texto": "CRAF (número e validade) e guia ou porte (tipo, número, emissor e validade), com \"guia retida / cópia do porte arquivada: sim/não\";"
+ },
+ {
+  "id": "F4-015",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2 > item 4",
+  "texto": "serviço solicitado e assinaturas do cliente e do operador;"
+ },
+ {
+  "id": "F4-016",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 2 > item 5",
+  "texto": "no rodapé, o aviso de privacidade em 2 linhas com o canal do titular."
+ },
+ {
+  "id": "F4-017",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 3",
+  "texto": "**Termo de entrega** (`/os/{order}/termo-entrega[.pdf]`): tudo do recebimento, mais o serviço realizado, a data e hora de saída, quem retirou (nome, CPF e documento), a guia de retorno se houver, e as assinaturas."
+ },
+ {
+  "id": "F4-018",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 4",
+  "texto": "OS estornada sai com a marca d'água e o motivo. Toda reimpressão grava `term.printed`."
+ },
+ {
+  "id": "F4-019",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 5",
+  "texto": "**Livro de entrada e saída por período** em PDF: um movimento por linha, em ordem cronológica, páginas numeradas e espaço para rubrica. Grava `book.printed`. O livro físico e o DPA-BASE continuam até a DELEARM dizer o contrário."
+ },
+ {
+  "id": "F4-020",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6",
+  "texto": "**Relatórios** (CSV e XLSX com `openspout` em streaming, mais PDF), com `withTrashed()` nos históricos:"
+ },
+ {
+  "id": "F4-021",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6 > item 1",
+  "texto": "Armas presentes agora (para a vistoria): OS, entrada, dias na oficina, dono, arma, série, CRAF e guia."
+ },
+ {
+  "id": "F4-022",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6 > item 2",
+  "texto": "Livro de entrada e saída por período."
+ },
+ {
+  "id": "F4-023",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6 > item 3",
+  "texto": "Histórico por proprietário."
+ },
+ {
+  "id": "F4-024",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 6 > item 4",
+  "texto": "Histórico por número de série."
+ },
+ {
+  "id": "F4-025",
+  "secao": "F4",
+  "subsecao": "Construir",
+  "tipo": "lista ordered item 7",
+  "texto": "**Segurança das rotas fora do painel** (`TermController` e `ReportExportController`): middleware que exige `is_active && ! trashed()`, mais as Policies da matriz. O `viewer` só acessa os relatórios 1, 3 e 4 em CSV/XLSX mascarados; termos, livro e PDFs dão 403."
+ },
+ {
+  "id": "F5-001",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Fase 5 — Backup e implantação"
+ },
+ {
+  "id": "F5-002",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "A fase termina quando todas estas verificações passam no PC do cliente:"
+ },
+ {
+  "id": "F5-003",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 1",
+  "texto": "Depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `http://<IP>:8080`."
+ },
+ {
+  "id": "F5-004",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 2",
+  "texto": "De outro PC, a porta 5432 não responde (`Test-NetConnection <IP> -Port 5432` falha)."
+ },
+ {
+  "id": "F5-005",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 3",
+  "texto": "Os backups das 12:30 e das 17:45 aparecem em `C:\\Backups\\SistemaEstoque\\diario\\`, cifrados, e chegam na nuvem."
+ },
+ {
+  "id": "F5-006",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 4",
+  "texto": "`& \"C:\\Program Files\\GnuPG\\bin\\gpg.exe\" --homedir C:\\ProgramData\\SistemaEstoque\\gnupg --list-secret-keys` volta vazio (só a chave pública no servidor). Logo depois, `& \"C:\\Program Files\\GnuPG\\bin\\gpgconf.exe\" --homedir C:\\ProgramData\\SistemaEstoque\\gnupg --kill all`, para não deixar travas que bloqueiem o backup."
+ },
+ {
+  "id": "F5-007",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 5",
+  "texto": "O `firearms:reconcile` das 12:00 rodou (registro novo em `firearm_reconciliations`)."
+ },
+ {
+  "id": "F5-008",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 6",
+  "texto": "O primeiro teste de restauração (seção Rotina) passou sem divergências, feito junto com o dono da oficina."
+ },
+ {
+  "id": "F5-009",
+  "secao": "F5",
+  "subsecao": null,
+  "tipo": "lista check item 7",
+  "texto": "Uma falha de backup provocada de propósito acende o aviso para o `admin`."
+ },
+ {
+  "id": "F5-010",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "titulo",
+  "texto": "1. Preparar no desenvolvimento"
+ },
+ {
+  "id": "F5-011",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1",
+  "texto": "Escrever e versionar `scripts\\backup-db.ps1`, que:"
+ },
+ {
+  "id": "F5-012",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 1",
+  "texto": "define no topo os caminhos completos de `pg_dump.exe` e `gpg.exe` e `$env:PGPASSFILE = 'C:\\ProgramData\\SistemaEstoque\\pgpass.conf'`;"
+ },
+ {
+  "id": "F5-013",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 2",
+  "texto": "apaga sobras em `tmp\\` logo no início;"
+ },
+ {
+  "id": "F5-014",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 3",
+  "texto": "gera o dump com `pg_dump.exe -Fc -Z 6 -h 127.0.0.1 -U estoque_user -d estoque` e empacota com `.env` e `storage\\app` usando `tar.exe` em `tmp\\`;"
+ },
+ {
+  "id": "F5-015",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 4",
+  "texto": "cifra em `tmp\\` com `gpg --homedir C:\\ProgramData\\SistemaEstoque\\gnupg --batch --yes --trust-model always --encrypt --recipient <chave> --output ...`;"
+ },
+ {
+  "id": "F5-016",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 5",
+  "texto": "move o `.tar.gpg` para `C:\\Backups\\SistemaEstoque\\diario\\` e roda `icacls <arquivo> /reset`; com OneDrive, copia também para uma subpasta dele onde `svc-estoque` tenha Modificar;"
+ },
+ {
+  "id": "F5-017",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 6",
+  "texto": "apaga o pacote em claro num bloco `finally`;"
+ },
+ {
+  "id": "F5-018",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 7",
+  "texto": "aplica a retenção: diários dos últimos 7 dias úteis (até 14 arquivos), 4 semanais, 3 mensais e um anual por ano que nunca é apagado; cada promoção na primeira execução do novo período;"
+ },
+ {
+  "id": "F5-019",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 1 > item 8",
+  "texto": "registra o resultado em `C:\\ProgramData\\SistemaEstoque\\logs\\backup.log`."
+ },
+ {
+  "id": "F5-020",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 2",
+  "texto": "Escrever e versionar `scripts\\restore-test.ps1` (seção Rotina)."
+ },
+ {
+  "id": "F5-021",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 3",
+  "texto": "Aviso de falha de backup: widget do `admin` que lê o `backup.log` e acende quando o último backup com sucesso tem mais de 1 dia útil, ou quando a última linha é de erro. Com teste."
+ },
+ {
+  "id": "F5-022",
+  "secao": "F5",
+  "subsecao": "1. Preparar no desenvolvimento",
+  "tipo": "lista ordered item 4",
+  "texto": "Testar os dois scripts no PC de desenvolvimento, com um par de chaves de teste."
+ },
+ {
+  "id": "F5-023",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "titulo",
+  "texto": "2. Instalar no PC do cliente"
+ },
+ {
+  "id": "F5-024",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 1",
+  "texto": "Fase 0 no PC do cliente, **só os passos 1 e 2** (pastas e instalações), sem o banco `estoque_test`. O Apache e as permissões vêm no item 5, depois que o código existir."
+ },
+ {
+  "id": "F5-025",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 2",
+  "texto": "Trazer o código (com o Git já instalado no passo 2 da Fase 0): `git clone` em `C:\\apps\\sistema-estoque`."
+ },
+ {
+  "id": "F5-026",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 3",
+  "texto": "Criar o `.env` a partir do `.env.example` e preencher: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=http://<IP>:8080`, banco, `SESSION_LIFETIME=120` e as `COMPANY_*` definidas nas Fases 3 e 4. Conferir também `APP_LOCALE=pt_BR`, `DB_PORT=5432`, sessão e cache em `database` e fila `sync`."
+ },
+ {
+  "id": "F5-027",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 4",
+  "texto": "`composer install --no-dev`, `php artisan key:generate`, `php artisan migrate --force`, `php artisan db:seed --force` e `php artisan optimize`."
+ },
+ {
+  "id": "F5-028",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 5",
+  "texto": "Fase 0, passos 4 e 5 (Apache, conta e permissões), conferindo `storage\\`, `bootstrap\\cache\\` e `.env`. Valem as verificações da Fase 0, menos o teste com `estoque_test`, que não existe em produção."
+ },
+ {
+  "id": "F5-029",
+  "secao": "F5",
+  "subsecao": "2. Instalar no PC do cliente",
+  "tipo": "lista ordered item 6",
+  "texto": "Criar o usuário de cada pessoa da oficina (login individual, nunca compartilhado)."
+ },
+ {
+  "id": "F5-030",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "titulo",
+  "texto": "3. Backup no PC do cliente"
+ },
+ {
+  "id": "F5-031",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "lista ordered item 1",
+  "texto": "Gerar o par de chaves de backup **fora** do PC do cliente. A chave privada, com senha, vai para o cofre do dono e para o pendrive offline."
+ },
+ {
+  "id": "F5-032",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "lista ordered item 2",
+  "texto": "Importar **só a chave pública** em `C:\\ProgramData\\SistemaEstoque\\gnupg` e rodar `gpgconf --homedir C:\\ProgramData\\SistemaEstoque\\gnupg --kill all`."
+ },
+ {
+  "id": "F5-033",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "lista ordered item 3",
+  "texto": "Criar `C:\\ProgramData\\SistemaEstoque\\pgpass.conf` com uma linha `127.0.0.1:5432:estoque:estoque_user:<senha>`, salvo em UTF-8 sem BOM. Ele herda as permissões fechadas da pasta."
+ },
+ {
+  "id": "F5-034",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "lista ordered item 4",
+  "texto": "Sincronizar `C:\\Backups\\SistemaEstoque` com a nuvem, com histórico de versões ligado: o Google Drive sincroniza a pasta direto; o OneDrive usa a subpasta do passo 1.1.5. Os dois só enviam com alguém logado no Windows."
+ },
+ {
+  "id": "F5-035",
+  "secao": "F5",
+  "subsecao": "3. Backup no PC do cliente",
+  "tipo": "lista ordered item 5",
+  "texto": "Cópia 3: combinar com o dono uma cópia semanal ou mensal para HD externo, guardado desligado."
+ },
+ {
+  "id": "F5-036",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "titulo",
+  "texto": "4. Agendador de Tarefas"
+ },
+ {
+  "id": "F5-037",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "parágrafo",
+  "texto": "As duas tarefas rodam como `svc-estoque`, com \"Executar estando o usuário conectado ou não\" (sem marcar \"Não armazenar senha\"), \"Não iniciar nova instância\", energia CA e bateria desmarcadas, e histórico ligado."
+ },
+ {
+  "id": "F5-038",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 0 coluna 0 (cabeçalho)",
+  "texto": "Tarefa"
+ },
+ {
+  "id": "F5-039",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 0 coluna 1 (cabeçalho)",
+  "texto": "Gatilho"
+ },
+ {
+  "id": "F5-040",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 0 coluna 2 (cabeçalho)",
+  "texto": "Parar se passar de"
+ },
+ {
+  "id": "F5-041",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 0 coluna 3 (cabeçalho)",
+  "texto": "Comando"
+ },
+ {
+  "id": "F5-042",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 0 coluna 4 (cabeçalho)",
+  "texto": "Iniciar em"
+ },
+ {
+  "id": "F5-043",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 1 coluna 0",
+  "texto": "`SistemaEstoque - schedule`"
+ },
+ {
+  "id": "F5-044",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 1 coluna 1",
+  "texto": "Ao iniciar o sistema, repetindo a cada 1 minuto, por tempo indeterminado"
+ },
+ {
+  "id": "F5-045",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 1 coluna 2",
+  "texto": "5 minutos"
+ },
+ {
+  "id": "F5-046",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 1 coluna 3",
+  "texto": "`C:\\php84\\php.exe C:\\apps\\sistema-estoque\\artisan schedule:run`"
+ },
+ {
+  "id": "F5-047",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 1 coluna 4",
+  "texto": "`C:\\apps\\sistema-estoque`"
+ },
+ {
+  "id": "F5-048",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 2 coluna 0",
+  "texto": "`SistemaEstoque - backup`"
+ },
+ {
+  "id": "F5-049",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 2 coluna 1",
+  "texto": "12:30 e 17:45, executar assim que possível se perder o horário"
+ },
+ {
+  "id": "F5-050",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 2 coluna 2",
+  "texto": "30 minutos"
+ },
+ {
+  "id": "F5-051",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 2 coluna 3",
+  "texto": "`powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\apps\\sistema-estoque\\scripts\\backup-db.ps1`"
+ },
+ {
+  "id": "F5-052",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "tabela linha 2 coluna 4",
+  "texto": "—"
+ },
+ {
+  "id": "F5-053",
+  "secao": "F5",
+  "subsecao": "4. Agendador de Tarefas",
+  "tipo": "parágrafo",
+  "texto": "Exportar as duas tarefas em XML para `deploy/windows/`. Depois, **reiniciar o Windows** e conferir que a \"Próxima execução\" do `schedule` está no máximo 1 minuto à frente."
+ },
+ {
+  "id": "F5-054",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "titulo",
+  "texto": "5. PC, rede e segurança"
+ },
+ {
+  "id": "F5-055",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 1",
+  "texto": "Serviços `Apache2.4` e `postgresql-x64-16` em Automático, com \"Reiniciar o serviço\" nas falhas."
+ },
+ {
+  "id": "F5-056",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 2",
+  "texto": "Plano de energia sem suspensão nem hibernação; horário ativo do Windows Update cobrindo o expediente."
+ },
+ {
+  "id": "F5-057",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 3",
+  "texto": "Reserva de DHCP (IP fixo) no roteador."
+ },
+ {
+  "id": "F5-058",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 4",
+  "texto": "Firewall: `New-NetFirewallRule -DisplayName \"Sistema Estoque 8080\" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Program \"C:\\Apache24\\bin\\httpd.exe\" -Profile Private -Action Allow`. Conferir que a rede está marcada como **Privada**."
+ },
+ {
+  "id": "F5-059",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 5",
+  "texto": "Uso diário do PC numa **conta Padrão**, com senha do Windows e bloqueio de tela."
+ },
+ {
+  "id": "F5-060",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 6",
+  "texto": "Ligar a Criptografia do dispositivo, se o hardware suportar; senão, o cliente aceita o risco por escrito."
+ },
+ {
+  "id": "F5-061",
+  "secao": "F5",
+  "subsecao": "5. PC, rede e segurança",
+  "tipo": "lista ordered item 7",
+  "texto": "Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (condição para o HTTP sem TLS)."
+ },
+ {
+  "id": "F5-062",
+  "secao": "F5",
+  "subsecao": "6. Entrega",
+  "tipo": "titulo",
+  "texto": "6. Entrega"
+ },
+ {
+  "id": "F5-063",
+  "secao": "F5",
+  "subsecao": "6. Entrega",
+  "tipo": "lista ordered item 1",
+  "texto": "Registrar as armas que já estão na bancada como entradas novas, com \"em custódia desde DD/MM/AAAA\" no serviço solicitado."
+ },
+ {
+  "id": "F5-064",
+  "secao": "F5",
+  "subsecao": "6. Entrega",
+  "tipo": "lista ordered item 2",
+  "texto": "Cartaz de privacidade no balcão."
+ },
+ {
+  "id": "F5-065",
+  "secao": "F5",
+  "subsecao": "6. Entrega",
+  "tipo": "lista ordered item 3",
+  "texto": "Treinamento: entrada, entrega, estorno e DPA-BASE."
+ },
+ {
+  "id": "F5-066",
+  "secao": "F5",
+  "subsecao": "6. Entrega",
+  "tipo": "lista ordered item 4",
+  "texto": "Rodar as verificações do início da fase."
+ },
+ {
+  "id": "RT-001",
+  "secao": "RT",
+  "subsecao": null,
+  "tipo": "titulo",
+  "texto": "Rotina depois da implantação"
+ },
+ {
+  "id": "RT-002",
+  "secao": "RT",
+  "subsecao": null,
+  "tipo": "parágrafo",
+  "texto": "Uma vez por mês: teste de restauração e conferência de versões novas de PHP, Apache e PostgreSQL."
+ },
+ {
+  "id": "RT-003",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "titulo",
+  "texto": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)"
+ },
+ {
+  "id": "RT-004",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "parágrafo",
+  "texto": "Os programas são chamados pelo caminho completo: `$pg = 'C:\\Program Files\\PostgreSQL\\16\\bin'` e `$gpg = 'C:\\Program Files\\GnuPG\\bin'` (ou o caminho do 4.x). Os comandos do banco usam `-h 127.0.0.1 -U postgres`, e a senha do `postgres` é digitada quando pedida."
+ },
+ {
+  "id": "RT-005",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 1",
+  "texto": "Conectar o pendrive com a chave privada."
+ },
+ {
+  "id": "RT-006",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 2",
+  "texto": "Criar uma pasta temporária `$t` em `%TEMP%`, fora da pasta sincronizada, e dentro dela o keyring descartável `$g`."
+ },
+ {
+  "id": "RT-007",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 3",
+  "texto": "`& \"$gpg\\gpg.exe\" --homedir $g --import <pendrive>\\chave-backup-privada.asc`."
+ },
+ {
+  "id": "RT-008",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 4",
+  "texto": "`& \"$gpg\\gpg.exe\" --homedir $g --output \"$t\\pacote.tar\" --decrypt <backup mais recente>.tar.gpg` e `tar -xf \"$t\\pacote.tar\" -C $t`."
+ },
+ {
+  "id": "RT-009",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 5",
+  "texto": "`& \"$pg\\createdb.exe\" -h 127.0.0.1 -U postgres -O estoque_user estoque_teste_restore`."
+ },
+ {
+  "id": "RT-010",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 6",
+  "texto": "`& \"$pg\\pg_restore.exe\" -h 127.0.0.1 -U postgres --no-owner --role=estoque_user -d estoque_teste_restore \"$t\\estoque.dump\"`."
+ },
+ {
+  "id": "RT-011",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 7",
+  "texto": "`C:\\php84\\php.exe C:\\apps\\sistema-estoque\\artisan firearms:reconcile --dry-run --database=estoque_teste_restore`."
+ },
+ {
+  "id": "RT-012",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 8",
+  "texto": "Conferir a contagem de `owners`, `firearms`, `service_orders` e `firearm_movements` e que a conciliação não aponta divergências."
+ },
+ {
+  "id": "RT-013",
+  "secao": "RT",
+  "subsecao": "Teste mensal de restauração (`scripts\\restore-test.ps1`, feito pelo administrador)",
+  "tipo": "lista ordered item 9",
+  "texto": "Num bloco `finally`, sempre: `& \"$pg\\dropdb.exe\" -h 127.0.0.1 -U postgres --if-exists estoque_teste_restore`, `& \"$gpg\\gpgconf.exe\" --homedir $g --kill all` e `Remove-Item -Recurse -Force $t`. A chave privada e o dump em claro nunca ficam no disco."
+ },
+ {
+  "id": "RT-014",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "titulo",
+  "texto": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)"
+ },
+ {
+  "id": "RT-015",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "parágrafo",
+  "texto": "**Antes:**"
+ },
+ {
+  "id": "RT-016",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 1",
+  "texto": "Backup pelo Agendador (botão direito em `SistemaEstoque - backup` > Executar). Apertar F5 até aparecer \"Pronto\" com `0x0` e conferir que o horário e a linha no `backup.log` são desta execução."
+ },
+ {
+  "id": "RT-017",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 2",
+  "texto": "Desabilitar as duas tarefas do Agendador."
+ },
+ {
+  "id": "RT-018",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 3",
+  "texto": "`Stop-Service Apache2.4`."
+ },
+ {
+  "id": "RT-019",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "parágrafo",
+  "texto": "**Atualizar:**"
+ },
+ {
+  "id": "RT-020",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 0 coluna 0 (cabeçalho)",
+  "texto": "O quê"
+ },
+ {
+  "id": "RT-021",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 0 coluna 1 (cabeçalho)",
+  "texto": "Como"
+ },
+ {
+  "id": "RT-022",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 0 coluna 2 (cabeçalho)",
+  "texto": "Atenção"
+ },
+ {
+  "id": "RT-023",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 1 coluna 0",
+  "texto": "PHP 8.4.x"
+ },
+ {
+  "id": "RT-024",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 1 coluna 1",
+  "texto": "Renomear `C:\\php84` para `C:\\php84-anterior`, extrair o zip TS novo, copiar o `php.ini`, `C:\\php84\\php.exe -m`"
+ },
+ {
+  "id": "RT-025",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 1 coluna 2",
+  "texto": "Reaplicar as permissões da Fase 0 em `C:\\php84`. Suporte do 8.4 até 31/12/2028: planejar a versão seguinte antes disso"
+ },
+ {
+  "id": "RT-026",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 2 coluna 0",
+  "texto": "Apache 2.4.x"
+ },
+ {
+  "id": "RT-027",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 2 coluna 1",
+  "texto": "Mesmo rito de pastas, preservando `conf\\httpd.conf` e os incluídos; `C:\\Apache24\\bin\\httpd.exe -t`"
+ },
+ {
+  "id": "RT-028",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 2 coluna 2",
+  "texto": "Reaplicar as permissões em `C:\\Apache24` e o Modificar em `logs\\`"
+ },
+ {
+  "id": "RT-029",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 3 coluna 0",
+  "texto": "PostgreSQL 16.x"
+ },
+ {
+  "id": "RT-030",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 3 coluna 1",
+  "texto": "Instalador EDB novo por cima"
+ },
+ {
+  "id": "RT-031",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 3 coluna 2",
+  "texto": "Mudar de versão principal (17) fica fora da v1. Suporte do 16 até nov/2028"
+ },
+ {
+  "id": "RT-032",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 4 coluna 0",
+  "texto": "Laravel e pacotes"
+ },
+ {
+  "id": "RT-033",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 4 coluna 1",
+  "texto": "`composer update` só no desenvolvimento, com testes passando; no cliente: `git pull`, `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`"
+ },
+ {
+  "id": "RT-034",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "tabela linha 4 coluna 2",
+  "texto": "Conferir as permissões de `storage\\` e `bootstrap\\cache\\`"
+ },
+ {
+  "id": "RT-035",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "parágrafo",
+  "texto": "**Depois:**"
+ },
+ {
+  "id": "RT-036",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 1",
+  "texto": "Reabilitar as tarefas."
+ },
+ {
+  "id": "RT-037",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 2",
+  "texto": "**Reiniciar o Windows** (reativa o gatilho do `schedule` e carrega mudanças no PATH)."
+ },
+ {
+  "id": "RT-038",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 3",
+  "texto": "Conferir a \"Próxima execução\" do `schedule` (no máximo 1 minuto à frente) e testar o login."
+ },
+ {
+  "id": "RT-039",
+  "secao": "RT",
+  "subsecao": "Atualização manual (PHP, Apache, PostgreSQL, Laravel)",
+  "tipo": "lista ordered item 4",
+  "texto": "Registrar em `docs/atualizacoes.md`: data e de qual versão para qual."
+ }
+]

@@ -1,0 +1,291 @@
+# Blocos do guia (Fases 1 a 5 e Rotina), revisão 79
+
+- **F1-001** [- | titulo] Fase 1 — Banco, Enums e Models
+- **F1-002** [- | parágrafo] A fase termina quando todas estas verificações passam:
+- **F1-003** [- | lista check item 1] `php artisan migrate:fresh --seed` roda limpo num banco vazio (os 12 passos).
+- **F1-004** [- | lista check item 2] No `psql`, os CHECKs, índices parciais, os 2 triggers do livro e as FKs `ON DELETE RESTRICT` existem como em `docs/modelo-de-dados.md`.
+- **F1-005** [- | lista check item 3] Os 3 papéis e o usuário admin existem depois do seed.
+- **F1-006** [- | lista check item 4] Os Models carregam suas relações no `php artisan tinker`, e um `update` num movimento do livro é barrado pelo Observer.
+- **F1-007** [Migrations, nesta ordem | titulo] Migrations, nesta ordem
+- **F1-008** [Migrations, nesta ordem | parágrafo] São 12 passos. O `activity_log` do spatie publica as próprias migrations no passo 05 (na v4 eram 3 arquivos; conferir quantas a v5 publica, D10). Como a tabela `users` padrão já foi migrada na Fase 0, as alterações dela exigem `migrate:fresh`: o índice único padrão de `email` dá lugar ao índice parcial `uq_users_email_active (email) WHERE deleted_at IS NULL`.
+- **F1-009** [Migrations, nesta ordem | tabela linha 0 coluna 0 (cabeçalho)] Ordem
+- **F1-010** [Migrations, nesta ordem | tabela linha 0 coluna 1 (cabeçalho)] Migration
+- **F1-011** [Migrations, nesta ordem | tabela linha 0 coluna 2 (cabeçalho)] Atenção
+- **F1-012** [Migrations, nesta ordem | tabela linha 1 coluna 0] 01–03
+- **F1-013** [Migrations, nesta ordem | tabela linha 1 coluna 1] Padrão do Laravel: `users`, `cache`, `jobs`
+- **F1-014** [Migrations, nesta ordem | tabela linha 1 coluna 2] `users` ganha `is_active`, `created_by`, `updated_by`, `deleted_at` e o índice parcial
+- **F1-015** [Migrations, nesta ordem | tabela linha 2 coluna 0] 04
+- **F1-016** [Migrations, nesta ordem | tabela linha 2 coluna 1] `create_permission_tables`
+- **F1-017** [Migrations, nesta ordem | tabela linha 2 coluna 2] Publicada pelo spatie
+- **F1-018** [Migrations, nesta ordem | tabela linha 3 coluna 0] 05
+- **F1-019** [Migrations, nesta ordem | tabela linha 3 coluna 1] `activity_log`
+- **F1-020** [Migrations, nesta ordem | tabela linha 3 coluna 2] migrations publicadas pelo activitylog 5; `properties` e `attribute_changes` em JSONB
+- **F1-021** [Migrations, nesta ordem | tabela linha 4 coluna 0] 06
+- **F1-022** [Migrations, nesta ordem | tabela linha 4 coluna 1] `create_owners_table`
+- **F1-023** [Migrations, nesta ordem | tabela linha 4 coluna 2] CPF ou CNPJ, só dígitos; para CNPJ, nome e CPF do responsável
+- **F1-024** [Migrations, nesta ordem | tabela linha 5 coluna 0] 07
+- **F1-025** [Migrations, nesta ordem | tabela linha 5 coluna 1] `create_firearms_table`
+- **F1-026** [Migrations, nesta ordem | tabela linha 5 coluna 2] `open_service_order_id` **sem FK** ainda; série em maiúsculas, CHECK que não aceita vazio
+- **F1-027** [Migrations, nesta ordem | tabela linha 6 coluna 0] 08
+- **F1-028** [Migrations, nesta ordem | tabela linha 6 coluna 1] `create_document_sequences_table`
+- **F1-029** [Migrations, nesta ordem | tabela linha 6 coluna 2] 
+- **F1-030** [Migrations, nesta ordem | tabela linha 7 coluna 0] 09
+- **F1-031** [Migrations, nesta ordem | tabela linha 7 coluna 1] `create_service_orders_table`
+- **F1-032** [Migrations, nesta ordem | tabela linha 7 coluna 2] Snapshots JSONB; índice "uma OS aberta por arma"
+- **F1-033** [Migrations, nesta ordem | tabela linha 8 coluna 0] 10
+- **F1-034** [Migrations, nesta ordem | tabela linha 8 coluna 1] `create_firearm_movements_table`
+- **F1-035** [Migrations, nesta ordem | tabela linha 8 coluna 2] Com os 2 triggers: imutabilidade e validação do estorno
+- **F1-036** [Migrations, nesta ordem | tabela linha 9 coluna 0] 11
+- **F1-037** [Migrations, nesta ordem | tabela linha 9 coluna 1] `add_open_service_order_fk_to_firearms`
+- **F1-038** [Migrations, nesta ordem | tabela linha 9 coluna 2] Fecha a FK circular
+- **F1-039** [Migrations, nesta ordem | tabela linha 10 coluna 0] 12
+- **F1-040** [Migrations, nesta ordem | tabela linha 10 coluna 1] `create_firearm_reconciliations_table`
+- **F1-041** [Migrations, nesta ordem | tabela linha 10 coluna 2] 
+- **F1-042** [Código | titulo] Código
+- **F1-043** [Código | lista ordered item 1] **Enums:** `FirearmType`, `RegistrySystem`, `TransitDocType`, `OwnerDocumentType`, `ServiceOrderStatus`, `MovementDirection`, `UserRole`.
+- **F1-044** [Código | lista ordered item 2] **Models:** `User`, `Owner`, `Firearm`, `ServiceOrder`, `FirearmMovement`, `DocumentSequence`, `FirearmReconciliation`.
+- **F1-045** [Código | lista ordered item 2 > item 1] `SoftDeletes` em `users`, `owners` e `firearms`.
+- **F1-046** [Código | lista ordered item 2 > item 2] `LogsActivity` com `logExcept` de todos os campos da "Lista única de campos protegidos" (`docs/lgpd.md`) e dos textos livres (`notes`, `service_requested`, `service_performed`, `reference_notes`, `dpa_base_fix_notes`); em `User`, também `password` e `remember_token`. `FirearmMovement` não usa `LogsActivity`, porque já é o livro.
+- **F1-047** [Código | lista ordered item 2 > item 3] `tapActivity` registra a mudança de um texto livre só como "alterado", sem o conteúdo.
+- **F1-048** [Código | lista ordered item 2 > item 4] `User` com `implements FilamentUser`, o trait `HasRoles` e `canAccessPanel()` com `is_active && ! trashed()`.
+- **F1-049** [Código | lista ordered item 3] **`FirearmMovementObserver`:** bloqueia update e delete do livro pelo Eloquent (`ImmutableRecordException`); o trigger bloqueia pelo SQL.
+- **F1-050** [Código | lista ordered item 4] **Exceções de domínio:** `FirearmAlreadyPresentException`, `FirearmNotPresentException`, `WithdrawerNotOwnerException`, `ReversalNotAllowedException`, `ImmutableRecordException`.
+- **F1-051** [Código | lista ordered item 5] **DTOs:** `RegisterFirearmEntryData`, `RegisterFirearmExitData`, `FirearmReconciliationResult`.
+- **F1-052** [Código | lista ordered item 6] **Seeders:** `RolesAndPermissionsSeeder` (papéis `admin`, `operator`, `viewer`) e `AdminUserSeeder` (senha do admin pedida na hora, nunca no código). Rodar no desenvolvimento já nesta fase, porque as Fases 2 e 3 dependem deles.
+- **F2-001** [- | titulo] Fase 2 — Domínio e testes
+- **F2-002** [- | parágrafo] A fase termina quando `php artisan test` passa com todos os testes abaixo, contra o PostgreSQL real (`estoque_test`), inclusive os que tentam burlar o livro por SQL direto.
+- **F2-003** [Regras que valem em todas as Actions | titulo] Regras que valem em todas as Actions
+- **F2-004** [Regras que valem em todas as Actions | lista bullet item 1] Tudo dentro de `DB::transaction(..., attempts: 3)`, gravando o livro só pelo executor único `ApplyFirearmMovement`.
+- **F2-005** [Regras que valem em todas as Actions | lista bullet item 2] Locks sempre na mesma ordem: `firearms`, depois `service_orders`, depois `document_sequences`.
+- **F2-006** [Regras que valem em todas as Actions | lista bullet item 3] Erro 23505 (violação de unicidade) vira a exceção de domínio certa, nunca erro 500.
+- **F2-007** [Regras que valem em todas as Actions | lista bullet item 4] Textos normalizados antes de gravar: `trim`; documentos só com dígitos; marca e série em maiúsculas, e a série sem nenhum espaço (só `A-Z`, `0-9`, `.`, `/` e `-`). CPF e CNPJ têm o dígito verificador validado.
+- **F2-008** [Regras que valem em todas as Actions | lista bullet item 5] Só o dono retira: o CPF de quem retira é comparado com o `owner_snapshot` (o CPF do responsável, quando o dono é CNPJ).
+- **F2-009** [Regras que valem em todas as Actions | lista bullet item 6] Estorno: só o **último** movimento da arma, só pelo `admin`, com motivo de no mínimo 10 caracteres, e cada movimento só uma vez.
+- **F2-010** [Regras que valem em todas as Actions | lista bullet item 7] Eventos de auditoria: `custody.entry`, `custody.exit` e `custody.reversal`, só com ids e o código da OS.
+- **F2-011** [Construir | titulo] Construir
+- **F2-012** [Construir | lista ordered item 1] `ApplyFirearmMovement`: grava o movimento no livro; só roda dentro de transação.
+- **F2-013** [Construir | lista ordered item 2] `SequenceGenerator`: numeração das OS em `document_sequences`.
+- **F2-014** [Construir | lista ordered item 3] `RegisterFirearmEntryAction`: recebe um dono já cadastrado, acha ou cria a arma por marca e série normalizadas, abre a OS, grava os snapshots e o movimento de entrada e preenche `open_service_order_id`.
+- **F2-015** [Construir | lista ordered item 4] `RegisterFirearmExitAction`: confere o CPF de quem retira, grava o `delivery_snapshot`, fecha a OS, grava a saída e limpa `open_service_order_id`.
+- **F2-016** [Construir | lista ordered item 5] `ReverseFirearmMovementAction`:
+- **F2-017** [Construir | lista ordered item 5 > item 1] **estornar entrada:** exige que a OS ainda seja a aberta da arma; grava um `out` de estorno, a OS passa a `reversed` e `open_service_order_id` é limpo;
+- **F2-018** [Construir | lista ordered item 5 > item 2] **estornar saída:** grava um `in` de estorno, a OS volta a `open`, `open_service_order_id` volta a apontar para ela e os campos de entrega são limpos (os dados continuam no `delivery_snapshot` do movimento original). É bloqueado se a arma ou o dono estiverem arquivados;
+- **F2-019** [Construir | lista ordered item 5 > item 3] **DPA-BASE:** marca `dpa_base_fix_pending` **só se a direção estornada já foi lançada** (um `in` com `dpa_base_entry_at` ou um `out` com `dpa_base_exit_at`). Antes de limpar `dpa_base_exit_*`, copia data e protocolo para `dpa_base_fix_notes`.
+- **F2-020** [Construir | lista ordered item 6] Bloqueio de soft delete para arma presente e para dono com OS aberta.
+- **F2-021** [Construir | lista ordered item 7] `ReconcileFirearmsAction` e o comando `php artisan firearms:reconcile`:
+- **F2-022** [Construir | lista ordered item 7 > item 1] `--dry-run` não grava nada e devolve código diferente de zero quando acha divergência;
+- **F2-023** [Construir | lista ordered item 7 > item 2] `--database=<nome>` aponta para outro banco e funciona mesmo com `config:cache`;
+- **F2-024** [Construir | lista ordered item 7 > item 3] agendado no `schedule` do Laravel para todo dia às 12:00.
+- **F2-025** [Testes Pest | titulo] Testes Pest
+- **F2-026** [Testes Pest | lista check item 1] Entrada e saída com sucesso.
+- **F2-027** [Testes Pest | lista check item 2] Bloqueio de arma já presente, inclusive com duas entradas concorrentes.
+- **F2-028** [Testes Pest | lista check item 3] Saída de arma ausente bloqueada.
+- **F2-029** [Testes Pest | lista check item 4] Retirada por CPF diferente do dono bloqueada.
+- **F2-030** [Testes Pest | lista check item 5] Dono CNPJ com o CPF do responsável.
+- **F2-031** [Testes Pest | lista check item 6] Número de série vazio bloqueado; CPF ou CNPJ com dígito verificador errado bloqueado.
+- **F2-032** [Testes Pest | lista check item 7] Movimento imutável, inclusive por SQL direto (trigger).
+- **F2-033** [Testes Pest | lista check item 8] Estorno de entrada e de saída, com o `delivery_snapshot` preservado.
+- **F2-034** [Testes Pest | lista check item 9] Estorno de movimento que não é o último bloqueado; motivo com menos de 10 caracteres bloqueado.
+- **F2-035** [Testes Pest | lista check item 10] Estorno duplicado e estorno de estorno bloqueados.
+- **F2-036** [Testes Pest | lista check item 11] Estorno de saída com arma ou dono arquivado bloqueado.
+- **F2-037** [Testes Pest | lista check item 12] Soft delete de arma presente e de dono com OS aberta bloqueados.
+- **F2-038** [Testes Pest | lista check item 13] `dpa_base_fix_pending` marcado só quando a direção estornada já tinha sido lançada; no estorno de saída, `dpa_base_fix_notes` recebe data e protocolo antes de limpar `dpa_base_exit_*`.
+- **F2-039** [Testes Pest | lista check item 14] Divergência detectada na conciliação, com `--dry-run` devolvendo código diferente de zero.
+- **F2-040** [Testes Pest | lista check item 15] Depois de entrada, saída, estorno e troca de senha, nenhum campo da lista única, texto livre, `password` ou `remember_token` aparece em `activity_log.properties` nem em `activity_log.attribute_changes`.
+- **F3-001** [- | titulo] Fase 3 — Policies e painel Filament
+- **F3-002** [- | parágrafo] A fase termina quando todas estas verificações passam (termos, livro e exportações são conferidos na Fase 4):
+- **F3-003** [- | lista check item 1] Testes de Policy cobrem cada linha da matriz que é tela ou ação do painel, para os 3 papéis.
+- **F3-004** [- | lista check item 2] Logado como `viewer`, nenhuma tela de lista, tela de detalhe ou widget mostra um campo da lista única sem máscara.
+- **F3-005** [- | lista check item 3] Usuário desativado ou arquivado não entra no painel.
+- **F3-006** [- | lista check item 4] Entrada, saída, estorno e "Estornar e Duplicar" funcionam pelas telas, e um erro de domínio aparece como notificação, nunca como erro 500.
+- **F3-007** [Matriz de permissões | titulo] Matriz de permissões
+- **F3-008** [Matriz de permissões | tabela linha 0 coluna 0 (cabeçalho)] Ação
+- **F3-009** [Matriz de permissões | tabela linha 0 coluna 1 (cabeçalho)] `admin`
+- **F3-010** [Matriz de permissões | tabela linha 0 coluna 2 (cabeçalho)] `operator`
+- **F3-011** [Matriz de permissões | tabela linha 0 coluna 3 (cabeçalho)] `viewer`
+- **F3-012** [Matriz de permissões | tabela linha 1 coluna 0] Gerenciar usuários
+- **F3-013** [Matriz de permissões | tabela linha 1 coluna 1] Sim
+- **F3-014** [Matriz de permissões | tabela linha 1 coluna 2] Não
+- **F3-015** [Matriz de permissões | tabela linha 1 coluna 3] Não
+- **F3-016** [Matriz de permissões | tabela linha 2 coluna 0] Ver proprietários, armas e OS
+- **F3-017** [Matriz de permissões | tabela linha 2 coluna 1] Sim
+- **F3-018** [Matriz de permissões | tabela linha 2 coluna 2] Sim
+- **F3-019** [Matriz de permissões | tabela linha 2 coluna 3] Sim, mascarado
+- **F3-020** [Matriz de permissões | tabela linha 3 coluna 0] Criar e editar proprietários e armas
+- **F3-021** [Matriz de permissões | tabela linha 3 coluna 1] Sim
+- **F3-022** [Matriz de permissões | tabela linha 3 coluna 2] Sim
+- **F3-023** [Matriz de permissões | tabela linha 3 coluna 3] Não
+- **F3-024** [Matriz de permissões | tabela linha 4 coluna 0] Desativar ou arquivar cadastros
+- **F3-025** [Matriz de permissões | tabela linha 4 coluna 1] Sim
+- **F3-026** [Matriz de permissões | tabela linha 4 coluna 2] Não
+- **F3-027** [Matriz de permissões | tabela linha 4 coluna 3] Não
+- **F3-028** [Matriz de permissões | tabela linha 5 coluna 0] Registrar entrada e saída
+- **F3-029** [Matriz de permissões | tabela linha 5 coluna 1] Sim
+- **F3-030** [Matriz de permissões | tabela linha 5 coluna 2] Sim
+- **F3-031** [Matriz de permissões | tabela linha 5 coluna 3] Não
+- **F3-032** [Matriz de permissões | tabela linha 6 coluna 0] Marcar "Lançado" / "Corrigido no DPA-BASE"
+- **F3-033** [Matriz de permissões | tabela linha 6 coluna 1] Sim
+- **F3-034** [Matriz de permissões | tabela linha 6 coluna 2] Sim
+- **F3-035** [Matriz de permissões | tabela linha 6 coluna 3] Não
+- **F3-036** [Matriz de permissões | tabela linha 7 coluna 0] Estornar e "Estornar e Duplicar"
+- **F3-037** [Matriz de permissões | tabela linha 7 coluna 1] Sim
+- **F3-038** [Matriz de permissões | tabela linha 7 coluna 2] Não
+- **F3-039** [Matriz de permissões | tabela linha 7 coluna 3] Não
+- **F3-040** [Matriz de permissões | tabela linha 8 coluna 0] Editar `reference_notes`
+- **F3-041** [Matriz de permissões | tabela linha 8 coluna 1] Sim
+- **F3-042** [Matriz de permissões | tabela linha 8 coluna 2] Não
+- **F3-043** [Matriz de permissões | tabela linha 8 coluna 3] Não
+- **F3-044** [Matriz de permissões | tabela linha 9 coluna 0] Imprimir termos e o livro (Fase 4)
+- **F3-045** [Matriz de permissões | tabela linha 9 coluna 1] Sim
+- **F3-046** [Matriz de permissões | tabela linha 9 coluna 2] Sim
+- **F3-047** [Matriz de permissões | tabela linha 9 coluna 3] Não
+- **F3-048** [Matriz de permissões | tabela linha 10 coluna 0] Relatórios e exportações (Fase 4)
+- **F3-049** [Matriz de permissões | tabela linha 10 coluna 1] Sim
+- **F3-050** [Matriz de permissões | tabela linha 10 coluna 2] Sim
+- **F3-051** [Matriz de permissões | tabela linha 10 coluna 3] Só os relatórios 1, 3 e 4, só em CSV/XLSX, mascarados; sem PDF
+- **F3-052** [Matriz de permissões | tabela linha 11 coluna 0] Auditoria e conciliação
+- **F3-053** [Matriz de permissões | tabela linha 11 coluna 1] Sim
+- **F3-054** [Matriz de permissões | tabela linha 11 coluna 2] Não
+- **F3-055** [Matriz de permissões | tabela linha 11 coluna 3] Não
+- **F3-056** [Construir | titulo] Construir
+- **F3-057** [Construir | lista ordered item 1] Policies: `OwnerPolicy`, `FirearmPolicy`, `ServiceOrderPolicy`, `UserPolicy`, `ActivityPolicy`. Elas bloqueiam `forceDelete()` quando há histórico (OS para dono e arma; autoria de registro para usuário).
+- **F3-058** [Construir | lista ordered item 2] Resources: `OwnerResource`, `FirearmResource`, `ServiceOrderResource`, `UserResource` e `ActivityLogResource` (somente leitura, só `admin`). Sem `DeleteAction` para OS nem para movimentos.
+- **F3-059** [Construir | lista ordered item 3] Formulário de entrada que cadastra o dono novo antes e oferece "nova OS para o mesmo dono" (uma arma por OS).
+- **F3-060** [Construir | lista ordered item 4] Ações da OS: Saída, Estornar (com motivo), "Estornar e Duplicar", "Lançado no DPA-BASE" (entrada e saída, separadas) e "Corrigido no DPA-BASE". Depois de criada, a OS só aceita na tela os campos do DPA-BASE e `reference_notes` (este só para `admin`); `dpa_base_fix_notes` aparece só para leitura e só para `admin` e `operator`.
+- **F3-061** [Construir | lista ordered item 5] Ação do `admin` para apagar telefone, e-mail e endereço de um dono a pedido, depois da devolução, registrando só o evento no `activity_log` (`docs/lgpd.md`).
+- **F3-062** [Construir | lista ordered item 6] Helper de máscara para `viewer` em **tabelas, telas de detalhe, widgets e exports**: CPF como `***.456.789-**`; série e documentos só com os 4 últimos caracteres; telefone, e-mail e endereço ocultos.
+- **F3-063** [Construir | lista ordered item 7] Widgets: `FirearmsPresentWidget`, `DpaBasePendingWidget` (entrada, saída e correção pendentes, a mais antiga primeiro) e `ReconciliationAlertWidget`.
+- **F3-064** [Construir | lista ordered item 8] Filtros: armas por série, marca, modelo, dono e "na oficina agora"; donos por nome, telefone e CPF/CNPJ; OS por código, série, dono, período, status, operador e "pendente no DPA-BASE".
+- **F3-065** [Construir | lista ordered item 9] Eventos de auditoria: `custody.dpa_base_marked`, `custody.dpa_base_fixed`, `auth.login` e `auth.failed`.
+- **F3-066** [Construir | lista ordered item 10] Login com limite de 5 tentativas por minuto e usuário desativado sem acesso na hora.
+- **F3-067** [Construir | lista ordered item 11] Tema neutro com logo e cor vindos de `COMPANY_LOGO_PATH` e `COMPANY_PRIMARY_COLOR`, com uma cor padrão quando a variável estiver vazia. **Depende da identidade visual do cliente** para a identidade final.
+- **F4-001** [- | titulo] Fase 4 — Termos, livro e relatórios
+- **F4-002** [- | parágrafo] A fase termina quando os testes automatizados abaixo passam:
+- **F4-003** [- | lista check item 1] Termo de recebimento, termo de entrega e livro geram PDF A4 com todos os campos listados nos passos 2, 3 e 5.
+- **F4-004** [- | lista check item 2] OS estornada sai com a marca d'água "DOCUMENTO ESTORNADO" e o motivo.
+- **F4-005** [- | lista check item 3] Cada impressão grava `term.printed` ou `book.printed`.
+- **F4-006** [- | lista check item 4] `viewer` recebe 403 em termos, livro e PDFs, e as exportações CSV/XLSX dele saem mascaradas.
+- **F4-007** [- | lista check item 5] Usuário desativado ou arquivado recebe 403 também nas rotas fora do painel.
+- **F4-008** [- | lista check item 6] Os relatórios históricos incluem armas e donos arquivados.
+- **F4-009** [Construir | titulo] Construir
+- **F4-010** [Construir | lista ordered item 1] Preencher no `.env` de desenvolvimento as chaves do cabeçalho legal: `COMPANY_NAME`, `COMPANY_CNPJ`, `COMPANY_ADDRESS`, `COMPANY_PHONE`, `COMPANY_GUNSMITH_NAME`, `COMPANY_GUNSMITH_PF_LICENSE` e `COMPANY_PRIVACY_CONTACT`. **Depende do cliente.** Os mesmos valores vão para o PC do cliente na Fase 5.
+- **F4-011** [Construir | lista ordered item 2] **Termo de recebimento** (`/os/{order}/termo-recebimento[.pdf]`):
+- **F4-012** [Construir | lista ordered item 2 > item 1] cabeçalho legal, código da OS, data e hora de entrada;
+- **F4-013** [Construir | lista ordered item 2 > item 2] dono (snapshot) e arma: tipo, marca, modelo, calibre, série e registro SINARM/SIGMA;
+- **F4-014** [Construir | lista ordered item 2 > item 3] CRAF (número e validade) e guia ou porte (tipo, número, emissor e validade), com "guia retida / cópia do porte arquivada: sim/não";
+- **F4-015** [Construir | lista ordered item 2 > item 4] serviço solicitado e assinaturas do cliente e do operador;
+- **F4-016** [Construir | lista ordered item 2 > item 5] no rodapé, o aviso de privacidade em 2 linhas com o canal do titular.
+- **F4-017** [Construir | lista ordered item 3] **Termo de entrega** (`/os/{order}/termo-entrega[.pdf]`): tudo do recebimento, mais o serviço realizado, a data e hora de saída, quem retirou (nome, CPF e documento), a guia de retorno se houver, e as assinaturas.
+- **F4-018** [Construir | lista ordered item 4] OS estornada sai com a marca d'água e o motivo. Toda reimpressão grava `term.printed`.
+- **F4-019** [Construir | lista ordered item 5] **Livro de entrada e saída por período** em PDF: um movimento por linha, em ordem cronológica, páginas numeradas e espaço para rubrica. Grava `book.printed`. O livro físico e o DPA-BASE continuam até a DELEARM dizer o contrário.
+- **F4-020** [Construir | lista ordered item 6] **Relatórios** (CSV e XLSX com `openspout` em streaming, mais PDF), com `withTrashed()` nos históricos:
+- **F4-021** [Construir | lista ordered item 6 > item 1] Armas presentes agora (para a vistoria): OS, entrada, dias na oficina, dono, arma, série, CRAF e guia.
+- **F4-022** [Construir | lista ordered item 6 > item 2] Livro de entrada e saída por período.
+- **F4-023** [Construir | lista ordered item 6 > item 3] Histórico por proprietário.
+- **F4-024** [Construir | lista ordered item 6 > item 4] Histórico por número de série.
+- **F4-025** [Construir | lista ordered item 7] **Segurança das rotas fora do painel** (`TermController` e `ReportExportController`): middleware que exige `is_active && ! trashed()`, mais as Policies da matriz. O `viewer` só acessa os relatórios 1, 3 e 4 em CSV/XLSX mascarados; termos, livro e PDFs dão 403.
+- **F5-001** [- | titulo] Fase 5 — Backup e implantação
+- **F5-002** [- | parágrafo] A fase termina quando todas estas verificações passam no PC do cliente:
+- **F5-003** [- | lista check item 1] Depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `http://<IP>:8080`.
+- **F5-004** [- | lista check item 2] De outro PC, a porta 5432 não responde (`Test-NetConnection <IP> -Port 5432` falha).
+- **F5-005** [- | lista check item 3] Os backups das 12:30 e das 17:45 aparecem em `C:\Backups\SistemaEstoque\diario\`, cifrados, e chegam na nuvem.
+- **F5-006** [- | lista check item 4] `& "C:\Program Files\GnuPG\bin\gpg.exe" --homedir C:\ProgramData\SistemaEstoque\gnupg --list-secret-keys` volta vazio (só a chave pública no servidor). Logo depois, `& "C:\Program Files\GnuPG\bin\gpgconf.exe" --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all`, para não deixar travas que bloqueiem o backup.
+- **F5-007** [- | lista check item 5] O `firearms:reconcile` das 12:00 rodou (registro novo em `firearm_reconciliations`).
+- **F5-008** [- | lista check item 6] O primeiro teste de restauração (seção Rotina) passou sem divergências, feito junto com o dono da oficina.
+- **F5-009** [- | lista check item 7] Uma falha de backup provocada de propósito acende o aviso para o `admin`.
+- **F5-010** [1. Preparar no desenvolvimento | titulo] 1. Preparar no desenvolvimento
+- **F5-011** [1. Preparar no desenvolvimento | lista ordered item 1] Escrever e versionar `scripts\backup-db.ps1`, que:
+- **F5-012** [1. Preparar no desenvolvimento | lista ordered item 1 > item 1] define no topo os caminhos completos de `pg_dump.exe` e `gpg.exe` e `$env:PGPASSFILE = 'C:\ProgramData\SistemaEstoque\pgpass.conf'`;
+- **F5-013** [1. Preparar no desenvolvimento | lista ordered item 1 > item 2] apaga sobras em `tmp\` logo no início;
+- **F5-014** [1. Preparar no desenvolvimento | lista ordered item 1 > item 3] gera o dump com `pg_dump.exe -Fc -Z 6 -h 127.0.0.1 -U estoque_user -d estoque` e empacota com `.env` e `storage\app` usando `tar.exe` em `tmp\`;
+- **F5-015** [1. Preparar no desenvolvimento | lista ordered item 1 > item 4] cifra em `tmp\` com `gpg --homedir C:\ProgramData\SistemaEstoque\gnupg --batch --yes --trust-model always --encrypt --recipient <chave> --output ...`;
+- **F5-016** [1. Preparar no desenvolvimento | lista ordered item 1 > item 5] move o `.tar.gpg` para `C:\Backups\SistemaEstoque\diario\` e roda `icacls <arquivo> /reset`; com OneDrive, copia também para uma subpasta dele onde `svc-estoque` tenha Modificar;
+- **F5-017** [1. Preparar no desenvolvimento | lista ordered item 1 > item 6] apaga o pacote em claro num bloco `finally`;
+- **F5-018** [1. Preparar no desenvolvimento | lista ordered item 1 > item 7] aplica a retenção: diários dos últimos 7 dias úteis (até 14 arquivos), 4 semanais, 3 mensais e um anual por ano que nunca é apagado; cada promoção na primeira execução do novo período;
+- **F5-019** [1. Preparar no desenvolvimento | lista ordered item 1 > item 8] registra o resultado em `C:\ProgramData\SistemaEstoque\logs\backup.log`.
+- **F5-020** [1. Preparar no desenvolvimento | lista ordered item 2] Escrever e versionar `scripts\restore-test.ps1` (seção Rotina).
+- **F5-021** [1. Preparar no desenvolvimento | lista ordered item 3] Aviso de falha de backup: widget do `admin` que lê o `backup.log` e acende quando o último backup com sucesso tem mais de 1 dia útil, ou quando a última linha é de erro. Com teste.
+- **F5-022** [1. Preparar no desenvolvimento | lista ordered item 4] Testar os dois scripts no PC de desenvolvimento, com um par de chaves de teste.
+- **F5-023** [2. Instalar no PC do cliente | titulo] 2. Instalar no PC do cliente
+- **F5-024** [2. Instalar no PC do cliente | lista ordered item 1] Fase 0 no PC do cliente, **só os passos 1 e 2** (pastas e instalações), sem o banco `estoque_test`. O Apache e as permissões vêm no item 5, depois que o código existir.
+- **F5-025** [2. Instalar no PC do cliente | lista ordered item 2] Trazer o código (com o Git já instalado no passo 2 da Fase 0): `git clone` em `C:\apps\sistema-estoque`.
+- **F5-026** [2. Instalar no PC do cliente | lista ordered item 3] Criar o `.env` a partir do `.env.example` e preencher: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=http://<IP>:8080`, banco, `SESSION_LIFETIME=120` e as `COMPANY_*` definidas nas Fases 3 e 4. Conferir também `APP_LOCALE=pt_BR`, `DB_PORT=5432`, sessão e cache em `database` e fila `sync`.
+- **F5-027** [2. Instalar no PC do cliente | lista ordered item 4] `composer install --no-dev`, `php artisan key:generate`, `php artisan migrate --force`, `php artisan db:seed --force` e `php artisan optimize`.
+- **F5-028** [2. Instalar no PC do cliente | lista ordered item 5] Fase 0, passos 4 e 5 (Apache, conta e permissões), conferindo `storage\`, `bootstrap\cache\` e `.env`. Valem as verificações da Fase 0, menos o teste com `estoque_test`, que não existe em produção.
+- **F5-029** [2. Instalar no PC do cliente | lista ordered item 6] Criar o usuário de cada pessoa da oficina (login individual, nunca compartilhado).
+- **F5-030** [3. Backup no PC do cliente | titulo] 3. Backup no PC do cliente
+- **F5-031** [3. Backup no PC do cliente | lista ordered item 1] Gerar o par de chaves de backup **fora** do PC do cliente. A chave privada, com senha, vai para o cofre do dono e para o pendrive offline.
+- **F5-032** [3. Backup no PC do cliente | lista ordered item 2] Importar **só a chave pública** em `C:\ProgramData\SistemaEstoque\gnupg` e rodar `gpgconf --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all`.
+- **F5-033** [3. Backup no PC do cliente | lista ordered item 3] Criar `C:\ProgramData\SistemaEstoque\pgpass.conf` com uma linha `127.0.0.1:5432:estoque:estoque_user:<senha>`, salvo em UTF-8 sem BOM. Ele herda as permissões fechadas da pasta.
+- **F5-034** [3. Backup no PC do cliente | lista ordered item 4] Sincronizar `C:\Backups\SistemaEstoque` com a nuvem, com histórico de versões ligado: o Google Drive sincroniza a pasta direto; o OneDrive usa a subpasta do passo 1.1.5. Os dois só enviam com alguém logado no Windows.
+- **F5-035** [3. Backup no PC do cliente | lista ordered item 5] Cópia 3: combinar com o dono uma cópia semanal ou mensal para HD externo, guardado desligado.
+- **F5-036** [4. Agendador de Tarefas | titulo] 4. Agendador de Tarefas
+- **F5-037** [4. Agendador de Tarefas | parágrafo] As duas tarefas rodam como `svc-estoque`, com "Executar estando o usuário conectado ou não" (sem marcar "Não armazenar senha"), "Não iniciar nova instância", energia CA e bateria desmarcadas, e histórico ligado.
+- **F5-038** [4. Agendador de Tarefas | tabela linha 0 coluna 0 (cabeçalho)] Tarefa
+- **F5-039** [4. Agendador de Tarefas | tabela linha 0 coluna 1 (cabeçalho)] Gatilho
+- **F5-040** [4. Agendador de Tarefas | tabela linha 0 coluna 2 (cabeçalho)] Parar se passar de
+- **F5-041** [4. Agendador de Tarefas | tabela linha 0 coluna 3 (cabeçalho)] Comando
+- **F5-042** [4. Agendador de Tarefas | tabela linha 0 coluna 4 (cabeçalho)] Iniciar em
+- **F5-043** [4. Agendador de Tarefas | tabela linha 1 coluna 0] `SistemaEstoque - schedule`
+- **F5-044** [4. Agendador de Tarefas | tabela linha 1 coluna 1] Ao iniciar o sistema, repetindo a cada 1 minuto, por tempo indeterminado
+- **F5-045** [4. Agendador de Tarefas | tabela linha 1 coluna 2] 5 minutos
+- **F5-046** [4. Agendador de Tarefas | tabela linha 1 coluna 3] `C:\php84\php.exe C:\apps\sistema-estoque\artisan schedule:run`
+- **F5-047** [4. Agendador de Tarefas | tabela linha 1 coluna 4] `C:\apps\sistema-estoque`
+- **F5-048** [4. Agendador de Tarefas | tabela linha 2 coluna 0] `SistemaEstoque - backup`
+- **F5-049** [4. Agendador de Tarefas | tabela linha 2 coluna 1] 12:30 e 17:45, executar assim que possível se perder o horário
+- **F5-050** [4. Agendador de Tarefas | tabela linha 2 coluna 2] 30 minutos
+- **F5-051** [4. Agendador de Tarefas | tabela linha 2 coluna 3] `powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\backup-db.ps1`
+- **F5-052** [4. Agendador de Tarefas | tabela linha 2 coluna 4] —
+- **F5-053** [4. Agendador de Tarefas | parágrafo] Exportar as duas tarefas em XML para `deploy/windows/`. Depois, **reiniciar o Windows** e conferir que a "Próxima execução" do `schedule` está no máximo 1 minuto à frente.
+- **F5-054** [5. PC, rede e segurança | titulo] 5. PC, rede e segurança
+- **F5-055** [5. PC, rede e segurança | lista ordered item 1] Serviços `Apache2.4` e `postgresql-x64-16` em Automático, com "Reiniciar o serviço" nas falhas.
+- **F5-056** [5. PC, rede e segurança | lista ordered item 2] Plano de energia sem suspensão nem hibernação; horário ativo do Windows Update cobrindo o expediente.
+- **F5-057** [5. PC, rede e segurança | lista ordered item 3] Reserva de DHCP (IP fixo) no roteador.
+- **F5-058** [5. PC, rede e segurança | lista ordered item 4] Firewall: `New-NetFirewallRule -DisplayName "Sistema Estoque 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Program "C:\Apache24\bin\httpd.exe" -Profile Private -Action Allow`. Conferir que a rede está marcada como **Privada**.
+- **F5-059** [5. PC, rede e segurança | lista ordered item 5] Uso diário do PC numa **conta Padrão**, com senha do Windows e bloqueio de tela.
+- **F5-060** [5. PC, rede e segurança | lista ordered item 6] Ligar a Criptografia do dispositivo, se o hardware suportar; senão, o cliente aceita o risco por escrito.
+- **F5-061** [5. PC, rede e segurança | lista ordered item 7] Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (condição para o HTTP sem TLS).
+- **F5-062** [6. Entrega | titulo] 6. Entrega
+- **F5-063** [6. Entrega | lista ordered item 1] Registrar as armas que já estão na bancada como entradas novas, com "em custódia desde DD/MM/AAAA" no serviço solicitado.
+- **F5-064** [6. Entrega | lista ordered item 2] Cartaz de privacidade no balcão.
+- **F5-065** [6. Entrega | lista ordered item 3] Treinamento: entrada, entrega, estorno e DPA-BASE.
+- **F5-066** [6. Entrega | lista ordered item 4] Rodar as verificações do início da fase.
+- **RT-001** [- | titulo] Rotina depois da implantação
+- **RT-002** [- | parágrafo] Uma vez por mês: teste de restauração e conferência de versões novas de PHP, Apache e PostgreSQL.
+- **RT-003** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | titulo] Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador)
+- **RT-004** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | parágrafo] Os programas são chamados pelo caminho completo: `$pg = 'C:\Program Files\PostgreSQL\16\bin'` e `$gpg = 'C:\Program Files\GnuPG\bin'` (ou o caminho do 4.x). Os comandos do banco usam `-h 127.0.0.1 -U postgres`, e a senha do `postgres` é digitada quando pedida.
+- **RT-005** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 1] Conectar o pendrive com a chave privada.
+- **RT-006** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 2] Criar uma pasta temporária `$t` em `%TEMP%`, fora da pasta sincronizada, e dentro dela o keyring descartável `$g`.
+- **RT-007** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 3] `& "$gpg\gpg.exe" --homedir $g --import <pendrive>\chave-backup-privada.asc`.
+- **RT-008** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 4] `& "$gpg\gpg.exe" --homedir $g --output "$t\pacote.tar" --decrypt <backup mais recente>.tar.gpg` e `tar -xf "$t\pacote.tar" -C $t`.
+- **RT-009** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 5] `& "$pg\createdb.exe" -h 127.0.0.1 -U postgres -O estoque_user estoque_teste_restore`.
+- **RT-010** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 6] `& "$pg\pg_restore.exe" -h 127.0.0.1 -U postgres --no-owner --role=estoque_user -d estoque_teste_restore "$t\estoque.dump"`.
+- **RT-011** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 7] `C:\php84\php.exe C:\apps\sistema-estoque\artisan firearms:reconcile --dry-run --database=estoque_teste_restore`.
+- **RT-012** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 8] Conferir a contagem de `owners`, `firearms`, `service_orders` e `firearm_movements` e que a conciliação não aponta divergências.
+- **RT-013** [Teste mensal de restauração (`scripts\restore-test.ps1`, feito pelo administrador) | lista ordered item 9] Num bloco `finally`, sempre: `& "$pg\dropdb.exe" -h 127.0.0.1 -U postgres --if-exists estoque_teste_restore`, `& "$gpg\gpgconf.exe" --homedir $g --kill all` e `Remove-Item -Recurse -Force $t`. A chave privada e o dump em claro nunca ficam no disco.
+- **RT-014** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | titulo] Atualização manual (PHP, Apache, PostgreSQL, Laravel)
+- **RT-015** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | parágrafo] **Antes:**
+- **RT-016** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 1] Backup pelo Agendador (botão direito em `SistemaEstoque - backup` > Executar). Apertar F5 até aparecer "Pronto" com `0x0` e conferir que o horário e a linha no `backup.log` são desta execução.
+- **RT-017** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 2] Desabilitar as duas tarefas do Agendador.
+- **RT-018** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 3] `Stop-Service Apache2.4`.
+- **RT-019** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | parágrafo] **Atualizar:**
+- **RT-020** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 0 coluna 0 (cabeçalho)] O quê
+- **RT-021** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 0 coluna 1 (cabeçalho)] Como
+- **RT-022** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 0 coluna 2 (cabeçalho)] Atenção
+- **RT-023** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 1 coluna 0] PHP 8.4.x
+- **RT-024** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 1 coluna 1] Renomear `C:\php84` para `C:\php84-anterior`, extrair o zip TS novo, copiar o `php.ini`, `C:\php84\php.exe -m`
+- **RT-025** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 1 coluna 2] Reaplicar as permissões da Fase 0 em `C:\php84`. Suporte do 8.4 até 31/12/2028: planejar a versão seguinte antes disso
+- **RT-026** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 2 coluna 0] Apache 2.4.x
+- **RT-027** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 2 coluna 1] Mesmo rito de pastas, preservando `conf\httpd.conf` e os incluídos; `C:\Apache24\bin\httpd.exe -t`
+- **RT-028** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 2 coluna 2] Reaplicar as permissões em `C:\Apache24` e o Modificar em `logs\`
+- **RT-029** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 3 coluna 0] PostgreSQL 16.x
+- **RT-030** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 3 coluna 1] Instalador EDB novo por cima
+- **RT-031** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 3 coluna 2] Mudar de versão principal (17) fica fora da v1. Suporte do 16 até nov/2028
+- **RT-032** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 4 coluna 0] Laravel e pacotes
+- **RT-033** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 4 coluna 1] `composer update` só no desenvolvimento, com testes passando; no cliente: `git pull`, `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`
+- **RT-034** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | tabela linha 4 coluna 2] Conferir as permissões de `storage\` e `bootstrap\cache\`
+- **RT-035** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | parágrafo] **Depois:**
+- **RT-036** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 1] Reabilitar as tarefas.
+- **RT-037** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 2] **Reiniciar o Windows** (reativa o gatilho do `schedule` e carrega mudanças no PATH).
+- **RT-038** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 3] Conferir a "Próxima execução" do `schedule` (no máximo 1 minuto à frente) e testar o login.
+- **RT-039** [Atualização manual (PHP, Apache, PostgreSQL, Laravel) | lista ordered item 4] Registrar em `docs/atualizacoes.md`: data e de qual versão para qual.
