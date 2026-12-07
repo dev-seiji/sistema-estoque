@@ -473,7 +473,7 @@ final readonly class ReverseFirearmMovementAction
 {   /** @throws ReversalNotAllowedException|FirearmAlreadyPresentException */
     public function execute(FirearmMovement $movement, string $reason, User $actor): FirearmMovement; }
 final readonly class ReconcileFirearmsAction
-{   public function execute(?User $triggeredBy = null, bool $dryRun = false): FirearmReconciliationResult; }
+{   public function execute(?User $triggeredBy = null, bool $dryRun = false, ?string $connection = null): FirearmReconciliationResult; }
 ```
 As exceções de domínio viram `Notification::make()->danger()` no Filament, sem tela de erro 500.
 

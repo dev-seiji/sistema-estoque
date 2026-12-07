@@ -37,7 +37,7 @@ final readonly class RegisterFirearmExitAction
                 $errors[$field] = $message;
             }
         }
-        if (! Documents::isValidCpf($cpf)) {
+        if (! preg_match('/^[\d.\-\s]+$/', $data->deliveredToDocument) || ! Documents::isValidCpf($cpf)) {
             $errors['delivered_to_document'] = 'CPF de quem retira inválido.';
         }
         if ($errors !== []) {

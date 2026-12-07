@@ -32,7 +32,8 @@ final readonly class RegisterFirearmEntryAction
 
         try {
             return DB::transaction(function () use ($data, $actor, $owner, $brand, $serial) {
-                $firearm = Firearm::query()
+                // withTrashed: arma arquivada não ganha segunda ficha (DECISOES.md D13).
+                $firearm = Firearm::withTrashed()
                     ->where('brand', $brand)
                     ->where('serial_number', $serial)
                     ->lockForUpdate()
@@ -51,6 +52,12 @@ final readonly class RegisterFirearmEntryAction
                     'created_by' => $actor->id,
                     'updated_by' => $actor->id,
                 ]);
+
+                if ($firearm->trashed()) {
+                    throw ValidationException::withMessages([
+                        'serial_number' => 'Esta arma tem o cadastro arquivado. Peça ao administrador para restaurar o cadastro antes da entrada.',
+                    ]);
+                }
 
                 if ($firearm->open_service_order_id !== null) {
                     throw new FirearmAlreadyPresentException;
@@ -95,7 +102,8 @@ final readonly class RegisterFirearmEntryAction
         } catch (QueryException $e) {
             // Corrida entre duas entradas (uq_firearms_brand_serial_active ou uq_service_orders_one_open_per_firearm).
             // Capturado fora da transação: no PostgreSQL ela fica abortada depois do erro (F2-006).
-            if ($e->getCode() === '23505') {
+            if ($e->getCode() === '23505' && (str_contains($e->getMessage(), 'uq_firearms_brand_serial_active')
+                || str_contains($e->getMessage(), 'uq_service_orders_one_open_per_firearm'))) {
                 throw new FirearmAlreadyPresentException;
             }
 

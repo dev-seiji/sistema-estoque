@@ -56,3 +56,4 @@ Detalhes obrigatórios:
 - Não instalar nada; não gravar fora de `pasta-do-projeto`; não fazer commit; não editar arquivos de outro agente.
 - Sintaxe: `..\ambiente\php84\php.exe -l <arquivo>`.
 - NÃO rodar testes nem migrations (o banco `estoque_test` é compartilhado); a integração roda tudo no fim.
+- **D13 (revisão):** a entrada acha a arma com `withTrashed()`; ficha arquivada → `ValidationException` (restaurar antes).

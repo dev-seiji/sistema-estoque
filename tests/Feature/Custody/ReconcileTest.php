@@ -94,3 +94,19 @@ it('agenda a conciliação todo dia às 12:00', function () {
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 12 * * *');
 });
+
+it('acusa ponteiro para OS fechada e não acusa arma arquivada sem movimento', function () {
+    $c = cenarioConciliacao();
+    // A OS da arma B foi fechada (estornada) por SQL, mas o ponteiro ficou.
+    DB::table('service_orders')->where('id', $c['b']['os'])->update(['status' => 'reversed']);
+    DB::table('firearms')->insert(['owner_id' => DB::table('owners')->value('id'), 'type' => 'pistola', 'brand' => 'MARCA TESTE',
+        'model' => 'MODELO X', 'caliber' => '9MM', 'serial_number' => 'CCC333', 'registry_system' => 'sinarm',
+        'registry_number' => '000000', 'deleted_at' => now()]);
+
+    $this->artisan('firearms:reconcile')->assertExitCode(1);
+
+    $rec = FirearmReconciliation::sole();
+    expect($rec->firearms_checked)->toBe(3)
+        ->and(collect($rec->details)->pluck('kind')->all())->toBe(['pointer_to_closed_or_foreign_os'])
+        ->and($rec->details[0]['firearm_id'])->toBe($c['b']['firearm']);
+});

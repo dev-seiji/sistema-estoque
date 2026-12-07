@@ -24,7 +24,7 @@ class Firearm extends Model
     protected static function booted(): void
     {
         static::deleting(function (Firearm $firearm) {
-            if (! $firearm->isForceDeleting() && $firearm->open_service_order_id !== null) {
+            if (! $firearm->isForceDeleting() && $firearm->newQuery()->whereKey($firearm->id)->value('open_service_order_id') !== null) {
                 throw new ArchiveNotAllowedException('A arma está na oficina com uma OS aberta e não pode ser arquivada.');
             }
         });

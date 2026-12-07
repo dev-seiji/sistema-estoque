@@ -116,8 +116,8 @@ describe('estorno barrado', function () {
     it('barra estorno duplicado e estorno de estorno (F2-035)', function () {
         $estorno = estornarRev(entradaRev(), $this->admin);
 
-        expect(fn () => estornarRev(entradaRev(), $this->admin))->toThrow(ReversalNotAllowedException::class)
-            ->and(fn () => estornarRev($estorno, $this->admin))->toThrow(ReversalNotAllowedException::class)
+        expect(fn () => estornarRev(entradaRev(), $this->admin))->toThrow(ReversalNotAllowedException::class, 'já foi estornado')
+            ->and(fn () => estornarRev($estorno, $this->admin))->toThrow(ReversalNotAllowedException::class, 'estornar um estorno')
             ->and(FirearmMovement::count())->toBe(2)
             ->and($this->os->fresh()->status)->toBe(ServiceOrderStatus::Reversed);
     });

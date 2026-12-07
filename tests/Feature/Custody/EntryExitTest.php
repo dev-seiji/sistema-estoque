@@ -144,6 +144,52 @@ describe('arma já presente (F2-027)', function () {
     });
 });
 
+describe('casos da revisão', function () {
+    it('converte o 23505 do índice da arma (duas fichas novas ao mesmo tempo)', function () {
+        // A outra entrada já criou a ficha, mas esta transação não a enxergou: o INSERT viola uq_firearms_brand_serial_active.
+        Firearm::creating(function (Firearm $nova) {
+            DB::table('firearms')->insert(['owner_id' => $nova->owner_id, 'type' => 'pistola', 'brand' => 'TAURUS', 'model' => 'G2C',
+                'caliber' => '9MM', 'serial_number' => 'ABC123', 'registry_system' => 'sinarm', 'registry_number' => 'REG0001']);
+        });
+
+        expect(fn () => entradaEE(Owner::factory()->create(), $this->operador))->toThrow(FirearmAlreadyPresentException::class);
+    });
+
+    it('não chama de arma presente o 23505 de outro índice', function () {
+        DB::table('document_sequences')->insert(['prefix' => 'OS', 'year' => now()->year, 'last_number' => 0]);
+        entradaEE(Owner::factory()->create(), $this->operador);
+        DB::table('document_sequences')->update(['last_number' => 0]);
+
+        expect(fn () => entradaEE(Owner::factory()->create(), $this->operador, ['serialNumber' => 'OUTRA1']))
+            ->toThrow(Illuminate\Database\QueryException::class);
+    });
+
+    it('recusa a entrada de arma com cadastro arquivado, sem criar outra ficha (D13)', function () {
+        $dono = Owner::factory()->create();
+        $arma = Firearm::factory()->for($dono)->create(['serial_number' => 'ABC123']);
+        $arma->delete();
+
+        expect(fn () => entradaEE($dono, $this->operador))->toThrow(ValidationException::class)
+            ->and(Firearm::withTrashed()->count())->toBe(1)
+            ->and(ServiceOrder::count())->toBe(0);
+    });
+
+    it('recusa CPF de quem retira com letras', function () {
+        $os = entradaEE(Owner::factory()->create(), $this->operador);
+
+        expect(fn () => saidaEE($os, $this->operador, ['deliveredToDocument' => 'CPF '.$os->owner_snapshot['document']]))
+            ->toThrow(ValidationException::class);
+    });
+
+    it('barra arquivar arma presente mesmo com o modelo desatualizado em memória', function () {
+        $dono = Owner::factory()->create();
+        $arma = Firearm::factory()->for($dono)->create(['serial_number' => 'ABC123']);
+        entradaEE($dono, $this->operador);
+
+        expect(fn () => $arma->delete())->toThrow(App\Exceptions\ArchiveNotAllowedException::class);
+    });
+});
+
 describe('saída barrada', function () {
     it('barra a saída de arma ausente (F2-028)', function () {
         $os = saidaEE(entradaEE(Owner::factory()->create(), $this->operador), $this->operador);
@@ -225,4 +271,13 @@ describe('validação (F2-031)', function () {
             ->and(Documents::isValidCpf(OwnerFactory::gerarCpf()))->toBeTrue()
             ->and(Documents::isValidCnpj(OwnerFactory::gerarCnpj()))->toBeTrue();
     });
+});
+
+it('não dá alarme falso na conciliação depois de entrada, saída e nova entrada pelas Actions', function () {
+    $dono = Owner::factory()->create();
+    saidaEE(entradaEE($dono, $this->operador), $this->operador);
+    entradaEE($dono, $this->operador);
+    entradaEE($dono, $this->operador, ['serialNumber' => 'OUTRA1']);
+
+    $this->artisan('firearms:reconcile')->assertExitCode(0);
 });
