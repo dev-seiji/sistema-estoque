@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\FirearmType;
+use App\Enums\RegistrySystem;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+class Firearm extends Model
+{
+    use LogsActivity, SoftDeletes;
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'type' => FirearmType::class,
+            'registry_system' => RegistrySystem::class,
+        ];
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(Owner::class);
+    }
+
+    public function serviceOrders(): HasMany
+    {
+        return $this->hasMany(ServiceOrder::class);
+    }
+
+    public function movements(): HasMany
+    {
+        return $this->hasMany(FirearmMovement::class);
+    }
+
+    public function openServiceOrder(): BelongsTo
+    {
+        return $this->belongsTo(ServiceOrder::class, 'open_service_order_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->logExcept(['serial_number', 'registry_number']);
+    }
+}
