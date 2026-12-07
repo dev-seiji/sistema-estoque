@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\FirearmType;
 use App\Enums\RegistrySystem;
+use App\Exceptions\ArchiveNotAllowedException;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,10 +15,20 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Firearm extends Model
 {
-    use LogsActivity, SoftDeletes;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     /** open_service_order_id só muda pelas Actions, por atribuição direta (docs/modelo-de-dados.md). */
     protected $guarded = ['id', 'open_service_order_id'];
+
+    /** Arma presente na oficina não pode ser arquivada; o forceDelete já é barrado pelas FKs. */
+    protected static function booted(): void
+    {
+        static::deleting(function (Firearm $firearm) {
+            if (! $firearm->isForceDeleting() && $firearm->open_service_order_id !== null) {
+                throw new ArchiveNotAllowedException('A arma está na oficina com uma OS aberta e não pode ser arquivada.');
+            }
+        });
+    }
 
     protected function casts(): array
     {
