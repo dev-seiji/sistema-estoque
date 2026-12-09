@@ -15,7 +15,7 @@ Fonte da verdade: `decisoes-arquitetura.md` (4.1 a 4.4, 5.2, 5.3), `docs/lgpd.md
 - **Auditoria:** `custody.dpa_base_marked`, `custody.dpa_base_fixed`, `auth.login` e `auth.failed` (só id do usuário e IP, nunca as credenciais).
 - **Login:** limite de 5 tentativas por minuto (já vem no Filament 5, só testar); usuário desativado ou arquivado sem acesso na hora.
 - **Herdado da Fase 2:** "Restaurar" do `admin` (D13) e `maxLength` igual ao da coluna em todos os campos.
-- **Tema neutro (D14):** cor, logo e nome num único ponto (`config/company.php` + `AdminPanelProvider`), com padrão neutro. **Pendência aberta:** identidade visual aguardando a identidade visual do cliente.
+- **Tema neutro (D14):** cor, logo e nome num único ponto (`config/company.php` + `AdminPanelProvider`), com padrão neutro. **Pendência aberta:** identidade visual aguardando a definição do cliente.
 
 ## Como trabalhar
 - **Sempre com subagentes** (regra do `AGENTS.md`): partes independentes em paralelo, por exemplo: (A) Policies e testes de permissão; (B) Resources, telas e ações; (C) widgets, tema e eventos de login. Um contrato fixa nomes e assinaturas antes, como na Fase 2.

@@ -39,3 +39,16 @@ Thumbs.db
 
 # Log bruto da revisao do Codex (tem caminhos locais)
 /docs/revisao-fase-3/codex-log.txt
+
+# Publicação: nada local nem pessoal no repositório
+/docs/revisao-*/*-log.txt
+/.claude/settings.local.json
+CLAUDE.local.md
+/.agy
+/.fleet
+*.asc
+*.gpg
+*.pem
+*.key
+/ambiente/
+desktop.ini

@@ -505,7 +505,7 @@ Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil
 - [x] Policies da matriz 4.1, Resources, mascaramento para `viewer`, ação "Lançado no DPA-BASE" e os 3 widgets.
 - [x] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário.
 - [x] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14). Permissões por papel, nada apagado de vez e sem busca global (D15).
-- [ ] **Pendência aberta:** identidade visual aguardando a identidade visual do cliente. Não bloqueia a fase.
+- [ ] **Pendência aberta:** identidade visual aguardando a definição do cliente. Não bloqueia a fase.
 - Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 
 ### Fase 4 — Termos, livro e relatórios (concluída em 09/12/2026)
