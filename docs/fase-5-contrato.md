@@ -1,6 +1,6 @@
 # Fase 5: contrato (backup e implantação)
 
-Data: 09/12/2026, branch `fase-5` (a partir da `main` limpa publicada). **Estado em 09/12/2026:** partes A, B e C prontas; 691 testes passando; `testar-backup.ps1` passa no PowerShell 5.1 (21 itens). **Pendente:** revisão do agy (a rodada foi encerrada por falta de memória do PC) e a execução do roteiro no PC do cliente. Fonte da verdade: `decisoes-arquitetura.md` (seções 6.2 a 6.5 e Fase 5) e os ajustes F5-xxx e RT-004 de `docs/revisao-guia/relatorio.md`; quando um ajuste e a arquitetura divergem, vale o ajuste.
+Data: 09/12/2026, branch `fase-5` (a partir da `main` limpa publicada). **Estado em 09/12/2026:** partes A, B e C prontas e revisadas pelo agy (em partes; `docs/revisao-fase-5/resolucao.md`); 706 testes passando; `testar-backup.ps1` passa no PowerShell 5.1. **Pendente:** Codex (depois de 19/12/2026) e a execução do roteiro no PC do cliente. Fonte da verdade: `decisoes-arquitetura.md` (seções 6.2 a 6.5 e Fase 5) e os ajustes F5-xxx e RT-004 de `docs/revisao-guia/relatorio.md`; quando um ajuste e a arquitetura divergem, vale o ajuste.
 
 O que roda **no PC do cliente** (IP fixo, firewall, serviços, conta `svc-estoque`, Agendador, energia, criptografia, treinamento) não se executa aqui: sai como roteiro conferível e scripts prontos. **Nenhum script desta fase é executado com efeito no PC de desenvolvimento fora de `<pasta-do-projeto>`.**
 

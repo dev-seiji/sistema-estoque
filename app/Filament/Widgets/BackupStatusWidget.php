@@ -31,14 +31,17 @@ class BackupStatusWidget extends StatsOverviewWidget
         $lastOk = collect($lines ?? [])->last(fn (array $l) => $l['status'] === 'OK');
         $last = $lines ? end($lines) : null;
         $tz = config('app.timezone');
+        // Descrição nunca vazia: o Filament só pinta a cor na descrição, e sem ela o alerta não acende.
+        $agendador = 'Confira a tarefa de backup no Agendador';
+        $erro = ($last['status'] ?? null) === 'ERRO' && $last['message'] !== '' ? $last['message'] : $agendador;
 
         [$value, $description, $color] = match (true) {
-            $lines === null => ['Log do backup não encontrado', 'Confira a tarefa de backup no Agendador', 'danger'],
-            $lastOk === null => ['Nenhum backup concluído no log', 'Confira a tarefa de backup no Agendador', 'danger'],
-            $last['status'] === 'ERRO' => ['O último backup falhou', $last['message'], 'danger'],
+            $lines === null => ['Log do backup não encontrado', $agendador, 'danger'],
+            $lastOk === null => ['Nenhum backup concluído no log', $erro, 'danger'],
+            $last['status'] === 'ERRO' => ['O último backup falhou', $erro, 'danger'],
             // Segunda olha a sexta: subWeekday pula sábado e domingo.
-            $lastOk['at']->lt(now()->subWeekday()->startOfDay()) => ['Backup atrasado', 'Último backup: '.$lastOk['at']->timezone($tz)->format('d/m/Y H:i'), 'danger'],
-            default => ['Último backup: '.$lastOk['at']->timezone($tz)->format('d/m/Y H:i'), $lastOk['message'], 'success'],
+            $lastOk['at']->lt(now($tz)->subWeekday()->startOfDay()) => ['Backup atrasado', 'Último backup: '.$lastOk['at']->timezone($tz)->format('d/m/Y H:i'), 'danger'],
+            default => ['Último backup: '.$lastOk['at']->timezone($tz)->format('d/m/Y H:i'), $lastOk['message'] !== '' ? $lastOk['message'] : 'Backup em dia', 'success'],
         };
 
         return [Stat::make('Backup', $value)->description($description)->color($color)];
@@ -51,16 +54,21 @@ class BackupStatusWidget extends StatsOverviewWidget
      */
     public static function readLines(?string $path): ?array
     {
-        $handle = $path ? @fopen($path, 'rb') : false;
-        if ($handle === false) {
+        // is_file: no Linux o fopen de uma pasta não falha. Qualquer falha de leitura conta como log ilegível.
+        if (! $path || ! is_file($path) || ($handle = @fopen($path, 'rb')) === false) {
             return null;
         }
 
-        $size = fstat($handle)['size'];
-        $offset = max(0, $size - self::TAIL_BYTES);
-        fseek($handle, $offset);
-        $chunk = (string) stream_get_contents($handle);
-        fclose($handle);
+        try {
+            $stat = fstat($handle);
+            $offset = $stat === false ? 0 : max(0, $stat['size'] - self::TAIL_BYTES);
+            $chunk = $stat !== false && fseek($handle, $offset) === 0 ? stream_get_contents($handle) : false;
+        } finally {
+            fclose($handle);
+        }
+        if ($chunk === false) {
+            return null;
+        }
 
         $raw = preg_split('/\r?\n/', $chunk);
         if ($offset > 0) {
