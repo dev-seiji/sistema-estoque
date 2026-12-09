@@ -1,67 +1,97 @@
-<p align="center"><img src="docs/img/banner-pt-BR.png" width="100%" alt="sistema-estoque: custódia de armas em oficinas de armeiro"></p>
+<p align="center"><img src="docs/img/banner-pt-BR.png" width="100%" alt="sistema-estoque: custódia de armas"></p>
 
-<p align="center"><b>Cada arma que entra na oficina tem dono, ordem de serviço e registro de saída.</b></p>
+<p align="center"><b>Toda arma que entra. Toda arma que sai. Tudo registrado.</b></p>
 
-<p align="center">
-Sistema web para oficinas de armeiro registrarem as armas de clientes<br>
-que entram para manutenção e voltam ao dono, com livro de movimentos imutável.
-</p>
+<p align="center">Custódia de armas para oficinas de armeiro: toda arma que entra para manutenção ganha uma ordem de serviço.<br>Ela só volta para o dono, e cada movimento vai para um livro que não pode ser editado.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/PHP-8.4-475569?style=flat-square&labelColor=0f172a&logo=php&logoColor=white" alt="PHP 8.4">
-<img src="https://img.shields.io/badge/Laravel-13-475569?style=flat-square&labelColor=0f172a&logo=laravel&logoColor=white" alt="Laravel 13">
-<img src="https://img.shields.io/badge/Filament-5-475569?style=flat-square&labelColor=0f172a" alt="Filament 5">
-<img src="https://img.shields.io/badge/PostgreSQL-16-475569?style=flat-square&labelColor=0f172a&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-<img src="https://img.shields.io/badge/licença-MIT-475569?style=flat-square&labelColor=0f172a" alt="Licença MIT">
+  <img src="https://img.shields.io/badge/Windows-11-334155?style=flat-square&labelColor=0f172a" alt="Windows 11">
+  <img src="https://img.shields.io/badge/PHP-8.4-334155?style=flat-square&logo=php&logoColor=white&labelColor=0f172a" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/Laravel-13-334155?style=flat-square&logo=laravel&logoColor=white&labelColor=0f172a" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square&labelColor=0f172a" alt="licença MIT">
+  <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E?style=flat-square&labelColor=0f172a" alt="Feito com o Claude Code">
 </p>
 
-<p align="center">🇺🇸 <a href="README.md">English</a> · 🇧🇷 Português</p>
+<p align="center"><a href="README.md">🇺🇸 English</a> · 🇧🇷 Português</p>
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#configuração-da-oficina">Configuração</a> &nbsp;|&nbsp; <a href="#testes">Testes</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
+<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#privacidade">Privacidade</a> &nbsp;|&nbsp; <a href="#como-foi-feito">Como foi feito</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
 
-O sistema-estoque registra **somente as armas que entram e saem**. Não há estoque de peças, preços nem quantidades: cada arma está *presente* ou *ausente* da oficina, e cada passagem dela gera uma ordem de serviço (OS). Roda nativamente no Windows, num PC da oficina, com acesso pela rede local.
+O sistema-estoque é um sistema web, feito com Laravel e Filament, que controla as armas de clientes numa oficina de armeiro.
+Ele registra só o que entra e o que sai: sem estoque de peças, sem preços, sem quantidades.
 
 > [!NOTE]
-> O projeto está em desenvolvimento por fases. As telas de cadastro, a ordem de serviço e as permissões já funcionam; termos em PDF, livro em PDF e relatórios para vistoria ainda estão por vir (veja [Estado do projeto](#estado-do-projeto)).
+> Feito com vibe coding junto com o Claude Code e construído por fases: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)).
+
+**Estágio atual: Fase 3 concluída, Fase 4 em andamento** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
+
+O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
+
+## Como foi feito
+
+O sistema-estoque é um projeto para uma oficina de armeiro, feito com vibe coding junto com o Claude ([Claude Code](https://claude.com/claude-code)).
+Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase e aprovava cada mudança; o Claude escrevia o código.
+No caminho:
+
+- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 3 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
+- toda mudança passa pelo `php artisan test`: 605 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
+  conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
+- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D15), antes de qualquer código;
+- integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
+
+É código aberto, sob a licença MIT, e roda com software livre: PHP, PostgreSQL e Apache, direto no Windows. Ainda não há
+instalador: rode a partir do código (veja Como começar).
 
 ## Funcionalidades
 
 ### Custódia
 
 - **Entrada, saída e estorno com ordem de serviço.** Cada passagem de uma arma pela oficina abre uma OS, numerada por sequência própria, e a arma só pode sair para o dono cadastrado. Entrar duas vezes ou sair sem estar presente é recusado.
-- **Livro de movimentos imutável.** Toda entrada e saída vira um registro que não pode ser editado nem apagado. Um erro se corrige com **estorno**, que cria um novo registro em vez de reescrever o antigo.
-- **Conciliação diária.** O comando `firearms:reconcile`, agendado para rodar todo dia ao meio-dia, confere se o estado de cada arma bate com o livro e com as OS abertas. A opção `--dry-run` só confere, sem gravar.
+- **Um livro de movimentos imutável.** Toda entrada e saída vira um registro que não pode ser editado nem apagado. Um erro se corrige com **estorno**, que cria um novo registro em vez de reescrever o antigo.
+- **Conciliação diária.** O comando `firearms:reconcile`, agendado para todo dia ao meio-dia, confere se o estado de cada arma bate com o livro e com as OS abertas. O `--dry-run` só confere, sem gravar nada.
 
-### Cadastros e painel
+### Cadastros
 
-- **Proprietários e armas** com validação de CPF/CNPJ, máscara nos dados pessoais e arquivamento em vez de exclusão. O administrador pode restaurar o que foi arquivado.
-- **Painel administrativo em Filament** com widgets de armas presentes na oficina, pendências de lançamento no DPA-BASE e alertas de conciliação.
-- **Três papéis de acesso:** administrador, operador e consulta. Cada ação do painel é checada por uma Policy.
-- **Registro de atividades** de quem fez o quê, consultável no painel.
+- **Proprietários e armas.** Validação de CPF/CNPJ e arquivamento em vez de exclusão. O administrador pode restaurar o que foi arquivado.
+- **Controle do DPA-BASE.** Cada OS mostra se a entrada e a saída já foram lançadas no DPA-BASE, o sistema da Polícia Federal, e aponta correções pendentes.
 
-### Dados pessoais
+### O painel
 
-- **Pensado para a LGPD.** CPF, CNPJ e outros dados pessoais aparecem mascarados para o perfil de consulta e para quem não é administrador nem operador, e ficam fora do registro de atividades.
+- **Um painel administrativo em Filament.** Widgets de armas presentes na oficina, lançamentos pendentes no DPA-BASE e alertas de conciliação.
+- **Três papéis de acesso.** Administrador, operador e consulta, com cada ação do painel checada por uma Policy.
+- **Um registro de atividades.** Quem fez o quê e quando, consultável pelo administrador.
+- **A cara da oficina.** Nome, logo e cor principal vêm do `.env`, com um tema neutro quando estão vazios.
 
-## Stack
+### Papéis lado a lado
 
-| Camada | Tecnologia |
-|---|---|
-| Linguagem | PHP 8.4 (Thread Safe, no Windows) |
-| Framework | Laravel 13 |
-| Painel | Filament 5 |
-| Banco de dados | PostgreSQL 16 |
-| Servidor | Apache 2.4 com o PHP como módulo |
-| Permissões e auditoria | spatie/laravel-permission e spatie/laravel-activitylog |
-| PDF e planilhas (previstos na Fase 4) | barryvdh/laravel-dompdf e openspout/openspout |
-| Testes | Pest 4, contra o PostgreSQL real |
+| | Administrador | Operador | Consulta |
+|---|---|---|---|
+| **Ver proprietários, armas, OS e o livro** | Sim | Sim | Sim |
+| **Cadastrar proprietários e armas, abrir e dar saída em OS** | Sim | Sim | Não |
+| **Marcar lançamentos no DPA-BASE** | Sim | Sim | Não |
+| **Editar ou estornar uma OS** | Sim | Não | Não |
+| **Arquivar, restaurar e apagar dados de contato** | Sim | Não | Não |
+| **Gerenciar usuários e ver o registro de atividades** | Sim | Não | Não |
+| **Dados pessoais** | Visíveis | Visíveis | Mascarados |
+
+**Qual escolher?** Quem atende no balcão: Operador. Quem responde pela oficina: Administrador. Quem só precisa olhar, como o contador: Consulta.
+
+## Privacidade
+
+- Pensado para a LGPD: CPF, CNPJ e outros dados pessoais aparecem mascarados para o perfil de consulta e para quem não tem papel, e ficam fora do registro de atividades.
+- O administrador pode apagar os dados de contato de um proprietário a pedido dele, desde que não haja OS aberta.
+- Tudo fica no PC da oficina, no PostgreSQL, acessado pela rede local. A senha do banco e a chave da aplicação ficam no `.env`, nunca no Git.
 
 ## Como começar
 
-Você precisa de PHP 8.4, Composer e PostgreSQL 16. No PHP, habilite as extensões `pdo_pgsql`, `intl`, `mbstring`, `fileinfo` e `zip`, além das que o Composer pedir.
+### Requisitos
 
-1. Crie o usuário `estoque_user` e o banco `estoque` no PostgreSQL, com `estoque_user` como **dono** (`OWNER`) do banco. O `.env.example` espera esses nomes. Sem ser dono, o `migrate` falha com `permission denied for schema public`.
-2. Instale e prepare o projeto:
+- PHP 8.4 com as extensões `pdo_pgsql`, `intl`, `mbstring`, `fileinfo` e `zip` (além das que o Composer pedir)
+- Composer e PostgreSQL 16
+
+### Instalar e abrir
+
+1. Crie o usuário `estoque_user` e o banco `estoque` no PostgreSQL, com `estoque_user` como dono.
+2. Instale o projeto e preencha o `DB_PASSWORD` do `.env` com a senha desse usuário:
 
    ```bash
    composer install
@@ -69,71 +99,83 @@ Você precisa de PHP 8.4, Composer e PostgreSQL 16. No PHP, habilite as extensõ
    php artisan key:generate
    ```
 
-3. Abra o `.env` e preencha `DB_PASSWORD` com a senha do usuário do banco.
-4. Crie as tabelas, os papéis de acesso e o primeiro administrador:
+3. Crie as tabelas, os papéis de acesso e o primeiro administrador (o seed pede nome, e-mail e uma senha de no mínimo 12 caracteres, e não grava nada disso em arquivo):
 
    ```bash
    php artisan migrate
    php artisan db:seed
    ```
 
-   O seed pergunta o nome, o e-mail e a senha do primeiro administrador (mínimo de 12 caracteres). Nada disso fica gravado em arquivo.
-5. Suba o servidor e abra o painel em `http://localhost:8080/admin`, o endereço que o `.env.example` usa em `APP_URL`:
+4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel já usa o nome, o logo e a cor; o cabeçalho legal e o contato de privacidade entram nos termos em PDF da Fase 4.
+5. Suba o servidor e abra `http://localhost:8080/admin`:
 
    ```bash
    php artisan serve --port=8080
    ```
 
+> [!TIP]
+> O painel fica em `/admin`: o endereço raiz só mostra a página de boas-vindas do Laravel. Entre com o administrador que o seed criou.
+
+> [!IMPORTANT]
+> O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
+
+Para conferir tudo depois de uma mudança, rode `php artisan test`: 605 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+
 > [!WARNING]
-> Nunca coloque o `.env` no Git. Ele guarda a senha do banco e a chave da aplicação.
+> Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e
+> triggers), e o `phpunit.xml` aponta para o `estoque_test`, nunca para o `estoque`. Não rode duas suítes ao mesmo tempo:
+> cada rodada recria as tabelas e quebra a outra.
 
-Para uso na oficina, a ideia é rodar o Apache e o PostgreSQL como serviços do Windows. Esse passo, com instalação e backup, está planejado para a Fase 5.
+## Estrutura do projeto
 
-## Configuração da oficina
-
-Os dados da oficina (cabeçalho legal, contato de privacidade, nome, logo e cor do painel) vêm do `.env` e são lidos em [`config/company.php`](config/company.php):
-
-| Variável | Para que serve |
+| Caminho | O que é |
 |---|---|
-| `COMPANY_NAME` | Nome mostrado no painel e nos documentos |
-| `COMPANY_CNPJ`, `COMPANY_ADDRESS`, `COMPANY_PHONE` | Cabeçalho legal |
-| `COMPANY_GUNSMITH_NAME`, `COMPANY_GUNSMITH_PF_LICENSE` | Armeiro responsável e registro na PF |
-| `COMPANY_PRIVACY_CONTACT` | Contato para pedidos sobre dados pessoais |
-| `COMPANY_LOGO_PATH` | Logo, com caminho relativo a `public/` (vazio = sem logo) |
-| `COMPANY_PRIMARY_COLOR` | Cor principal do painel, entre aspas, como `"#1e293b"` (vazio = cinza neutro) |
+| `app/Actions/Custody/` | Entrada, saída, estorno e conciliação, o único caminho para gravar no livro |
+| `app/Models/` | Proprietários, armas, OS, movimentos, conciliações e usuários |
+| `app/Observers/` | Mantém o livro só de inclusão |
+| `app/Policies/` | Uma Policy por model, seguindo a matriz de permissões |
+| `app/Filament/Resources/` | Telas do painel: proprietários, armas, OS, usuários e registro de atividades |
+| `app/Filament/Widgets/` | Widgets do painel inicial |
+| `app/Support/` | Mascaramento de dados pessoais e utilitários de CPF/CNPJ |
+| `app/Console/Commands/` | `firearms:reconcile` |
+| `config/company.php` | Dados da oficina, lidos do `.env` |
+| `database/migrations/` | Tabelas, CHECKs, índices parciais e triggers |
+| `database/seeders/` | Papéis, permissões e o primeiro administrador |
+| `tests/Feature/` | Testes automáticos (Pest), rodados pelo `php artisan test` |
+| `deploy/windows/` | Exemplos de configuração do Apache e do `php.ini` |
+| `docs/` | Modelo de dados e notas de LGPD |
 
-Hoje o painel aplica o nome, o logo e a cor. O cabeçalho legal e o contato de privacidade serão usados nos termos em PDF da Fase 4. Sem nenhuma dessas variáveis, o painel usa um tema neutro.
+## Paleta
 
-## Testes
+Tons de cinza-azulado com um detalhe em latão, a cor do estojo de um cartucho.
 
-Os testes usam o **PostgreSQL de verdade**, num banco separado chamado `estoque_test`. Nunca rode contra o banco `estoque`. SQLite não é usado, porque o sistema depende de recursos do PostgreSQL (CHECKs, índices parciais e triggers).
-
-1. Crie o banco `estoque_test`, também com `estoque_user` como **dono** (`OWNER`).
-2. Rode a suíte:
-
-   ```bash
-   php artisan test
-   ```
-
-O `phpunit.xml` já aponta para `estoque_test`. O host, o usuário e a senha vêm do seu `.env`. Não rode duas suítes ao mesmo tempo: cada rodada recria as tabelas e quebra a outra.
-
-## Estado do projeto
-
-| Fase | Conteúdo | Situação |
+| Papel | Onde | Hex |
 |---|---|---|
-| 0 | Ambiente e esqueleto do projeto | Concluída |
-| 1 | Modelo de dados, enums, Models e livro de movimentos | Concluída |
-| 2 | Entrada, saída, estorno e conciliação | Concluída |
-| 3 | Permissões e painel Filament | Concluída |
-| 4 | Termos em PDF, livro em PDF e relatórios para vistoria | Em andamento |
-| 5 | Instalação e backup na oficina | Planejada |
+| Principal | Tema do painel (`COMPANY_PRIMARY_COLOR`, Slate quando vazio), selos | `#334155` |
+| Azul-marinho | Fundo do banner, rótulo dos selos | `#0F172A` |
+| Latão, detalhes | Subtítulo e setas do ícone no banner, selo do Claude Code | `#C99A1E` |
+| Texto no escuro | Nome no banner | `#FFFFFF` |
+
+## Agradecimentos
+
+- O [Laravel](https://laravel.com) e o [Filament](https://filamentphp.com), pelo framework e pelo painel administrativo
+- A [Spatie](https://spatie.be), pelo laravel-permission e pelo laravel-activitylog
+- O [Pest](https://pestphp.com), pelos testes
+- O [Claude Code](https://claude.com/claude-code), o par de programação com IA com quem este sistema foi feito com vibe coding
+
+## Como contribuir
+
+Relatos de bug e sugestões são bem-vindos como issues; pull requests de código não são aceitos por enquanto.
+Falhas de segurança: avise em particular, não em issue pública.
 
 ## Licença
 
-[MIT](LICENSE). Use, copie e modifique à vontade, mantendo o aviso de copyright.
+[MIT](LICENSE).
 
 ---
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> · <a href="#como-começar">Como começar</a> · <a href="#testes">Testes</a> · <a href="LICENSE">Licença</a></b></p>
+<p align="center"><img src="docs/img/banner-pt-BR.png" width="420" alt="sistema-estoque"></p>
 
-<p align="center"><sub>🇺🇸 <a href="README.md">English</a> · <a href="#readme">↑ voltar ao topo</a></sub></p>
+<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> · <a href="#como-começar">Como começar</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">Licença MIT</a></b></p>
+
+<p align="center"><sub>Feito com ♥ e o Claude Code · <a href="#readme">↑ voltar ao topo</a></sub></p>
