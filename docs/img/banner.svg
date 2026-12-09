@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <!-- livro de registro: página com linhas e um selo de conferido -->
+  <g transform="translate(150 70)" fill="none" stroke="#e2e8f0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="190" height="220" rx="14"/>
+    <path d="M36 54h118M36 96h118M36 138h70"/>
+    <circle cx="140" cy="168" r="30" stroke="#94a3b8"/>
+    <path d="M126 168l10 10 18-22" stroke="#94a3b8"/>
+  </g>
+  <text x="400" y="190" font-family="Georgia, 'Times New Roman', serif" font-size="104" fill="#ffffff" letter-spacing="1">sistema-estoque</text>
+  <text x="404" y="252" font-family="'Segoe UI', Arial, sans-serif" font-size="38" fill="#94a3b8">Custódia de armas em manutenção</text>
+</svg>
