@@ -1,6 +1,6 @@
 # Fase 4: plano e contrato entre os subagentes (termos, livro e relatórios)
 
-Data: 09/12/2026, branch `fase-4` (a partir de `fase-3`). Fonte da verdade: `decisoes-arquitetura.md` 4.1, 4.2, 5.1 e 5.4; `docs/lgpd.md`; `DECISOES.md` (D8, D15); blocos F4-001 a F4-025 de `docs/revisao-guia/blocos.md` com os ajustes F4-004, F4-017, F4-018, F4-019 e F4-025 de `docs/revisao-guia/relatorio.md`.
+Data: 09/12/2026, branch `fase-4` (a partir de `fase-3`). **Estado: concluída em 09/12/2026, 660 testes; revisão em `docs/revisao-fase-4/resolucao.md`.** Fonte da verdade: `decisoes-arquitetura.md` 4.1, 4.2, 5.1 e 5.4; `docs/lgpd.md`; `DECISOES.md` (D8, D15); blocos F4-001 a F4-025 de `docs/revisao-guia/blocos.md` com os ajustes F4-004, F4-017, F4-018, F4-019 e F4-025 de `docs/revisao-guia/relatorio.md`.
 
 ## A fase só termina quando (testes automatizados)
 1. Termo de recebimento, termo de entrega e livro geram PDF A4 com todos os campos de 5.1 e do F4-019.

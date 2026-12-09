@@ -485,7 +485,7 @@ As exceções de domínio viram `Notification::make()->danger()` no Filament, se
 - [ ] Criar as pastas da 6.2 (item 0). Depois, instalar nesta máquina, como administrador e com autorização do usuário: Visual C++ Redistributable x64, PostgreSQL 16, PHP 8.4 Thread Safe, Composer, Apache 2.4 (Apache Lounge) e Gpg4win, seguindo a seção 6.2. O Git já está instalado. O ambiente de desenvolvimento usa as mesmas versões e pastas do cliente.
 - [ ] Confirmar com o cliente os itens marcados **[confirmar com o cliente]** em `DECISOES.md` e `docs/lgpd.md`. Nenhum deles bloqueia a Fase 0.
 
-Estado em 09/12/2026: Fases 0 a 3 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes; revisão em `docs/revisao-fase-3/resolucao.md`).
+Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes; revisão em `docs/revisao-fase-3/resolucao.md`).
 
 ### Fase 0 — Fundação (concluída em 07/12/2026, em ambiente portátil)
 - [ ] Criar o Laravel 13 e o repositório Git em `C:\apps\sistema-estoque` e copiar `decisoes-arquitetura.md`, `DECISOES.md` e `docs/` para dentro dele.
@@ -508,8 +508,8 @@ Estado em 09/12/2026: Fases 0 a 3 concluídas nesta máquina (ambiente portátil
 - [ ] **Pendência aberta:** identidade visual aguardando a identidade visual do cliente. Não bloqueia a fase.
 - Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 
-### Fase 4 — Termos, livro e relatórios
-- [ ] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF).
+### Fase 4 — Termos, livro e relatórios (concluída em 09/12/2026)
+- [x] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF). Livro em PDF de até 31 dias; CSV com `;`; série na URL do relatório 4 é risco aceito (D16). Revisão em `docs/revisao-fase-4/resolucao.md`.
 
 ### Fase 5 — Backup e implantação
 - [ ] Aviso ao `admin` quando o backup falha (por exemplo, um widget no painel que lê o `backup.log` e acende quando o último backup tem mais de 1 dia útil).
