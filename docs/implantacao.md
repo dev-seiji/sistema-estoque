@@ -69,8 +69,10 @@ Na pasta `sistema-estoque`, PowerShell comum (pendrive em `E:\`):
 ```powershell
 $gpg = (Resolve-Path ..\ambiente\GnuPG\bin\gpg.exe).Path
 $h = (New-Item -ItemType Directory ..\ambiente\dados\chave-backup-temp).FullName
-& $gpg --homedir $h --quick-generate-key "Backup Sistema Estoque" default default 3y
+& $gpg --homedir $h --quick-generate-key "Backup Sistema Estoque" rsa4096 default 3y
 ```
+
+**RSA, não o padrão (ed25519/cv25519):** no teste dos scripts com o GnuPG 2.5, a subchave cv25519 exportada e importada num keyring novo não decifrava ("Sem chave secreta"); com RSA funcionou. O nome tem de ser exatamente `Backup Sistema Estoque`, que é o padrão do `-Destinatario` do `backup-db.ps1` (a tarefa passa a impressão digital de qualquer forma).
 
 O GnuPG abre uma janela pedindo a **senha da chave**: o dono digita (longa, guardada no cofre dele). Depois:
 
@@ -110,6 +112,10 @@ Remove-Item -Recurse -Force $h
 O PC está com o Windows Update em dia e você está numa conta **Administrador** (a de uso diário vira Padrão no passo 9).
 
 **Pronto:** `(Get-CimInstance Win32_OperatingSystem).Caption` mostra o Windows 11; `Get-LocalGroupMember -SID S-1-5-32-544` lista a sua conta.
+
+Fuso horário: o horário do `backup.log`, o nome dos arquivos de backup e o aviso do painel dependem do relógio do Windows estar em Brasília. Se não estiver: `Set-TimeZone -Id "E. South America Standard Time"`.
+
+**Pronto (fuso):** `(Get-TimeZone).Id` mostra `E. South America Standard Time` e `Get-Date -Format zzz` mostra `-03:00`.
 
 ### 1.2. Nome do adaptador e MAC
 
@@ -617,17 +623,18 @@ Para cada arma: **Registrar entrada** normal, com "**Em custódia desde DD/MM/AA
 
 ### 15.1. Primeiro teste de restauração, com o dono (F5-008)
 
-`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente para o `bin` do PostgreSQL, o `gpg.exe`, o `php.exe` e o código, e recebe o **arquivo de backup** e o **caminho da chave privada** (nomes exatos no `param()`; `Get-Help` mostra). Ele limpa sobras de testes anteriores (`%TEMP%\restore-estoque*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária fora da pasta sincronizada com keyring descartável, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
+`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente para o `bin` do PostgreSQL, o `gpg.exe`, o `php.exe` e o código, e recebe o **arquivo de backup** e o **caminho da chave privada** (`-Arquivo` e `-ChavePrivada`; os demais têm o padrão do cliente: `-PgBin`, `-GpgBin`, `-Php`, `-App`, `-PgUser postgres`, `-Porta 5432`, `-Banco estoque_teste_restore`, `-Temp`). Ele limpa sobras de testes anteriores (`%TEMP%\restore-estoque*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária fora da pasta sincronizada com keyring descartável, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
 
 Com o pendrive da chave privada em `E:\`, PowerShell como administrador:
 
 ```powershell
-Get-Help C:\apps\sistema-estoque\scripts\restore-test.ps1
 $ultimo = (Get-ChildItem C:\Backups\SistemaEstoque\diario\*.tar.gpg | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\restore-test.ps1 <parâmetro do arquivo> $ultimo <parâmetro da chave> E:\chave-backup-privada.asc
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\restore-test.ps1 -Arquivo $ultimo -ChavePrivada E:\chave-backup-privada.asc
 ```
 
 O dono digita a senha da chave privada (pinentry) e a do `postgres` quando pedidas. Depois, **retirar o pendrive** e guardá-lo no cofre.
+
+Este primeiro ensaio é obrigatório antes de confiar nos backups: prova que a privada exportada no passo 0.3 decifra de verdade.
 
 **Pronto:** o script termina com código 0, mostra a contagem de `owners`, `firearms`, `service_orders` e `firearm_movements` igual à do banco de produção e a conciliação **sem divergências**; `Get-ChildItem $env:TEMP -Directory -Filter 'restore-estoque*'` volta vazio; `& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -h 127.0.0.1 -U postgres -l` não lista `estoque_teste_restore`.
 
