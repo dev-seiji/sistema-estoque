@@ -485,7 +485,7 @@ As exceções de domínio viram `Notification::make()->danger()` no Filament, se
 - [ ] Criar as pastas da 6.2 (item 0). Depois, instalar nesta máquina, como administrador e com autorização do usuário: Visual C++ Redistributable x64, PostgreSQL 16, PHP 8.4 Thread Safe, Composer, Apache 2.4 (Apache Lounge) e Gpg4win, seguindo a seção 6.2. O Git já está instalado. O ambiente de desenvolvimento usa as mesmas versões e pastas do cliente.
 - [ ] Confirmar com o cliente os itens marcados **[confirmar com o cliente]** em `DECISOES.md` e `docs/lgpd.md`. Nenhum deles bloqueia a Fase 0.
 
-Estado em 09/12/2026: Fases 0, 1 e 2 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 planejada em `docs/fase-3-plano.md`, ainda não iniciada.
+Estado em 09/12/2026: Fases 0 a 3 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes; revisão em `docs/revisao-fase-3/resolucao.md`).
 
 ### Fase 0 — Fundação (concluída em 07/12/2026, em ambiente portátil)
 - [ ] Criar o Laravel 13 e o repositório Git em `C:\apps\sistema-estoque` e copiar `decisoes-arquitetura.md`, `DECISOES.md` e `docs/` para dentro dele.
@@ -501,10 +501,10 @@ Estado em 09/12/2026: Fases 0, 1 e 2 concluídas nesta máquina (ambiente portá
 - [x] Actions da 7.4 e o comando `firearms:reconcile` no `schedule` do Laravel (diário às 12:00), disparado pelo Agendador de Tarefas.
 - [x] Testes: entrada e saída com sucesso; bloqueio de arma já presente (inclusive com duas entradas concorrentes); saída de arma ausente; retirada por CPF diferente do dono; dono CNPJ com CPF do responsável; série vazia bloqueada; movimento imutável inclusive por SQL direto (trigger); estorno de entrada e de saída, com o `delivery_snapshot` preservado; estorno de movimento que não é o último bloqueado; estorno duplicado e estorno de estorno bloqueados; soft delete de arma presente bloqueado; marcação de `dpa_base_fix_pending` no estorno de OS já lançada; divergência detectada na conciliação; `activity_log` sem nenhum campo da lista de `docs/lgpd.md`.
 
-### Fase 3 — Policies e painel Filament
-- [ ] Policies da matriz 4.1, Resources, mascaramento para `viewer`, ação "Lançado no DPA-BASE" e os 3 widgets.
-- [ ] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário (texto longo hoje vira erro 500).
-- [ ] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14).
+### Fase 3 — Policies e painel Filament (concluída em 09/12/2026)
+- [x] Policies da matriz 4.1, Resources, mascaramento para `viewer`, ação "Lançado no DPA-BASE" e os 3 widgets.
+- [x] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário.
+- [x] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14). Permissões por papel, nada apagado de vez e sem busca global (D15).
 - [ ] **Pendência aberta:** identidade visual aguardando a identidade visual do cliente. Não bloqueia a fase.
 - Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 

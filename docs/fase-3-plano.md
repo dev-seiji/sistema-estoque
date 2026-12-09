@@ -1,6 +1,6 @@
 # Fase 3: plano (Policies e painel Filament)
 
-**Estado em 09/12/2026:** planejada, ainda não iniciada. Pedido do usuário: começar só quando ele mandar e, a partir daí, seguir até a fase estar concluída, sem parar para pedir confirmação entre as etapas.
+**Estado em 09/12/2026:** concluída na branch `fase-3`. Os 4 critérios de pronto estão cobertos por testes (605 passando). Revisão do agy com 23 achados, todos conferidos e corrigidos (`docs/revisao-fase-3/resolucao.md`). O Codex ficou sem cota até 19/12/2026 e a conferência foi feita por subagentes Claude. Contrato da divisão: `docs/fase-3-contrato.md`.
 
 Fonte da verdade: `decisoes-arquitetura.md` (4.1 a 4.4, 5.2, 5.3), `docs/lgpd.md` (lista única e mascaramento), `DECISOES.md` (D13, D14), blocos F3-001 a F3-067 em `docs/revisao-guia/blocos.md` e os ajustes F3 em `docs/revisao-guia/relatorio.md` (F3-004, 057, 058, 060, 061, 062, 063, 064, 065, 067).
 
