@@ -1,0 +1,605 @@
+[
+ {
+  "id": "F3-001",
+  "status": "OK",
+  "motivo": "Título.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-002",
+  "status": "OK",
+  "motivo": "Coerente com a Fase 4, que confere termos, livro e exportações (F4-003 a F4-008).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-003",
+  "status": "OK",
+  "motivo": "Cobre a matriz 4.1 da arquitetura para os 3 papéis.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:125-139"
+ },
+ {
+  "id": "F3-004",
+  "status": "ajustar",
+  "motivo": "O ViewRecord do Filament sem infolist preenche o formulário com os valores crus no estado do Livewire (vão no HTML), e a busca global e os filtros também podem expor campos; a verificação precisa cobrir esses caminhos.",
+  "ajuste": "Logado como `viewer`, nenhuma tela de lista, tela de detalhe, widget, resultado da busca global ou opção de filtro mostra um campo da lista única sem máscara, nem mesmo no HTML da página (estado do Livewire).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Resources/Pages/ViewRecord.php:79 (sem infolist usa o form com fillForm)"
+ },
+ {
+  "id": "F3-005",
+  "status": "OK",
+  "motivo": "Viável: o Login do Filament 5 chama canAccessPanel() antes de autenticar e o middleware Authenticate repete a checagem a cada requisição (403); usuário com SoftDeletes já não é achado pelo provider.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Auth/Pages/Login.php:118-123; vendor/filament/filament/src/Http/Middleware/Authenticate.php:37-42"
+ },
+ {
+  "id": "F3-006",
+  "status": "OK",
+  "motivo": "Coerente com a arquitetura: exceções de domínio viram Notification::make()->danger().",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:478"
+ },
+ {
+  "id": "F3-007",
+  "status": "OK",
+  "motivo": "Título.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-008",
+  "status": "OK",
+  "motivo": "Cabeçalho da tabela.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-009",
+  "status": "OK",
+  "motivo": "Cabeçalho da tabela.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-010",
+  "status": "OK",
+  "motivo": "Cabeçalho da tabela.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-011",
+  "status": "OK",
+  "motivo": "Cabeçalho da tabela.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-012",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-013",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-014",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-015",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-016",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-017",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-018",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-019",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-020",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-021",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-022",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-023",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-024",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-025",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-026",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-027",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-028",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-029",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-030",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-031",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-032",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-033",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-034",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-035",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-036",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-037",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-038",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-039",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-040",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-041",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-042",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-043",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-044",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-045",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-046",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-047",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-048",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-049",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-050",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-051",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-052",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-053",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-054",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-055",
+  "status": "OK",
+  "motivo": "Igual à matriz 4.1 da arquitetura e a docs/lgpd.md (Quem acessa).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:127-139"
+ },
+ {
+  "id": "F3-056",
+  "status": "OK",
+  "motivo": "Título.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F3-057",
+  "status": "ajustar",
+  "motivo": "O model do activity_log fica em vendor (Spatie\\Activitylog\\Models\\Activity), então a auto-descoberta não acha App\\Policies\\ActivityPolicy; sem policy, o Filament 5 (modo não estrito) libera o acesso, e operator/viewer veriam a auditoria. Métodos ausentes na policy (ex.: deleteAny) também liberam.",
+  "ajuste": "Policies: `OwnerPolicy`, `FirearmPolicy`, `ServiceOrderPolicy`, `UserPolicy`, `ActivityPolicy`, com todos os métodos que o Filament consulta (viewAny, view, create, update, delete, deleteAny, restore, forceDelete, forceDeleteAny). Registrar a `ActivityPolicy` à mão no `AppServiceProvider::boot()` com `Gate::policy(\\Spatie\\Activitylog\\Models\\Activity::class, ActivityPolicy::class)` e ligar `->strictAuthorization()` no `AdminPanelProvider`, para policy ou método faltando virar erro e não acesso liberado. `ServiceOrderPolicy` e `ActivityPolicy` devolvem false em delete/deleteAny/forceDelete. Elas bloqueiam `forceDelete()` quando há histórico (OS para dono e arma; autoria de registro para usuário).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/helpers.php:60-90 (sem policy e sem strict: segue liberado); vendor/laravel/framework/src/Illuminate/Auth/Access/Gate.php:724-743; vendor/spatie/laravel-activitylog/config: 'activity_model' => Activity::class"
+ },
+ {
+  "id": "F3-058",
+  "status": "ajustar",
+  "motivo": "O make:filament-resource do Filament 5 gera DeleteBulkAction na tabela; se não for removida e a policy não negar deleteAny, a OS fica apagável em lote. Para ActivityLogResource vale o mesmo, e ele não deve ter páginas de criar e editar.",
+  "ajuste": "Resources: `OwnerResource`, `FirearmResource`, `ServiceOrderResource`, `UserResource` e `ActivityLogResource` (só páginas List e View, só `admin`). Sem `DeleteAction` nem `DeleteBulkAction`/`ForceDeleteBulkAction` para OS e auditoria (remover as que o gerador cria em `toolbarActions`), e nenhum Resource para os movimentos (só leitura, por relation manager ou infolist da OS).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Commands/FileGenerators/Resources/Concerns/CanGenerateResourceTables.php (gera DeleteBulkAction)"
+ },
+ {
+  "id": "F3-059",
+  "status": "OK",
+  "motivo": "Coerente com a decisão 1 (uma arma por OS, 'nova OS para o mesmo dono') e D6 (o formulário cria o dono antes; a Action recebe dono existente).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "DECISOES.md #1 e D6"
+ },
+ {
+  "id": "F3-060",
+  "status": "ajustar",
+  "motivo": "A ideia bate com docs/modelo-de-dados.md (campos editáveis), mas sem condições de visibilidade o 'Lançado (saída)' numa OS não entregue viola o CHECK chk_so_not_delivered e vira erro 500, contra F3-006.",
+  "ajuste": "Acrescentar: cada ação só aparece quando faz sentido e quando a Policy permite: Saída só com `status = open`; Estornar e \"Estornar e Duplicar\" só para `admin` e só no último movimento da arma; \"Lançado no DPA-BASE (entrada)\" só com `status <> reversed` e `dpa_base_entry_at` nulo; \"Lançado no DPA-BASE (saída)\" só com `status = delivered` e `dpa_base_exit_at` nulo; \"Corrigido no DPA-BASE\" só com `dpa_base_fix_pending = true`. Ocultar para `viewer`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md: chk_so_not_delivered e 'Campos editaveis depois de criada a OS'"
+ },
+ {
+  "id": "F3-061",
+  "status": "ajustar",
+  "motivo": "Coerente com docs/lgpd.md, mas 'endereço' precisa incluir zip_code (a lista única cita address_* e zip_code) e 'depois da devolução' precisa de regra verificável.",
+  "ajuste": "Ação do `admin` para apagar telefone, e-mail e endereço (`address_*` e `zip_code`) de um dono a pedido, só quando ele não tem OS aberta, registrando só o evento no `activity_log`, sem os valores (`docs/lgpd.md`).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/lgpd.md: Lista unica (Contato) e Direitos do titular"
+ },
+ {
+  "id": "F3-062",
+  "status": "ajustar",
+  "motivo": "Formato bate com docs/lgpd.md, mas a tela de detalhe precisa de infolist: sem ele, o ViewRecord preenche o formulário desabilitado e os valores crus vão para o estado do Livewire no HTML, mesmo com formatStateUsing. Os snapshots JSONB da OS também precisam passar pelo helper.",
+  "ajuste": "Helper de máscara para `viewer` em **tabelas, telas de detalhe, widgets e exports**: CPF (inclusive `responsible_cpf` e `delivered_to_document`) como `***.456.789-**`; CNPJ, série e demais documentos só com os 4 últimos caracteres; telefone, e-mail e endereço ocultos. Vale também para os campos dentro de `owner_snapshot`, `firearm_snapshot` e `delivery_snapshot`. Cada Resource define `infolist()` com `TextEntry` mascarado, para o `viewer` nunca abrir o formulário.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Resources/Pages/ViewRecord.php:79,95-97"
+ },
+ {
+  "id": "F3-063",
+  "status": "ajustar",
+  "motivo": "A matriz dá conciliação só ao admin, mas o texto não restringe o ReconciliationAlertWidget; widgets descobertos aparecem para todos os papéis. O FilamentInfoWidget padrão do painel atual também sobra.",
+  "ajuste": "Widgets: `FirearmsPresentWidget`, `DpaBasePendingWidget` (entrada, saída e correção pendentes, a mais antiga primeiro) e `ReconciliationAlertWidget` (com `canView()` só para `admin`). Os dois primeiros usam o helper de máscara para `viewer`. Tirar o `FilamentInfoWidget` de `->widgets()` no `AdminPanelProvider`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "app/Providers/Filament/AdminPanelProvider.php (widgets AccountWidget, FilamentInfoWidget); decisoes-arquitetura.md:139"
+ },
+ {
+  "id": "F3-064",
+  "status": "ajustar",
+  "motivo": "A arquitetura 5.3 pede busca de série normalizada e de CPF/CNPJ 'com ou sem máscara'; o guia omite, e sem normalizar o termo a busca por '123.456.789-09' não acha o valor gravado só com dígitos.",
+  "ajuste": "Filtros: armas por série (termo normalizado como na gravação: maiúsculas, sem espaços), marca, modelo, dono e \"na oficina agora\"; donos por nome, telefone e CPF/CNPJ, com ou sem máscara (o termo é reduzido a dígitos antes de buscar); OS por código, série, dono, período, status, operador e \"pendente no DPA-BASE\".",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:177-180"
+ },
+ {
+  "id": "F3-065",
+  "status": "ajustar",
+  "motivo": "Viável: o Login do Filament dispara Illuminate\\Auth\\Events\\Failed (também para usuário inativo) e o SessionGuard dispara Login. Mas o evento Failed carrega as credenciais digitadas, inclusive a senha, e o texto não proíbe gravá-las.",
+  "ajuste": "Eventos de auditoria: `custody.dpa_base_marked` e `custody.dpa_base_fixed` (só ids e o código da OS); `auth.login` e `auth.failed` por listeners de `Illuminate\\Auth\\Events\\Login` e `Illuminate\\Auth\\Events\\Failed`, gravando só o id do usuário (se houver) e o IP, nunca `$event->credentials`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Auth/Pages/Login.php:111,122,295-297"
+ },
+ {
+  "id": "F3-066",
+  "status": "OK",
+  "motivo": "Já vem pronto: o Login do Filament 5 faz rateLimit(5) por IP com janela de 60 s, e o Authenticate barra com 403 na próxima requisição quem perdeu canAccessPanel(); basta testar, sem limitador extra.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor/filament/filament/src/Auth/Pages/Login.php:85; vendor/danharrin/livewire-rate-limiting/src/WithRateLimiting.php:41; vendor/filament/filament/src/Http/Middleware/Authenticate.php:37-42"
+ },
+ {
+  "id": "F3-067",
+  "status": "ajustar",
+  "motivo": "A ideia segue P4, mas: o provider deve ler config('company.*') e não env() (a Fase 5 roda php artisan optimize, que faz config:cache); o painel atual usa Color::Amber, que não é neutro; e o caminho do logo difere entre o ambiente portátil (D11) e o PC do cliente, então precisa ser relativo a public/ (serve para brandLogo com asset() e para o dompdf com public_path()).",
+  "ajuste": "Tema neutro: no `AdminPanelProvider`, `->colors(['primary' => config('company.primary_color') ?: Color::Slate])` (o Filament 5 aceita hex direto) e `->brandLogo(config('company.logo_path') ? asset(config('company.logo_path')) : null)`, com `COMPANY_LOGO_PATH` relativo a `public/` (ex.: `images/logo.png`), o mesmo usado pelos PDFs via `public_path()`. Nunca `env()` fora de `config/`. **Depende da identidade visual do cliente** para a identidade final.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "app/Providers/Filament/AdminPanelProvider.php (Color::Amber); config/company.php; vendor/filament/support/src/Colors/Color.php:651; decisoes-arquitetura.md:407"
+ }
+]

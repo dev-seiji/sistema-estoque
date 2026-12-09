@@ -1,0 +1,578 @@
+[
+ {
+  "id": "F4-001",
+  "status": "OK",
+  "motivo": "Título da fase, igual à arquitetura 8 (Fase 4).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:506"
+ },
+ {
+  "id": "F4-002",
+  "status": "OK",
+  "motivo": "Introdução dos critérios de saída.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F4-003",
+  "status": "OK",
+  "motivo": "Viável: o config do barryvdh/laravel-dompdf 3.1 já vem com default_paper_size a4 e retrato.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor\\barryvdh\\laravel-dompdf\\config\\dompdf.php:164"
+ },
+ {
+  "id": "F4-004",
+  "status": "ajustar",
+  "motivo": "Só cobre a OS com status reversed; o termo de entrega de uma saída estornada (a OS volta a open, D8) também precisa sair marcado, e sem teste esse caso passa despercebido.",
+  "ajuste": "OS estornada (entrada estornada) e termo de entrega de saída estornada saem com a marca d'água \"DOCUMENTO ESTORNADO\" e o motivo do estorno.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:101 (chk_so_not_delivered limpa delivered_* no estorno da saída)"
+ },
+ {
+  "id": "F4-005",
+  "status": "OK",
+  "motivo": "Eventos term.printed e book.printed estão na lista de auditoria da arquitetura 4.2.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:142"
+ },
+ {
+  "id": "F4-006",
+  "status": "OK",
+  "motivo": "Coerente com a matriz 4.1 e com docs/lgpd.md (viewer: só relatórios 1, 3 e 4 em CSV/XLSX mascarados; o livro em qualquer formato dá 403, como F4-025 detalha).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:137-138; docs/lgpd.md:34"
+ },
+ {
+  "id": "F4-007",
+  "status": "OK",
+  "motivo": "Coerente com 4.4. No navegador, o arquivado nem chega ao middleware: o EloquentUserProvider não carrega usuário com soft delete e ele vira visitante (vai para o login); o 403 aparece no teste com actingAs e para o desativado. O redirecionamento do visitante é tratado em F4-025.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor\\laravel\\framework\\src\\Illuminate\\Auth\\EloquentUserProvider.php:52-58,188-196"
+ },
+ {
+  "id": "F4-008",
+  "status": "OK",
+  "motivo": "Coerente com 4.3 (relatórios históricos com withTrashed()).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:150"
+ },
+ {
+  "id": "F4-009",
+  "status": "OK",
+  "motivo": "Título.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "F4-010",
+  "status": "OK",
+  "motivo": "As 7 chaves existem no .env.example e em config/company.php (as de logo e cor são da Fase 3); F5-026 leva os valores para o cliente. Como produção roda php artisan optimize, as views devem ler config('company.*'), nunca env().",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "sistema-estoque/config/company.php:5-13; .env.example:68-76"
+ },
+ {
+  "id": "F4-011",
+  "status": "OK",
+  "motivo": "Igual à arquitetura 5.1; \"[.pdf]\" é notação para duas rotas (HTML A4 e PDF).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:165"
+ },
+ {
+  "id": "F4-012",
+  "status": "OK",
+  "motivo": "Igual à arquitetura 5.1.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:165"
+ },
+ {
+  "id": "F4-013",
+  "status": "OK",
+  "motivo": "Os campos existem em owner_snapshot e firearm_snapshot (inclui registry_system e registry_number).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:71-72"
+ },
+ {
+  "id": "F4-014",
+  "status": "OK",
+  "motivo": "Campos craf_*, transit_doc_* e transit_doc_archived existem; validade nula = sem vencimento.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:73-79"
+ },
+ {
+  "id": "F4-015",
+  "status": "OK",
+  "motivo": "Igual à arquitetura 5.1.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:165"
+ },
+ {
+  "id": "F4-016",
+  "status": "OK",
+  "motivo": "Igual a docs/lgpd.md (aviso em 2 linhas com COMPANY_PRIVACY_CONTACT).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/lgpd.md:66"
+ },
+ {
+  "id": "F4-017",
+  "status": "ajustar",
+  "motivo": "Depois do estorno de uma saída, a OS volta a open e o CHECK zera delivered_*, service_performed e a guia de retorno; a reimpressão do termo de entrega só funciona se ler o delivery_snapshot imutável do movimento de saída (D8).",
+  "ajuste": "**Termo de entrega** (`/os/{order}/termo-entrega[.pdf]`): tudo do recebimento, mais o serviço realizado, a data e hora de saída, quem retirou (nome, CPF e documento), a guia de retorno se houver, e as assinaturas. Os dados da saída vêm do `delivery_snapshot` e do `occurred_at` do último movimento `out` normal da OS (não das colunas `delivered_*`, que o estorno da saída limpa). Sem movimento `out`, a rota responde 404.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:101,125; DECISOES.md D8"
+ },
+ {
+  "id": "F4-018",
+  "status": "ajustar",
+  "motivo": "Falta dizer de onde vem o motivo (fica em firearm_movements.reversal_reason, não na OS) e que a saída estornada também leva a marca, senão a implementação só olha status = reversed.",
+  "ajuste": "Sai com a marca d'água \"DOCUMENTO ESTORNADO\" e o motivo (`reversal_reason` do movimento de estorno): os dois termos quando a OS tem `status = 'reversed'`, e o termo de entrega quando o `out` que ele mostra foi estornado. A marca é um elemento `position: fixed` (repete em todas as páginas no dompdf). Toda impressão e reimpressão grava `term.printed`, só com o id e o código da OS.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "docs/modelo-de-dados.md:124,130; decisoes-arquitetura.md:167"
+ },
+ {
+  "id": "F4-019",
+  "status": "ajustar",
+  "motivo": "O critério F4-003 manda conferir \"os campos listados no passo 5\", mas o passo não lista nenhum; e o número total de páginas no dompdf 3.1 não sai por CSS (não há counter(pages)), só pelo canvas, sem precisar ligar enable_php.",
+  "ajuste": "**Livro de entrada e saída por período** em PDF: um movimento por linha, em ordem cronológica (`occurred_at`, `id`), com data e hora, tipo (entrada, saída ou estorno, com o motivo), código da OS, dono (nome e CPF/CNPJ do `owner_snapshot`), arma (tipo, marca, modelo, calibre, série e registro do `firearm_snapshot`), CRAF, guia ou porte e, na saída, quem retirou e a guia de retorno (do `delivery_snapshot`). Páginas numeradas com `$pdf->getDomPDF()->getCanvas()->page_text(..., \"Página {PAGE_NUM} de {PAGE_COUNT}\", ...)` depois do render (sem ligar `enable_php`) e espaço para rubrica. Grava `book.printed` (só o período). O livro físico e o DPA-BASE continuam até a DELEARM dizer o contrário.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor\\dompdf\\dompdf\\src\\Adapter\\CPDF.php:890-919; vendor\\barryvdh\\laravel-dompdf\\config\\dompdf.php:236; docs/modelo-de-dados.md:136"
+ },
+ {
+  "id": "F4-020",
+  "status": "OK",
+  "motivo": "Viável: openspout 4.33 tem openToFile/openToBrowser para gravar em php://output dentro de response()->streamDownload, lendo com lazyById(); coerente com 5.4 e 4.3.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor\\openspout\\openspout\\src\\Writer\\AbstractWriter.php:28,56"
+ },
+ {
+  "id": "F4-021",
+  "status": "OK",
+  "motivo": "Igual ao relatório 1 da arquitetura 5.4.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:183"
+ },
+ {
+  "id": "F4-022",
+  "status": "OK",
+  "motivo": "Relatório 2 da 5.4; o PDF é o mesmo livro do passo 5 (sem acesso para viewer).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:184"
+ },
+ {
+  "id": "F4-023",
+  "status": "OK",
+  "motivo": "Relatório 3 da 5.4 (todas as OS do dono, withTrashed).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:185"
+ },
+ {
+  "id": "F4-024",
+  "status": "OK",
+  "motivo": "Relatório 4 da 5.4; a busca pela série normalizada pega também armas arquivadas e recadastradas.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:186"
+ },
+ {
+  "id": "F4-025",
+  "status": "ajustar",
+  "motivo": "No Laravel 13 o middleware auth manda o visitante para route('login'), que não existe (o login é do Filament): quem abrir um termo sem sessão, ou um arquivado cuja sessão vira visitante, cai em erro 500 \"Route [login] not defined\".",
+  "ajuste": "**Segurança das rotas fora do painel** (`TermController` e `ReportExportController`): em `routes/web.php`, um grupo com `auth` e um middleware que exige `is_active && ! trashed()` (403), mais as Policies da matriz. Em `bootstrap/app.php`, `$middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'))`. O `viewer` só acessa os relatórios 1, 3 e 4 em CSV/XLSX mascarados; termos, livro (em qualquer formato) e PDFs dão 403.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\Configuration\\ApplicationBuilder.php:263; app\\Providers\\Filament\\AdminPanelProvider.php:28-30"
+ },
+ {
+  "id": "RT-001",
+  "status": "OK",
+  "motivo": "Título.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-002",
+  "status": "OK",
+  "motivo": "Igual à arquitetura 6.5 (conferência mensal junto com o teste de restauração).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:378"
+ },
+ {
+  "id": "RT-003",
+  "status": "OK",
+  "motivo": "Título; script previsto em 7.1 e F5-020.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:354,443"
+ },
+ {
+  "id": "RT-004",
+  "status": "ajustar",
+  "motivo": "Os caminhos batem com o cliente (Gpg4win 5 põe o GnuPG em C:\\Program Files\\GnuPG\\bin), mas o script precisa ser testado no desenvolvimento (F5-022) e lá os binários ficam em ambiente\\ (D11). E o Windows PowerShell não para quando um .exe falha: gpg, createdb ou pg_restore com erro deixam o teste seguir e a conciliação rodar num banco vazio ou velho, dando falso \"sem divergências\".",
+  "ajuste": "Os programas são chamados pelo caminho completo, definidos uma vez no topo: `$pg = 'C:\\Program Files\\PostgreSQL\\16\\bin'`, `$gpg = 'C:\\Program Files\\GnuPG\\bin'` (ou o caminho do 4.x), `$php = 'C:\\php84\\php.exe'` e `$app = 'C:\\apps\\sistema-estoque'`; no desenvolvimento (D11), `ambiente\\pgsql\\bin`, `ambiente\\GnuPG\\bin`, `ambiente\\php84\\php.exe` e `sistema-estoque`. Depois de cada programa, `if ($LASTEXITCODE -ne 0) { throw \"<passo> falhou\" }`. Os comandos do banco usam `-h 127.0.0.1 -U postgres`, e a senha do `postgres` é digitada quando pedida.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "ambiente/GnuPG/bin/gpg.exe e ambiente/pgsql/bin/{createdb,pg_restore,dropdb,pg_dump}.exe existem; decisoes-arquitetura.md:225,359"
+ },
+ {
+  "id": "RT-005",
+  "status": "OK",
+  "motivo": "Igual a 6.4 (chave privada fora do PC, D3).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:346"
+ },
+ {
+  "id": "RT-006",
+  "status": "ajustar",
+  "motivo": "Com nome aleatório, uma queda de energia no meio do teste pula o finally e deixa em %TEMP% a chave privada e o dump em claro para sempre; o backup-db.ps1 já resolve isso limpando sobras no início, e o restore-test deve fazer o mesmo.",
+  "ajuste": "Antes de tudo, apagar sobras de testes anteriores (`Get-ChildItem $env:TEMP -Directory -Filter 'restore-estoque*' | Remove-Item -Recurse -Force`) e rodar `dropdb --if-exists estoque_teste_restore`. Depois, criar a pasta temporária `$t` (`restore-estoque-<aleatório>`) em `%TEMP%`, fora da pasta sincronizada, e dentro dela o keyring descartável `$g`.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:332,360"
+ },
+ {
+  "id": "RT-007",
+  "status": "OK",
+  "motivo": "Comando válido no GnuPG 2.5 com --homedir descartável; pede a senha da chave.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:362"
+ },
+ {
+  "id": "RT-008",
+  "status": "OK",
+  "motivo": "Comandos válidos (gpg --decrypt e o tar.exe do Windows); o script escolhe o .tar.gpg mais novo de C:\\Backups\\SistemaEstoque\\diario.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:363-364"
+ },
+ {
+  "id": "RT-009",
+  "status": "OK",
+  "motivo": "createdb como postgres com dono estoque_user, que não tem CREATEDB (6.2); o -O faz o estoque_user herdar o schema public no PG 16.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:233,365"
+ },
+ {
+  "id": "RT-010",
+  "status": "OK",
+  "motivo": "Correto para o PostgreSQL 16: --no-owner --role=estoque_user deixa os objetos com o estoque_user; os triggers de imutabilidade são pós-dados e não disparam na carga. Depende de o backup-db.ps1 (F5-014) empacotar estoque.dump na raiz do tar.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:366"
+ },
+ {
+  "id": "RT-011",
+  "status": "OK",
+  "motivo": "Igual à 6.4 e à 3.5 (--dry-run devolve código diferente de zero na divergência; --database vale com config:cache). No desenvolvimento, usar $php e $app de RT-004.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:116-117,367"
+ },
+ {
+  "id": "RT-012",
+  "status": "OK",
+  "motivo": "Igual à 6.4.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:374"
+ },
+ {
+  "id": "RT-013",
+  "status": "OK",
+  "motivo": "Igual à 6.4; gpgconf --kill all também derruba o keyboxd do GnuPG 2.5. A limpeza no início (RT-006) cobre o caso em que o finally não roda.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:368-372"
+ },
+ {
+  "id": "RT-014",
+  "status": "OK",
+  "motivo": "Título; a 6.5 também trata do Laravel.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:376"
+ },
+ {
+  "id": "RT-015",
+  "status": "OK",
+  "motivo": "Rótulo.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-016",
+  "status": "OK",
+  "motivo": "Igual à 6.5 (backup pelo Agendador como svc-estoque, esperar \"Pronto\"/0x0 e conferir o backup.log). Só vale no PC do cliente: no desenvolvimento não há Agendador (D11).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:381"
+ },
+ {
+  "id": "RT-017",
+  "status": "OK",
+  "motivo": "Igual à 6.5.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:382"
+ },
+ {
+  "id": "RT-018",
+  "status": "OK",
+  "motivo": "Igual à 6.5; só no cliente (no desenvolvimento, ambiente\\parar.ps1).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:383"
+ },
+ {
+  "id": "RT-019",
+  "status": "OK",
+  "motivo": "Rótulo.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-020",
+  "status": "OK",
+  "motivo": "Cabeçalho.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-021",
+  "status": "OK",
+  "motivo": "Cabeçalho.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-022",
+  "status": "OK",
+  "motivo": "Cabeçalho.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-023",
+  "status": "OK",
+  "motivo": "D10.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-024",
+  "status": "ajustar",
+  "motivo": "Na segunda atualização, C:\\php84-anterior já existe e o Rename-Item falha no meio da manutenção.",
+  "ajuste": "Apagar o `C:\\php84-anterior` da atualização passada, renomear `C:\\php84` para `C:\\php84-anterior`, extrair o zip TS novo, copiar o `php.ini`, `C:\\php84\\php.exe -m`. Para voltar atrás, renomear as pastas de novo.",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:392,396"
+ },
+ {
+  "id": "RT-025",
+  "status": "OK",
+  "motivo": "Igual à 6.5; o suporte de segurança do PHP 8.4 vai até 31/12/2028 (D10).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:394,397"
+ },
+ {
+  "id": "RT-026",
+  "status": "OK",
+  "motivo": "D9/D10.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-027",
+  "status": "OK",
+  "motivo": "Igual à 6.5.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:399,401"
+ },
+ {
+  "id": "RT-028",
+  "status": "ajustar",
+  "motivo": "O Apache Lounge 2.4.71 já é compilado com VS18 (D11), enquanto a 6.2 fala em VS17: um build novo de Apache ou PHP pode exigir um Visual C++ Redistributable v14 mais recente, e sem ele o httpd -t falha por DLL.",
+  "ajuste": "Reaplicar as permissões em `C:\\Apache24` e o Modificar em `logs\\`. Antes de trocar Apache ou PHP, instalar o Visual C++ Redistributable v14 x64 mais recente (o Apache Lounge 2.4.71 é VS18).",
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "DECISOES.md D11 (Apache 2.4.71 VS18, VC++ 14.52); decisoes-arquitetura.md:228,400"
+ },
+ {
+  "id": "RT-029",
+  "status": "OK",
+  "motivo": "D9/D10.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-030",
+  "status": "OK",
+  "motivo": "Igual à 6.5 (o instalador EDB mantém os dados e reinicia o serviço). No desenvolvimento o PostgreSQL é portátil (D11): troca-se a pasta ambiente\\pgsql com o banco parado.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:402"
+ },
+ {
+  "id": "RT-031",
+  "status": "OK",
+  "motivo": "Igual à 6.5; o PostgreSQL 16 tem suporte até novembro de 2028.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:403-404"
+ },
+ {
+  "id": "RT-032",
+  "status": "OK",
+  "motivo": "Rótulo.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-033",
+  "status": "OK",
+  "motivo": "Igual à 6.5. O composer install roda filament:upgrade no post-autoload-dump e o optimize do Laravel 13 inclui filament:optimize.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "sistema-estoque/composer.json (post-autoload-dump); vendor/filament/support/src/SupportServiceProvider.php:491-493"
+ },
+ {
+  "id": "RT-034",
+  "status": "OK",
+  "motivo": "Igual à 6.5 e à tabela da 6.3.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:408"
+ },
+ {
+  "id": "RT-035",
+  "status": "OK",
+  "motivo": "Rótulo.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": null
+ },
+ {
+  "id": "RT-036",
+  "status": "OK",
+  "motivo": "Igual à 6.5.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:386"
+ },
+ {
+  "id": "RT-037",
+  "status": "OK",
+  "motivo": "Igual à 6.5 e 6.3 (o gatilho \"Ao iniciar\" só volta depois de reiniciar); o reinício também sobe o Apache parado em RT-018.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:304,387"
+ },
+ {
+  "id": "RT-038",
+  "status": "OK",
+  "motivo": "Igual à 6.5.",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:388"
+ },
+ {
+  "id": "RT-039",
+  "status": "OK",
+  "motivo": "Igual à 6.5; docs/atualizacoes.md está previsto em 7.1 e ainda não existe (criar na primeira atualização).",
+  "ajuste": null,
+  "conflito_com": null,
+  "decisao_recomendada": null,
+  "evidencia": "decisoes-arquitetura.md:409,438"
+ }
+]

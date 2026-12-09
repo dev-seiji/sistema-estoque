@@ -28,3 +28,14 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Segredos, dumps e pacotes (publicacao publica)
+.env.*
+!.env.example
+*.sql
+*.dump
+*.backup
+*.zip
+
+# Log bruto da revisao do Codex (tem caminhos locais)
+/docs/revisao-fase-3/codex-log.txt

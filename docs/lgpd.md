@@ -1,4 +1,4 @@
-# Notas de LGPD — Sistema Estoque
+# Notas de LGPD
 
 **Data:** 04/12/2026. Checagem feita antes da Fase 0 com apoio do agy. Nao e parecer juridico. **[confirmar com o cliente]** com o contador ou advogado da oficina.
 
@@ -35,9 +35,9 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 
 - Login individual, sem usuario compartilhado (o DPA-BASE tambem exige login individual).
 - Usuario desativado perde acesso na hora (`canAccessPanel`).
-- O PC servidor usa senha do Windows e bloqueio de tela. Porta `8080` so na rede privada; o banco nao fica exposto na rede.
-- O uso diario do PC e numa **conta Padrao**, nao Administrador. Um administrador le o `.env` e a senha do banco mesmo com as permissoes NTFS (arquitetura 6.3).
-- **PC roubado:** ligar a Criptografia do dispositivo do Windows, se o hardware suportar. O Windows 11 Home nao tem o BitLocker completo. Sem criptografia, quem levar o disco le o banco: **risco residual aceito** ate o cliente decidir. **[confirmar com o cliente]**
+- **Recomendado:** proteger o PC servidor com senha do Windows e bloqueio de tela, expor a porta do sistema so na rede privada e nao expor o banco na rede.
+- **Recomendado:** usar o PC no dia a dia numa **conta Padrao**, nao Administrador. Um administrador le o `.env` e a senha do banco mesmo com as permissoes NTFS (arquitetura 6.3).
+- **PC roubado:** recomenda-se criptografar o disco (Criptografia do dispositivo do Windows ou BitLocker, conforme a edicao e o hardware). Sem criptografia, quem levar o disco le o banco. **[confirmar com o cliente]** a decisao.
 
 ## Por quanto tempo fica guardado
 - **Nada e apagado automaticamente na v1.** Base: art. 16, I (cumprimento de obrigacao legal ou regulatoria).
@@ -47,7 +47,7 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 
 ## Mascaramento
 - **Para `viewer` (telas, listas e exportacoes):** CPF como `***.456.789-**`. Os demais documentos e o numero de serie mostram so os 4 ultimos caracteres. Telefone, e-mail e endereco ficam ocultos.
-- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password` e `remember_token`. A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `tapActivity`. Os eventos de negocio levam so ids e o codigo da OS.
+- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password` e `remember_token`. A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `beforeActivityLogged` (nome da v5; o `tapActivity` da v4 nao existe mais). Como o `logExcept` compara nomes exatos, `owners.address_*` e listado coluna a coluna. Os eventos de negocio levam so ids e o codigo da OS.
 - **Logs do Laravel (`storage/logs`):** nunca logar request com esses campos. Ja e o padrao com `APP_DEBUG=false`.
 - **Termos impressos e livro em PDF:** CPF completo, porque o documento legal precisa dele.
 

@@ -175,7 +175,7 @@ RETURNING last_number;
 |---|---|---|
 | 01-03 | padrao Laravel: users (+ `is_active`, `created_by`, `updated_by`, `deleted_at`, indice parcial), cache, jobs | |
 | 04 | create_permission_tables | publicada pelo spatie |
-| 05 | activity_log | as migrations publicadas pelo spatie activitylog 5 entram juntas aqui (na v4 eram 3 arquivos; conferir na v5, `DECISOES.md` D10); `properties` e `attribute_changes` viram JSONB |
+| 05 | create_activity_log_table | o activitylog 5 publica 1 migration (conferido na Fase 1); `properties` e `attribute_changes` em JSONB e `timestampsTz` |
 | 06 | create_owners_table | |
 | 07 | create_firearms_table | `open_service_order_id` **sem FK** |
 | 08 | create_document_sequences_table | |
