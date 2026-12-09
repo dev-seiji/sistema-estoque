@@ -71,4 +71,16 @@ final class Documents
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
+
+    /** 12345678909 → 123.456.789-09; 14 dígitos → CNPJ formatado; outro valor volta igual. Para documentos impressos. */
+    public static function formatDocument(?string $value): ?string
+    {
+        $d = self::digits($value);
+
+        return match (strlen($d)) {
+            11 => substr($d, 0, 3).'.'.substr($d, 3, 3).'.'.substr($d, 6, 3).'-'.substr($d, 9),
+            14 => substr($d, 0, 2).'.'.substr($d, 2, 3).'.'.substr($d, 5, 3).'/'.substr($d, 8, 4).'-'.substr($d, 12),
+            default => $value,
+        };
+    }
 }

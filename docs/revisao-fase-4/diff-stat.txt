@@ -1,0 +1,24 @@
+ app/Exports/CustodyBookExport.php                  |  75 ++++++
+ app/Exports/FirearmHistoryExport.php               |  28 +++
+ app/Exports/FirearmsPresentExport.php              |  36 +++
+ app/Exports/OwnerHistoryExport.php                 |  26 ++
+ app/Exports/ReportExport.php                       |  88 +++++++
+ app/Exports/ServiceOrderHistory.php                |  38 +++
+ app/Filament/Pages/Reports.php                     |  87 +++++++
+ .../ServiceOrders/Pages/ViewServiceOrder.php       |  10 +
+ app/Http/Controllers/ReportExportController.php    |  97 ++++++++
+ app/Http/Controllers/TermController.php            |  63 +++++
+ app/Http/Middleware/EnsureUserIsActive.php         |  19 ++
+ app/Providers/AppServiceProvider.php               |   8 +
+ bootstrap/app.php                                  |   4 +-
+ docs/fase-4-contrato.md                            |  52 ++++
+ phpunit.xml                                        |   2 +
+ resources/views/documents/header.blade.php         |  16 ++
+ resources/views/reports/pdf.blade.php              |  42 ++++
+ resources/views/terms/delivery-term.blade.php      |  21 ++
+ resources/views/terms/layout.blade.php             |  93 +++++++
+ resources/views/terms/receipt-term.blade.php       |   5 +
+ routes/web.php                                     |  16 ++
+ tests/Feature/Fase4/Relatorios/RelatoriosTest.php  | 276 +++++++++++++++++++++
+ tests/Feature/Fase4/Termos/TermosTest.php          | 161 ++++++++++++
+ 23 files changed, 1262 insertions(+), 1 deletion(-)

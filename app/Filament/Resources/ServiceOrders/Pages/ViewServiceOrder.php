@@ -49,6 +49,16 @@ class ViewServiceOrder extends ViewRecord
                 ->label('Nova OS para o mesmo dono')
                 ->visible(fn () => ServiceOrderResource::canCreate())
                 ->url(fn (ServiceOrder $record) => ServiceOrderResource::getUrl('create', ['dono' => $record->owner_id])),
+            // Termos em PDF (arquitetura 5.1): só quem imprime documentos legais; o de entrega exige uma saída normal (F4-017).
+            Action::make('receiptTerm')
+                ->label('Termo de recebimento')
+                ->visible(fn () => auth()->user()->can('print-documents'))
+                ->url(fn (ServiceOrder $record) => route('terms.receipt.pdf', $record), shouldOpenInNewTab: true),
+            Action::make('deliveryTerm')
+                ->label('Termo de entrega')
+                ->visible(fn (ServiceOrder $record) => auth()->user()->can('print-documents')
+                    && $record->movements()->where('direction', MovementDirection::Out)->where('is_reversal', false)->exists())
+                ->url(fn (ServiceOrder $record) => route('terms.delivery.pdf', $record), shouldOpenInNewTab: true),
         ];
     }
 
