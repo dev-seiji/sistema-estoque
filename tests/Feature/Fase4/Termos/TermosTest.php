@@ -1,0 +1,161 @@
+<?php
+
+use App\Actions\Custody\ReverseFirearmMovementAction;
+use App\Filament\Resources\ServiceOrders\Pages\ViewServiceOrder;
+use App\Models\Owner;
+use App\Models\ServiceOrder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+
+require_once __DIR__.'/../../Fase3/OrdensDeServico/helpers.php';
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    config(['company.privacy_contact' => 'privacidade@oficina.test']);
+    $this->admin = osUsuario('admin');
+    $this->dono = Owner::factory()->create();
+});
+
+function termoEstornar(ServiceOrder $os, string $motivo): ServiceOrder
+{
+    $mov = $os->movements()->where('is_reversal', false)->latest('id')->first();
+    app(ReverseFirearmMovementAction::class)->execute($mov, $motivo, osUsuario('admin'));
+
+    return $os->fresh();
+}
+
+describe('conteúdo', function () {
+    it('termo de recebimento traz todos os campos do snapshot, assinaturas e o rodapé de privacidade', function () {
+        $os = osEntrada($this->dono, $this->admin);
+        $nome = $this->dono->name;
+        // Cadastro atual muda; o termo continua com o snapshot da entrada.
+        $this->dono->update(['name' => 'Nome Novo Depois']);
+
+        $this->actingAs(osUsuario('operator'))->get(route('terms.receipt', $os))->assertOk()
+            ->assertSee([$os->code, $os->received_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
+                $nome, $this->dono->document, 'Pistola', 'TAURUS', 'G2C', '9MM', 'ABC12345', 'SINARM', 'REG55667788',
+                'CRAF778899', '01/01/2030', 'Guia de tráfego (PF)', 'GUIA44332211', 'PF', '01/01/2027',
+                'Guia retida / cópia do porte arquivada', 'Limpeza geral', 'Cliente: '.$nome, 'Operador: '.$this->admin->name,
+                'privacidade@oficina.test'])
+            ->assertDontSee(['Nome Novo Depois', 'DOCUMENTO ESTORNADO']);
+    });
+
+    it('termo de entrega traz a saída do delivery_snapshot e do occurred_at do movimento', function () {
+        $os = osSaida(osEntrada($this->dono, $this->admin), $this->admin);
+        $saida = $os->movements()->where('direction', 'out')->sole();
+
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()
+            ->assertSee([$os->code, 'ABC12345', 'CRAF778899', 'Limpeza geral', 'Troca de mola',
+                $saida->occurred_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
+                'Quem Retira', $this->dono->document, 'RG 99.888.777-6', 'RET66554433', '01/02/2027',
+                'Quem retirou: Quem Retira', 'Operador: '.$this->admin->name])
+            ->assertDontSee('DOCUMENTO ESTORNADO');
+    });
+
+    it('PDF dos dois termos', function () {
+        $os = osSaida(osEntrada($this->dono, $this->admin), $this->admin);
+
+        foreach (['terms.receipt.pdf', 'terms.delivery.pdf'] as $rota) {
+            $r = $this->actingAs($this->admin)->get(route($rota, $os))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            expect(str_starts_with($r->getContent(), '%PDF'))->toBeTrue();
+        }
+    });
+
+    it('termo de entrega sem saída responde 404', function () {
+        $os = osEntrada($this->dono, $this->admin);
+
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertNotFound();
+        $this->actingAs($this->admin)->get(route('terms.delivery.pdf', $os))->assertNotFound();
+    });
+});
+
+describe('marca d\'água de estorno (F4-004, F4-018)', function () {
+    it('OS com entrada estornada: recebimento marcado com o motivo; entrega sem saída dá 404', function () {
+        $os = termoEstornar(osEntrada($this->dono, $this->admin), 'Entrada registrada por engano');
+
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
+            ->assertSee(['DOCUMENTO ESTORNADO', 'Entrada registrada por engano']);
+        $this->actingAs($this->admin)->get(route('terms.receipt.pdf', $os))->assertOk();
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertNotFound();
+    });
+
+    it('saída estornada: entrega marcada com os dados do snapshot; recebimento da OS reaberta sem marca', function () {
+        $os = termoEstornar(osSaida(osEntrada($this->dono, $this->admin), $this->admin), 'Arma continua na oficina');
+        expect($os->delivered_to_name)->toBeNull();
+
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()
+            ->assertSee(['DOCUMENTO ESTORNADO', 'Arma continua na oficina', 'Troca de mola', 'Quem Retira', 'RET66554433']);
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()->assertDontSee('DOCUMENTO ESTORNADO');
+    });
+
+
+    it('nova saída depois do estorno da anterior: entrega mostra a última, sem marca', function () {
+        $os = termoEstornar(osSaida(osEntrada($this->dono, $this->admin), $this->admin), 'Arma continua na oficina');
+        $os = osSaida($os, $this->admin);
+
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()->assertDontSee('DOCUMENTO ESTORNADO');
+    });
+});
+
+it('term.printed em toda impressão, só com id e código da OS', function () {
+    $os = osSaida(osEntrada($this->dono, $this->admin), $this->admin);
+
+    foreach (['terms.receipt', 'terms.receipt.pdf', 'terms.delivery', 'terms.delivery.pdf'] as $rota) {
+        $this->actingAs($this->admin)->get(route($rota, $os))->assertOk();
+    }
+
+    $eventos = DB::table('activity_log')->where('event', 'term.printed')->get();
+    expect($eventos)->toHaveCount(4);
+    foreach ($eventos as $e) {
+        expect(json_decode($e->properties, true))->toEqual(['service_order_id' => $os->id, 'code' => $os->code]);
+    }
+});
+
+describe('acesso', function () {
+    beforeEach(function () {
+        $this->os = osSaida(osEntrada($this->dono, $this->admin), $this->admin);
+        $this->rotas = ['terms.receipt', 'terms.receipt.pdf', 'terms.delivery', 'terms.delivery.pdf'];
+    });
+
+    it('viewer, desativado e arquivado recebem 403', function () {
+        $desativado = osUsuario('operator');
+        $desativado->update(['is_active' => false]);
+        $arquivado = osUsuario('admin');
+        $arquivado->delete();
+
+        foreach ([osUsuario('viewer'), $desativado, $arquivado] as $usuario) {
+            foreach ($this->rotas as $rota) {
+                $this->actingAs($usuario)->get(route($rota, $this->os))->assertForbidden();
+            }
+        }
+        expect(DB::table('activity_log')->where('event', 'term.printed')->count())->toBe(0);
+    });
+
+    it('visitante vai para o login do Filament', function () {
+        foreach ($this->rotas as $rota) {
+            $this->get(route($rota, $this->os))->assertRedirect(route('filament.admin.auth.login'));
+        }
+    });
+});
+
+describe('botões na tela da OS', function () {
+    it('staff vê o de recebimento; o de entrega só com saída normal; viewer não vê', function () {
+        $os = osEntrada($this->dono, $this->admin);
+        foreach (['admin', 'operator'] as $papel) {
+            Livewire::actingAs(osUsuario($papel))->test(ViewServiceOrder::class, ['record' => $os->id])
+                ->assertActionVisible('receiptTerm')->assertActionHidden('deliveryTerm')
+                ->assertActionHasUrl('receiptTerm', route('terms.receipt.pdf', $os))
+                ->assertActionShouldOpenUrlInNewTab('receiptTerm');
+        }
+
+        $os = osSaida($os, $this->admin);
+        Livewire::actingAs(osUsuario('operator'))->test(ViewServiceOrder::class, ['record' => $os->id])
+            ->assertActionVisible('deliveryTerm')->assertActionHasUrl('deliveryTerm', route('terms.delivery.pdf', $os));
+        Livewire::actingAs(osUsuario('viewer'))->test(ViewServiceOrder::class, ['record' => $os->id])
+            ->assertActionHidden('receiptTerm')->assertActionHidden('deliveryTerm');
+    });
+});
