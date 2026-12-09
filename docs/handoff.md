@@ -1,6 +1,6 @@
 # HANDOFF — Sistema Estoque: Controle de Armas em Custódia para Manutenção (v2)
 
-**Data:** 05/12/2026 (atualizado: Windows nativo e versões novas, D10; 07/12/2026: Fase 0 concluída em ambiente portátil, D11; 09/12/2026: Fases 1 e 2 concluídas, Fase 3 planejada, D13 e D14)
+**Data:** 05/12/2026 (atualizado: Windows nativo e versões novas, D10; 07/12/2026: Fase 0 concluída em ambiente portátil, D11; 09/12/2026: Fases 1 a 4 concluídas, D13 a D17)
 **Pasta do projeto:** `<pasta-do-projeto>/` (todos os documentos ficam aqui)
 
 ---
@@ -34,7 +34,9 @@ Roda **nativo no Windows**, como serviços do Windows e sem Linux, WSL ou Docker
   - o passo 5 (conta `svc-estoque` e permissões NTFS) e as verificações de serviço ficam para o PC do cliente, na Fase 5.
 - **Fase 1 concluída em 07/12/2026** na branch `fase-1` (commits `640e2ca` e `2b8181f`): migrations, enums, Models, Observer, seeders e 28 testes; revisão em `sistema-estoque/docs/revisao-fase-1/resolucao.md`. Admin criado pelo seed interativo.
 - **Fase 2 concluída em 07/12/2026** na branch `fase-2` (commits `c3022a5` e `95a7843`): Actions de custódia, conciliação, 70 testes; revisão em `sistema-estoque/docs/revisao-fase-2/resolucao.md`; nova decisão D13.
-- **Próximo: Fase 3 (Policies e painel Filament), planejada e ainda não iniciada.** O plano está em `sistema-estoque/docs/fase-3-plano.md`: escopo, divisão em subagentes paralelos e os 4 critérios de pronto. Entram também a ação "Restaurar" (admin, D13), o `maxLength` nos formulários e o tema neutro (D14).
+- **Fase 3 concluída em 09/12/2026** na branch `fase-3`: Policies da matriz 4.1, telas, máscara para `viewer`, ações de custódia e DPA-BASE, 3 widgets, tema neutro (D14) e D15. Revisão: `docs/revisao-fase-3/resolucao.md`.
+- **Fase 4 concluída em 09/12/2026** na branch `fase-4`: termos de recebimento e entrega (HTML e PDF, marca d'água de estorno), livro em PDF de até 31 dias com rubrica e páginas numeradas, 4 relatórios em CSV/XLSX/PDF com máscara para o `viewer`, página Relatórios, D16 e D17. São 675 testes, incluindo os pendentes da revisão (PDF dos históricos, entrega sem guia de retorno, botão de entrega após estorno, logo no cabeçalho). **Revisão:** subagente Claude (7 achados) e agy (8 achados), todos conferidos e corrigidos (`docs/revisao-fase-4/resolucao.md`). O Codex das Fases 3 e 4 fica para depois de 19/12/2026 (sem cota). **Histórico:** o commit da revisão do agy foi refeito localmente sem caminhos pessoais (backup na branch local `fase-4-backup`, pode apagar depois); a `fase-4` não foi enviada ao GitHub. Os commits já publicados das Fases 0, 1 e 3 (`origin/main`) ainda têm caminhos pessoais no histórico.
+- **Próximo: Fase 5 (backup e implantação).** Toda fase é dividida entre subagentes em paralelo (`AGENTS.md`).
 - **Revisão de cada bloco:** o agy revisa (bugs, falhas de permissão e vazamento de dado protegido) e o Codex confere a revisão do agy (`ambiente\scripts\revisar-fase.ps1`). A regra temporária "só Claude" valeu até 08/12/2026.
 - O WSL e o Docker não foram instalados e saíram do plano (D9).
 
