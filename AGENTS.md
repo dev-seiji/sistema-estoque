@@ -10,7 +10,7 @@ Sistema web de uma oficina de armeiro: controla as armas de clientes que entram 
 
 ## Ambiente de desenvolvimento portátil (DECISOES.md D11)
 
-Tudo fica dentro de `<pasta-do-projeto>`. **Não criar, instalar nem gravar nada fora dessa pasta.** Não há serviços do Windows nem PATH do sistema para o projeto.
+Tudo fica dentro de `<pasta-do-projeto>`, a pasta que contém `sistema-estoque\` e `ambiente\`. **Não criar, instalar nem gravar nada fora dessa pasta.** Não há serviços do Windows nem PATH do sistema para o projeto.
 
 | Ação | Comando (PowerShell 7) |
 |---|---|
@@ -20,7 +20,7 @@ Tudo fica dentro de `<pasta-do-projeto>`. **Não criar, instalar nem gravar nada
 
 - Ferramentas em `..\ambiente\`: `php84`, `Apache24`, `pgsql` (dados em `pgdata`), `GnuPG`, `composer`. Cache do Composer, temporários e logs ficam em `..\ambiente\composer` e `..\ambiente\dados`.
 - PostgreSQL 16 escuta só em `127.0.0.1`/`::1`, porta 5432. Bancos `estoque` e `estoque_test`, dono `estoque_user`.
-- Apache em `http://localhost:8080` (só esta máquina). Configuração do projeto em `..\ambiente\Apache24\conf\extra\sistema-estoque.conf` (cópia em `deploy/windows/`).
+- Apache em `http://localhost:8080` (só esta máquina). Configuração do projeto em `..\ambiente\Apache24\conf\extra\sistema-estoque.conf` (modelo em `deploy/windows/`, com caminhos de exemplo).
 - No PowerShell, versões com `^` vão entre aspas e com `--%`: `composer --% require "pacote:^1.0"`.
 - **Não rodar `php artisan optimize` no desenvolvimento** (só no PC do cliente, Fase 5).
 

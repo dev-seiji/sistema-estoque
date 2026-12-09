@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cria ~/apps/sistema-estoque, instala o Laravel 12 e os pacotes, sobe os containers e faz o primeiro commit.
 # Rodar DENTRO do Ubuntu (WSL2), depois que `docker run hello-world` funcionar:
-#   bash /mnt/c/Users/<voce>/Documents/pasta-do-projeto/setup/sistema-estoque/bootstrap.sh
+#   bash /mnt/c/Users/<voce>/Documents/<pasta-do-projeto>/setup/sistema-estoque/bootstrap.sh
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"

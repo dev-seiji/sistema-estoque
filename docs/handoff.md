@@ -1,7 +1,7 @@
 # HANDOFF — Sistema Estoque: Controle de Armas em Custódia para Manutenção (v2)
 
 **Data:** 05/12/2026 (atualizado: Windows nativo e versões novas, D10; 07/12/2026: Fase 0 concluída em ambiente portátil, D11; 09/12/2026: Fases 1 e 2 concluídas, Fase 3 planejada, D13 e D14)
-**Pasta do projeto:** `pasta-do-projeto/` (todos os documentos ficam aqui)
+**Pasta do projeto:** `<pasta-do-projeto>/` (todos os documentos ficam aqui)
 
 ---
 
@@ -18,13 +18,13 @@ Roda **nativo no Windows**, como serviços do Windows e sem Linux, WSL ou Docker
 ## 2. Documentos (fonte da verdade)
 | Documento | Conteúdo |
 |---|---|
-| [decisoes-arquitetura.md](decisoes-arquitetura.md) | Arquitetura v2: stack, fluxos de entrada, saída e estorno, locks, segurança, termos, relatórios, Windows nativo (instalação, serviços, agendador, atualização), backup e fases |
-| [DECISOES.md](DECISOES.md) | Decisões de negócio e premissas, com motivo e a marca **[confirmar com o cliente]** |
-| [docs/modelo-de-dados.md](docs/modelo-de-dados.md) | Tabelas, CHECKs, índices, triggers e ordem das migrations |
-| [docs/lgpd.md](docs/lgpd.md) | Dados guardados, base legal, acesso, prazo de guarda, mascaramento e resposta a incidentes |
-| [docs/decisoes-arquitetura-v1.md](docs/decisoes-arquitetura-v1.md) | v1 arquivada (estoque por quantidade). **Só para referência, não vale mais** |
-| [Guia passo a passo das Fases 0 a 5]((link privado)) | Checklist de execução de cada fase, com verificações de pronto. Segue estes documentos; se divergir, valem os documentos |
-| [docs/setup-docker-arquivado/](docs/setup-docker-arquivado/README.md) | Compose, Dockerfile e script da versão com Docker e WSL2. **Arquivado em 05/12/2026, não vale mais** |
+| [decisoes-arquitetura.md](../decisoes-arquitetura.md) | Arquitetura v2: stack, fluxos de entrada, saída e estorno, locks, segurança, termos, relatórios, Windows nativo (instalação, serviços, agendador, atualização), backup e fases |
+| [DECISOES.md](../DECISOES.md) | Decisões de negócio e premissas, com motivo e a marca **[confirmar com o cliente]** |
+| [docs/modelo-de-dados.md](modelo-de-dados.md) | Tabelas, CHECKs, índices, triggers e ordem das migrations |
+| [docs/lgpd.md](lgpd.md) | Dados guardados, base legal, acesso, prazo de guarda, mascaramento e resposta a incidentes |
+| [docs/decisoes-arquitetura-v1.md](decisoes-arquitetura-v1.md) | v1 arquivada (estoque por quantidade). **Só para referência, não vale mais** |
+| Guia passo a passo das Fases 0 a 5 (documento externo, fora do repositório) | Checklist de execução de cada fase, com verificações de pronto. Segue estes documentos; se divergir, valem os documentos |
+| [docs/setup-docker-arquivado/](setup-docker-arquivado/README.md) | Compose, Dockerfile e script da versão com Docker e WSL2. **Arquivado em 05/12/2026, não vale mais** |
 
 ## 3. Estado Atual
 - **Concluído:** arquitetura v2, decisões de negócio, modelo de dados e notas de LGPD, escritos e revisados pelo agy, e o guia passo a passo das Fases 0 a 5 (link na seção 2).
@@ -61,7 +61,7 @@ Roda **nativo no Windows**, como serviços do Windows e sem Linux, WSL ou Docker
 - **Fora da v1 do sistema:** peças e insumos, valores e orçamento, fotos e scans, envio da arma a terceiros, migração do livro em papel, armas da própria oficina e retirada por terceiro com procuração (evolução já prevista no banco).
 
 ## 5. Premissas e Pendências Abertas
-1. **Cliente não confirmado.** Há duas oficinas "Sistema Estoque" ativas e credenciadas na PF, uma em **cidade A** e outra em **cidade B**. Falta o **identidade visual** para a identidade visual. **Pendência aberta, não bloqueia a Fase 3:** o tema é neutro, com cor, logo e nome num único ponto de configuração (D14), para trocar depois sem mexer em telas.
+1. **Identidade visual do cliente não confirmada.** **Pendência aberta, não bloqueia a Fase 3:** o tema é neutro, com cor, logo e nome num único ponto de configuração (D14), para trocar depois sem mexer em telas.
 2. **Regras da PF a confirmar com a DELEARM:**
    - se o livro físico ainda é exigido ou se o PDF impresso pelo sistema basta;
    - o prazo de guarda dos registros;
@@ -69,7 +69,7 @@ Roda **nativo no Windows**, como serviços do Windows e sem Linux, WSL ou Docker
    - armas de órgãos públicos;
    - as datas de vigência da Portaria 19.109/2026 (`DECISOES.md` D1).
 3. **Risco aceito: HTTP sem TLS na rede local**, desde que o **Wi-Fi de visitantes fique isolado** da rede dos PCs. Se não der para isolar, a solução é HTTPS no Apache (`mod_ssl`).
-4. **Itens marcados [confirmar com o cliente]** em [DECISOES.md](DECISOES.md) e [docs/lgpd.md](docs/lgpd.md):
+4. **Itens marcados [confirmar com o cliente]** em [DECISOES.md](../DECISOES.md) e [docs/lgpd.md](lgpd.md):
    - termo único para várias armas;
    - atendimento a órgãos públicos;
    - envio de armas a terceiros;
@@ -88,7 +88,7 @@ Roda **nativo no Windows**, como serviços do Windows e sem Linux, WSL ou Docker
 ## 6. Próximo Passo: Fase 0 (detalhes nas seções 6 e 8 de `decisoes-arquitetura.md`)
 **Mudança de 05/12/2026 (`DECISOES.md` D9):** o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente.
 - O WSL e o Docker **nunca chegaram a ser instalados**: o UAC foi cancelado duas vezes.
-- Os arquivos de Docker que foram preparados estão arquivados em [docs/setup-docker-arquivado/](docs/setup-docker-arquivado/README.md), só para referência.
+- Os arquivos de Docker que foram preparados estão arquivados em [docs/setup-docker-arquivado/](setup-docker-arquivado/README.md), só para referência.
 - O `C:\Users\<usuario>\.wslconfig` criado em 04/12 **ficou obsoleto**. Foi mantido de propósito, porque não atrapalha.
 
 1. **Criar as pastas** da tabela da seção 6.2 antes de tudo.

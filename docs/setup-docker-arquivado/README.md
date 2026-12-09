@@ -27,7 +27,7 @@ O `%UserProfile%\.wslconfig` (4 GB, 4 CPUs, 2 GB de swap) já está criado.
 ```bash
 git config --global user.name "Seu Nome"        # se ainda não tiver
 git config --global user.email "seu@email"
-bash /mnt/c/Users/<usuario>/Documents/pasta-do-projeto/setup/sistema-estoque/bootstrap.sh
+bash /mnt/c/Users/<usuario>/Documents/<pasta-do-projeto>/setup/sistema-estoque/bootstrap.sh
 ```
 O script:
 1. Cria `~/apps/sistema-estoque` e `C:\Backups\SistemaEstoque`.

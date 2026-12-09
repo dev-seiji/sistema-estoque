@@ -1,4 +1,4 @@
-# Notas de LGPD — Sistema Estoque
+# Notas de LGPD
 
 **Data:** 04/12/2026. Checagem feita antes da Fase 0 com apoio do agy. Nao e parecer juridico. **[confirmar com o cliente]** com o contador ou advogado da oficina.
 
@@ -35,9 +35,9 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 
 - Login individual, sem usuario compartilhado (o DPA-BASE tambem exige login individual).
 - Usuario desativado perde acesso na hora (`canAccessPanel`).
-- O PC servidor usa senha do Windows e bloqueio de tela. Porta `8080` so na rede privada; o banco nao fica exposto na rede.
-- O uso diario do PC e numa **conta Padrao**, nao Administrador. Um administrador le o `.env` e a senha do banco mesmo com as permissoes NTFS (arquitetura 6.3).
-- **PC roubado:** ligar a Criptografia do dispositivo do Windows, se o hardware suportar. O Windows 11 Home nao tem o BitLocker completo. Sem criptografia, quem levar o disco le o banco: **risco residual aceito** ate o cliente decidir. **[confirmar com o cliente]**
+- **Recomendado:** proteger o PC servidor com senha do Windows e bloqueio de tela, expor a porta do sistema so na rede privada e nao expor o banco na rede.
+- **Recomendado:** usar o PC no dia a dia numa **conta Padrao**, nao Administrador. Um administrador le o `.env` e a senha do banco mesmo com as permissoes NTFS (arquitetura 6.3).
+- **PC roubado:** recomenda-se criptografar o disco (Criptografia do dispositivo do Windows ou BitLocker, conforme a edicao e o hardware). Sem criptografia, quem levar o disco le o banco. **[confirmar com o cliente]** a decisao.
 
 ## Por quanto tempo fica guardado
 - **Nada e apagado automaticamente na v1.** Base: art. 16, I (cumprimento de obrigacao legal ou regulatoria).
