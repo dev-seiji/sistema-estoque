@@ -12,6 +12,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -91,5 +92,72 @@ describe('formulário', function () {
         $user = $this->viewer->fresh();
         expect($user->password)->toBe($hash)->and($user->name)->toBe('Promovido')
             ->and($user->getRoleNames()->all())->toBe(['operator'])->and($user->updated_by)->toBe($this->admin->id);
+    });
+});
+
+describe('correções da revisão da Fase 3', function () {
+    it('o admin não muda o próprio papel nem se desativa (achado 5)', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditUser::class, ['record' => $this->admin->id])
+            ->assertFormFieldDisabled('role')->assertFormFieldDisabled('is_active')
+            ->fillForm(['role' => 'viewer', 'is_active' => false, 'name' => 'Admin Renomeado'])
+            ->call('save')->assertHasNoFormErrors();
+
+        $admin = $this->admin->fresh();
+        expect($admin->getRoleNames()->all())->toBe(['admin'])->and($admin->is_active)->toBeTrue()
+            ->and($admin->name)->toBe('Admin Renomeado');
+        Livewire::test(EditUser::class, ['record' => $this->operator->id])
+            ->assertFormFieldEnabled('role')->assertFormFieldEnabled('is_active');
+    });
+
+    it('a checagem do servidor recusa auto-rebaixamento mesmo sem o campo desabilitado', function () {
+        $this->actingAs($this->admin);
+        $page = Livewire::test(EditUser::class, ['record' => $this->admin->id])->instance();
+        $handle = (new ReflectionMethod($page, 'handleRecordUpdate'));
+
+        expect(fn () => $handle->invoke($page, $this->admin, ['role' => UserRole::Viewer]))->toThrow(ValidationException::class);
+        expect(fn () => $handle->invoke($page, $this->admin, ['is_active' => false]))->toThrow(ValidationException::class);
+        expect($this->admin->fresh()->getRoleNames()->all())->toBe(['admin']);
+    });
+
+    it('troca de papel vira evento com só o id e os dois papéis (achado 6)', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditUser::class, ['record' => $this->viewer->id])
+            ->fillForm(['role' => 'admin'])->call('save')->assertHasNoFormErrors();
+
+        $evento = DB::table('activity_log')->where('event', 'user.role_changed')->sole();
+        expect(json_decode($evento->properties, true))->toEqual(['user_id' => $this->viewer->id, 'old_role' => 'viewer', 'new_role' => 'admin'])
+            ->and($evento->causer_id)->toBe($this->admin->id);
+
+        Livewire::test(EditUser::class, ['record' => $this->viewer->id])
+            ->fillForm(['name' => 'Só o nome'])->call('save')->assertHasNoFormErrors();
+        expect(DB::table('activity_log')->where('event', 'user.role_changed')->count())->toBe(1);
+    });
+
+    it('troca a senha na edição sem vazar no activity_log', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditUser::class, ['record' => $this->operator->id])
+            ->fillForm(['password' => 'nova-senha-secreta-9'])->call('save')->assertHasNoFormErrors();
+
+        expect(Hash::check('nova-senha-secreta-9', $this->operator->fresh()->password))->toBeTrue();
+        $log = DB::table('activity_log')->get(['properties', 'attribute_changes'])->toJson();
+        expect($log)->not->toContain('nova-senha-secreta-9')->not->toContain($this->operator->fresh()->password);
+    });
+
+    it('grava o e-mail sem espaços e em minúsculas; e-mail igual em outra caixa vira erro de campo (achados 14 e 23a)', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['name' => ' Caixa ', 'email' => ' Caixa@Example.TEST ', 'password' => 'senha-forte-123', 'role' => 'viewer', 'is_active' => true])
+            ->call('create')->assertHasNoFormErrors();
+        expect(User::where('email', 'caixa@example.test')->sole()->name)->toBe('Caixa');
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['name' => 'Outro', 'email' => 'CAIXA@example.test', 'password' => 'senha-forte-123', 'role' => 'viewer'])
+            ->call('create')->assertHasFormErrors(['email']);
+        expect(User::where('name', 'Outro')->exists())->toBeFalse();
     });
 });

@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->cpf = OwnerFactory::gerarCpf();
     $this->dono = Owner::factory()->create([
         'document' => $this->cpf, 'name' => 'Dono Cadastro', 'phone' => '11988887777', 'email' => 'dono-cadastro@example.test',
-        'address_street' => 'Rua Sigilosa Cadastro', 'address_number' => '4321', 'address_complement' => 'Apto Oculto',
+        'address_street' => 'Rua Sigilosa Cadastro', 'address_number' => 'N4321SIGILO', 'address_complement' => 'Apto Oculto',
         'address_district' => 'Bairro Oculto', 'address_city' => 'Cidade Oculta', 'address_state' => 'ZZ', 'zip_code' => '09876543',
     ]);
     $this->empresa = Owner::factory()->cnpj()->create(['name' => 'Empresa Cadastro']);
@@ -102,8 +102,9 @@ describe('acesso por papel', function () {
 describe('máscara para o viewer (LGPD)', function () {
     it('lista e detalhe não mostram documento, contato nem endereço crus', function () {
         $this->actingAs($this->viewer);
-        $crus = [$this->cpf, '11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', '4321', 'Apto Oculto',
-            'Bairro Oculto', 'Cidade Oculta', 'ZZ', '09876543', $this->empresa->document, $this->empresa->responsible_cpf];
+        $crus = [$this->cpf, '11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', 'N4321SIGILO', 'Apto Oculto',
+            'Bairro Oculto', 'Cidade Oculta', '09876543', $this->empresa->document, $this->empresa->responsible_cpf];
+        // A UF ('ZZ') fica fora: 2 letras podem aparecer por acaso nos tokens aleatórios do HTML; o endereço inteiro aparece como (oculto).
         $mascarado = '***.'.substr($this->cpf, 3, 3).'.'.substr($this->cpf, 6, 3).'-**';
 
         $lista = $this->get(OwnerResource::getUrl('index'))->assertOk()->assertSee($mascarado)->assertSee('(oculto)');
@@ -227,7 +228,7 @@ describe('apagar contato (LGPD)', function () {
             ->and($evento->causer_id)->toBe($this->admin->id);
 
         $log = DB::table('activity_log')->get(['properties', 'attribute_changes'])->toJson();
-        foreach (['11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', '4321', 'Apto Oculto', 'Bairro Oculto', 'Cidade Oculta', 'ZZ', '09876543'] as $valor) {
+        foreach (['11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', 'N4321SIGILO', 'Apto Oculto', 'Bairro Oculto', 'Cidade Oculta', 'ZZ', '09876543'] as $valor) {
             expect($log)->not->toContain($valor);
         }
     });

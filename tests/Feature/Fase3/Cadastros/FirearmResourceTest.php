@@ -178,3 +178,40 @@ describe('regras de negócio', function () {
         expect($this->arma->fresh()->trashed())->toBeTrue();
     });
 });
+
+describe('correções da revisão da Fase 3', function () {
+    it('marca só com espaços é recusada, sem 500 (achado 14)', function () {
+        $this->actingAs($this->operator);
+
+        Livewire::test(EditFirearm::class, ['record' => $this->arma->id])
+            ->fillForm(['brand' => '   '])
+            ->call('save')->assertHasFormErrors(['brand' => 'required']);
+
+        expect($this->arma->fresh()->brand)->toBe('GLOCK');
+    });
+
+    it('% e _ na busca valem literais (achado 16)', function (string $busca) {
+        $this->actingAs($this->viewer);
+
+        Livewire::test(ListFirearms::class)->searchTable($busca)->assertCanNotSeeTableRecords([$this->arma, $this->outra]);
+    })->with(['%', 'ABC_2345', 'G_7', 'Fulano_Atirador']);
+
+    it('o detalhe mostra o dono arquivado (achado 11)', function () {
+        $this->dono->delete();
+        $this->actingAs($this->operator);
+
+        $this->get(FirearmResource::getUrl('view', ['record' => $this->arma]))->assertOk()->assertSee('Fulano Atirador');
+    });
+
+    it('CHECK do banco ao arquivar (corrida) vira aviso, não 500 (achado 15)', function () {
+        cadastrosAbrirOs($this->dono, $this->operator, 'ABC12345', 'GLOCK');
+        // Simula a corrida: sem o hook que confere a OS aberta, quem barra é o chk_firearms_trashed_absent.
+        Firearm::flushEventListeners();
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewFirearm::class, ['record' => $this->arma->id])
+            ->callAction('delete')->assertNotified('Não foi possível concluir');
+
+        expect($this->arma->fresh()->trashed())->toBeFalse();
+    });
+});

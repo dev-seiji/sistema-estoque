@@ -44,3 +44,12 @@ it('é só leitura: sem criar, editar nem apagar', function () {
         ->assertActionDoesNotExist(TestAction::make('delete')->table($this->registro))
         ->assertActionDoesNotExist(TestAction::make('edit')->table($this->registro));
 });
+
+it('mostra quem fez mesmo depois de o usuário ser arquivado (achado 11)', function () {
+    $this->operator->delete();
+    activity()->causedBy($this->operator)->event('teste.causador')->log('feito pelo operador');
+    $registro = Activity::where('event', 'teste.causador')->sole();
+
+    $this->get(ActivityLogResource::getUrl('index'))->assertOk()->assertSee($this->operator->name);
+    $this->get(ActivityLogResource::getUrl('view', ['record' => $registro]))->assertOk()->assertSee($this->operator->name);
+});
