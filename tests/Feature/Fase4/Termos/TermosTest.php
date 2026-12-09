@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Custody\ReverseFirearmMovementAction;
+use App\Enums\TransitDocType;
+use App\Models\User;
 use App\Filament\Resources\ServiceOrders\Pages\ViewServiceOrder;
 use App\Models\Owner;
 use App\Models\ServiceOrder;
@@ -76,10 +78,21 @@ describe('conteúdo', function () {
         $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()->assertSee([$cnpj, 'CPF '.$cpf, '<td>'.$cpf.'</td>'], false);
     });
 
-    it('{order} não numérico dá 404, não 500', function () {
-        foreach (['os/abc/termo-recebimento', 'os/abc/termo-recebimento.pdf', 'os/abc/termo-entrega', 'os/abc/termo-entrega.pdf'] as $url) {
-            $this->actingAs($this->admin)->get($url)->assertNotFound();
+    it('{order} não numérico ou acima do BIGINT dá 404, não 500', function () {
+        foreach (['abc', '0', '99999999999999999999'] as $id) {
+            foreach (['termo-recebimento', 'termo-recebimento.pdf', 'termo-entrega', 'termo-entrega.pdf'] as $termo) {
+                $this->actingAs($this->admin)->get("os/{$id}/{$termo}")->assertNotFound();
+            }
         }
+    });
+
+    it('porte, guia não arquivada e validades nulas', function () {
+        $os = osEntrada($this->dono, $this->admin, ['transitDocType' => TransitDocType::Porte, 'transitDocArchived' => false,
+            'crafValidUntil' => null, 'transitDocValidUntil' => null]);
+
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
+            ->assertSeeInOrder(['Porte de arma', 'Validade', 'sem vencimento', 'Guia retida / cópia do porte arquivada', 'não'])
+            ->assertDontSee(['01/01/2030', '01/01/2027']);
     });
 
     it('termo de entrega sem saída responde 404', function () {
@@ -138,18 +151,36 @@ describe('acesso', function () {
         $this->rotas = ['terms.receipt', 'terms.receipt.pdf', 'terms.delivery', 'terms.delivery.pdf'];
     });
 
-    it('viewer, desativado e arquivado recebem 403', function () {
+    it('viewer, sem papel, desativado e arquivado recebem 403', function () {
         $desativado = osUsuario('operator');
         $desativado->update(['is_active' => false]);
         $arquivado = osUsuario('admin');
         $arquivado->delete();
 
-        foreach ([osUsuario('viewer'), $desativado, $arquivado] as $usuario) {
+        foreach ([osUsuario('viewer'), User::factory()->create(), $desativado, $arquivado] as $usuario) {
             foreach ($this->rotas as $rota) {
                 $this->actingAs($usuario)->get(route($rota, $this->os))->assertForbidden();
             }
         }
         expect(DB::table('activity_log')->where('event', 'term.printed')->count())->toBe(0);
+    });
+
+    it('desativado recebe 403 mesmo em OS inexistente (não revela se a OS existe)', function () {
+        $desativado = osUsuario('operator');
+        $desativado->update(['is_active' => false]);
+
+        $this->actingAs($desativado)->get('os/999999/termo-recebimento')->assertForbidden();
+    });
+
+    it('troca de senha encerra a sessão antiga também fora do painel (auth.session)', function () {
+        foreach ([route('terms.receipt', $this->os), route('reports.export', ['report' => 'armas-presentes', 'format' => 'csv'])] as $url) {
+            $operador = osUsuario('operator');
+            $this->actingAs($operador)->get($url)->assertOk();
+
+            $operador->update(['password' => 'outra-senha-forte-123']);
+
+            $this->get($url)->assertRedirect(route('filament.admin.auth.login'));
+        }
     });
 
     it('visitante vai para o login do Filament', function () {

@@ -12,7 +12,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use App\Models\User;
 use App\Support\Documents;
+use App\Support\Mask;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 
@@ -59,6 +61,14 @@ function relXlsx(TestResponse $response): array
     return $rows;
 }
 
+/** Texto dos streams do PDF (FlateDecode descomprimido). */
+function relPdfText(string $pdf): string
+{
+    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $m);
+
+    return implode("\n", array_map(fn ($s) => @gzuncompress($s) ?: $s, $m[1]));
+}
+
 function relUrl(string $report, string $format, array $query = []): string
 {
     return route('reports.export', ['report' => $report, 'format' => $format] + $query);
@@ -68,6 +78,8 @@ describe('relatório 1: armas presentes', function () {
     it('lista só as OS abertas, com os dados completos para staff', function () {
         $presente = osEntrada(Owner::factory()->create(['name' => 'Dono Presente']), $this->admin);
         $entregue = osSaida(osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => 'OUTRA999']), $this->admin);
+        $estornada = osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => 'ESTORNO1']);
+        app(ReverseFirearmMovementAction::class)->execute($estornada->movements()->sole(), 'Entrada por engano', $this->admin);
 
         $rows = relCsv($this->actingAs($this->admin)->get(relUrl('armas-presentes', 'csv')));
 
@@ -79,7 +91,7 @@ describe('relatório 1: armas presentes', function () {
             ->and($rows[1][5])->toBe('ABC12345')
             ->and($rows[1][6])->toContain('CRAF778899')
             ->and($rows[1][7])->toContain('GUIA44332211')
-            ->and(implode(';', array_merge(...$rows)))->not->toContain($entregue->code);
+            ->and(implode(';', array_merge(...$rows)))->not->toContain($entregue->code)->not->toContain($estornada->code);
     });
 });
 
@@ -125,6 +137,22 @@ describe('relatório 2: livro', function () {
         expect(array_column(array_slice($rows, 1), 2))->toBe([$antes->code, $depois->code]);
     });
 
+    it('inclui o último segundo do dia final e exclui o dia seguinte, mesmo com a sessão do banco em UTC', function () {
+        $dentro = osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => 'DENTRO01']);
+        $fora = osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => 'FORA0001']);
+        DB::statement('ALTER TABLE firearm_movements DISABLE TRIGGER trg_firearm_movements_immutable');
+        DB::table('firearm_movements')->where('service_order_id', $dentro->id)->update(['occurred_at' => '2026-12-05 23:59:59-03:00']);
+        DB::table('firearm_movements')->where('service_order_id', $fora->id)->update(['occurred_at' => '2026-12-06 00:00:00-03:00']);
+        DB::statement('ALTER TABLE firearm_movements ENABLE TRIGGER trg_firearm_movements_immutable');
+        // occurred_at é timestamptz(0): sem microssegundos. O risco real é o fuso da sessão diferente do app.
+        DB::statement("SET LOCAL TIME ZONE 'UTC'");
+
+        $rows = relCsv($this->actingAs($this->admin)->get(relUrl('livro', 'csv', ['de' => '2026-12-05', 'ate' => '2026-12-05'])));
+
+        expect(array_column(array_slice($rows, 1), 2))->toBe([$dentro->code])
+            ->and($rows[1][0])->toBe('05/12/2026 23:59');
+    });
+
     it('grava book.printed só com o período, em qualquer formato', function (string $format) {
         $this->actingAs($this->admin)->get(relUrl('livro', $format, ['de' => '2026-12-01', 'ate' => '2026-12-09']))->assertOk();
 
@@ -157,6 +185,16 @@ describe('PDF', function () {
         'livro com 31 dias' => ['livro', ['de' => '2026-12-01', 'ate' => '2026-12-31']],
         'armas presentes' => ['armas-presentes', []],
     ]);
+});
+
+it('o PDF do livro traz "Página 1 de 1" e a rubrica; o dos outros relatórios, sem rubrica', function () {
+    osEntrada(Owner::factory()->create(), $this->admin);
+
+    $livro = relPdfText($this->actingAs($this->admin)->get(relUrl('livro', 'pdf', ['de' => '2026-12-01', 'ate' => '2026-12-09']))->assertOk()->getContent());
+    $presentes = relPdfText($this->actingAs($this->admin)->get(relUrl('armas-presentes', 'pdf'))->assertOk()->getContent());
+
+    expect($livro)->toContain('gina 1 de 1')->toContain('Rubrica do armeiro')
+        ->and($presentes)->toContain('gina 1 de 1')->not->toContain('Rubrica do armeiro');
 });
 
 describe('livro em PDF: no máximo 31 dias', function () {
@@ -247,7 +285,10 @@ describe('viewer', function () {
             expect($rows)->toHaveCount(2)
                 ->and($all)->toContain($os->code)->toContain('****2345')->toContain('****8899')->toContain('****2211')
                 ->not->toContain('ABC12345')->not->toContain('CRAF778899')->not->toContain('GUIA44332211')
-                ->not->toContain($dono->document);
+                ->not->toContain($dono->document)->not->toContain(Documents::formatDocument($dono->document));
+            if ($report !== 'armas-presentes') {
+                expect($all)->toContain(Mask::cpf($dono->document));
+            }
         }
     })->with(['csv', 'xlsx']);
 
@@ -287,6 +328,16 @@ describe('acesso e validação', function () {
 
         $this->actingAs(tap(osUsuario('operator'))->update(['is_active' => false]))
             ->get(relUrl('armas-presentes', 'csv'))->assertForbidden();
+    });
+
+    it('sem papel e arquivado recebem 403 nos relatórios e na página', function () {
+        $arquivado = osUsuario('admin');
+        $arquivado->delete();
+
+        foreach ([User::factory()->create(), $arquivado] as $usuario) {
+            $this->actingAs($usuario)->get(relUrl('armas-presentes', 'csv'))->assertForbidden();
+            Livewire::test(Reports::class)->assertForbidden();
+        }
     });
 
     it('parâmetro inválido ou faltando vira erro de validação, nunca 500', function (string $report, array $query, string $campo) {
@@ -336,6 +387,45 @@ describe('página Relatórios', function () {
             ->fillForm(['de' => '2026-12-01', 'ate' => '2026-12-09'])
             ->assertActionEnabled(relAcao('livro-csv'))
             ->assertActionHasUrl(relAcao('livro-csv'), relUrl('livro', 'csv', ['de' => '2026-12-01', 'ate' => '2026-12-09']));
+    });
+});
+
+describe('página Relatórios: período do livro', function () {
+    it('fim antes do início desabilita os três botões do livro, com aviso', function () {
+        $this->actingAs($this->admin);
+
+        $page = Livewire::test(Reports::class)->fillForm(['de' => '2026-12-09', 'ate' => '2026-12-01'])
+            ->assertSee('A data final (até) é anterior à inicial');
+        foreach (['csv', 'xlsx', 'pdf'] as $format) {
+            $page->assertActionDisabled(relAcao("livro-{$format}"));
+        }
+    });
+
+    it('mais de 31 dias desabilita só o PDF do livro, com aviso', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(Reports::class)->fillForm(['de' => '2026-12-01', 'ate' => '2026-12-31'])
+            ->assertActionEnabled(relAcao('livro-pdf'))
+            ->assertDontSee('Período acima de 31 dias')
+            ->fillForm(['de' => '2026-12-01', 'ate' => '2027-01-01'])
+            ->assertActionDisabled(relAcao('livro-pdf'))
+            ->assertActionEnabled(relAcao('livro-csv'))->assertActionEnabled(relAcao('livro-xlsx'))
+            ->assertSee('Período acima de 31 dias');
+    });
+
+    it('data adulterada no estado da tela vira aviso, não erro 500', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(Reports::class)->set('data.de', 'nao-e-data')->set('data.ate', '2026-12-31')
+            ->assertOk()->assertSee('Data inválida')->assertActionDisabled(relAcao('livro-pdf'));
+    });
+
+    it('viewer não vê a seção do livro nem os campos de período', function () {
+        $this->actingAs(osUsuario('viewer'));
+
+        Livewire::test(Reports::class)->assertOk()
+            ->assertDontSee(['2. Livro de entrada e saída', 'Período: de', 'O livro em PDF aceita'])
+            ->assertSee('1. Armas presentes agora');
     });
 });
 

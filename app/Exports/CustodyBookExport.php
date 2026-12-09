@@ -29,7 +29,9 @@ class CustodyBookExport extends ReportExport
     {
         // lazy() e não lazyById(): o lazyById reordena por id, e o livro é por occurred_at, id.
         $movements = FirearmMovement::with('serviceOrder')
-            ->whereBetween('occurred_at', [$this->from->startOfDay(), $this->to->endOfDay()])
+            // Semiaberto e com offset: o Laravel formataria o Carbon como Y-m-d H:i:s, sem o fuso, e o banco usaria o fuso da sessão.
+            ->where('occurred_at', '>=', $this->from->startOfDay()->format('Y-m-d H:i:sP'))
+            ->where('occurred_at', '<', $this->to->addDay()->startOfDay()->format('Y-m-d H:i:sP'))
             ->orderBy('occurred_at')->orderBy('id')
             ->lazy();
 

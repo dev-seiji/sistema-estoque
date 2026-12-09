@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('print-documents', fn (User $user) => Roles::staff($user));
         // viewer: só os relatórios 1, 3 e 4, só em CSV/XLSX e mascarados (docs/lgpd.md); o livro nunca.
         Gate::define('export-report', fn (User $user, string $report, string $format) => Roles::staff($user)
-            || (Roles::any($user) && $report !== 'livro' && $format !== 'pdf'));
+            || (Roles::any($user) && in_array($report, ['armas-presentes', 'historico-proprietario', 'historico-serie'], true) && in_array($format, ['csv', 'xlsx'], true)));
 
         // auth.login e auth.failed: só o id do usuário e o IP, nunca $event->credentials (F3-065).
         Event::listen(function (Login $event) {

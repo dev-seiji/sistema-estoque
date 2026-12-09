@@ -4,11 +4,11 @@ Data: 09/12/2026, branch `fase-4`.
 
 **Revisores externos indisponíveis:**
 - **Codex:** sem cota até 19/12/2026.
-- **agy:** a primeira rodada parou em "Individual quota reached" (429). A rodada automática de novas tentativas foi encerrada pelo Claude Code por falta de memória no PC.
+- **agy:** a primeira rodada parou em "Individual quota reached" (429). A rodada automática de novas tentativas foi encerrada pelo Claude Code por falta de memória no PC. Depois rodou certo (seção "Revisão do agy", no fim).
 
 Por isso a revisão foi feita por um subagente Claude só de leitura (`revisor-claude.md`). Cada achado foi conferido por um segundo subagente antes da correção, como na Fase 3.
 
-**Pendente:** rodar `pwsh -File ambiente\scripts\revisar-fase.ps1 -Fase 4` quando o agy e o Codex tiverem cota, e aplicar o que eles confirmarem.
+**Pendente:** só o Codex (a partir de 19/12/2026).
 
 | # | Gravidade | Veredito | Correção |
 |---|---|---|---|
@@ -28,3 +28,22 @@ Outros ajustes do coordenador:
 Suíte depois das correções: **660 testes passando**.
 
 **Para a Fase 5:** o `memory_limit` de 128M e o `max_execution_time` de 30 s do `php.ini` do cliente bastam para o livro de até 31 dias. Conferir na implantação com o volume real.
+
+## Revisão do agy (09/12/2026, segunda rodada)
+
+O agy rodou uma vez, em primeiro plano e sem outros processos, na primeira tentativa, sem bloqueio de cota (`agy.md`). Foram 8 achados novos, sem repetir os 7 de cima; os itens 3 e 4 completam correções anteriores. Um subagente conferiu cada um antes de corrigir: 6 confirmados, 2 parciais, nenhum falso.
+
+| # | Gravidade | Veredito | Correção |
+|---|---|---|---|
+| 1 | média | Confirmado | Rotas de termos e relatórios com `auth.session`: depois da troca de senha, a sessão antiga vai para o login (D17) |
+| 2 | média | Confirmado (desativado em OS inexistente recebia 404) | `EnsureUserIsActive` antes do `SubstituteBindings`: agora recebe 403 |
+| 3 | média | Confirmado | `{order}` com padrão `[1-9][0-9]{0,17}`: `0` e ids acima do BIGINT dão 404, não 500 |
+| 4 | média | Confirmado | Página Relatórios desabilita o livro com `até < de` e o PDF acima de 31 dias, com aviso; data adulterada vira aviso, não 500 |
+| 5 | média | Parcial (`timestamptz(0)`, sem microssegundos; o risco era o fuso) | Livro por `>=` início do dia e `<` dia seguinte, com offset explícito; teste com a sessão do banco em UTC |
+| 6 | baixa | Confirmado | `viewer` não vê a seção do livro nem os campos de período |
+| 7 | baixa | Confirmado | Gate `export-report` do `viewer` por lista explícita (D17) |
+| 8 | baixa | Parcial | Testes novos: arquivado e sem papel nos relatórios, PDF do livro com "Página 1 de 1" e rubrica, CPF mascarado nos históricos, OS estornada fora das armas presentes, termo com porte, guia não retida e validades nulas |
+
+Ficaram sem teste: o PDF dos históricos 3 e 4, a entrega sem guia de retorno, o botão do termo de entrega depois do estorno da saída e o logo no cabeçalho.
+
+Suíte depois das correções: **670 testes passando**. O Codex continua pendente até 19/12/2026: `pwsh -File ambiente\scripts\revisar-fase.ps1 -Fase 4 -SoCodex`.
