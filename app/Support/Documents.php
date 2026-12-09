@@ -65,4 +65,10 @@ final class Documents
     {
         return preg_match('/^[A-Z0-9.\/-]+$/', $serial) === 1;
     }
+
+    /** Escapa \\, % e _ para o termo de busca valer literal num LIKE/ILIKE (achado 16 da revisão da Fase 3). */
+    public static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
 }

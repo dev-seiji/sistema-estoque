@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ActivityLogs;
 
 use App\Filament\Resources\ActivityLogs\Pages\ListActivityLogs;
 use App\Filament\Resources\ActivityLogs\Pages\ViewActivityLog;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -12,6 +13,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Spatie\Activitylog\Models\Activity;
 
 /** Auditoria: só leitura e só o admin (ActivityPolicy). Os models já tiram do log os campos protegidos. */
@@ -28,6 +31,13 @@ class ActivityLogResource extends Resource
     protected static ?string $slug = 'auditoria';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    /** O causador continua aparecendo depois de arquivado (decisoes-arquitetura.md 4.3). */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['causer' => fn (MorphTo $morph) => $morph->constrain([User::class => fn (Builder $q) => $q->withTrashed()])]);
+    }
 
     public static function infolist(Schema $schema): Schema
     {

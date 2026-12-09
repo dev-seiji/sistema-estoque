@@ -37,12 +37,12 @@ class FirearmMovement extends Model
 
     public function firearm(): BelongsTo
     {
-        return $this->belongsTo(Firearm::class);
+        return $this->belongsTo(Firearm::class)->withTrashed();
     }
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
     public function reversedMovement(): BelongsTo

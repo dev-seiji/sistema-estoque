@@ -51,37 +51,41 @@ class OwnerResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $isCnpj = fn (Get $get): bool => $get->enum('document_type', OwnerDocumentType::class) === OwnerDocumentType::Cnpj;
+        $isCnpj = fn (Get $get): bool => $get->enum('document_type', OwnerDocumentType::class, isNullable: true) === OwnerDocumentType::Cnpj;
 
         return $schema
             ->components([
                 Section::make('Identificação')->columns(2)->schema([
                     Select::make('document_type')->label('Tipo')->options(OwnerDocumentType::class)->required()->live(),
-                    // Aceita máscara colada; salva só os dígitos.
-                    TextInput::make('document')->label('CPF/CNPJ (só números)')->required()->maxLength(14)
+                    // Aceita máscara colada; salva só os dígitos. O maxlength do HTML cabe a máscara; o maxLength valida os dígitos.
+                    TextInput::make('document')->label('CPF/CNPJ (só números)')->required()->maxLength(14)->extraInputAttributes(['maxlength' => 18])
                         ->stripCharacters(['.', '/', '-', ' '])
                         ->rule(new CpfCnpj)
                         ->rule(fn (Get $get) => 'size:'.($isCnpj($get) ? 14 : 11))
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->whereNull('deleted_at')),
-                    TextInput::make('name')->label('Nome ou razão social')->required()->maxLength(160)->columnSpanFull(),
-                    TextInput::make('responsible_name')->label('Nome do responsável')->maxLength(160)
+                    TextInput::make('name')->label('Nome ou razão social')->trim()->required()->maxLength(160)->columnSpanFull(),
+                    TextInput::make('responsible_name')->label('Nome do responsável')->trim()->maxLength(160)
                         ->visible($isCnpj)->required($isCnpj),
-                    TextInput::make('responsible_cpf')->label('CPF do responsável (só números)')->maxLength(11)
+                    TextInput::make('responsible_cpf')->label('CPF do responsável (só números)')->maxLength(11)->extraInputAttributes(['maxlength' => 14])
                         ->stripCharacters(['.', '-', ' '])->rule(new CpfCnpj)->rule('size:11')
                         ->visible($isCnpj)->required($isCnpj),
                 ]),
                 Section::make('Contato e endereço')->columns(2)->schema([
-                    TextInput::make('phone')->label('Telefone')->tel()->maxLength(30)->stripCharacters(['(', ')', '-', ' ', '.', '+']),
-                    TextInput::make('email')->label('E-mail')->email()->maxLength(160),
-                    TextInput::make('address_street')->label('Rua')->maxLength(180),
-                    TextInput::make('address_number')->label('Número')->maxLength(30),
-                    TextInput::make('address_complement')->label('Complemento')->maxLength(100),
-                    TextInput::make('address_district')->label('Bairro')->maxLength(100),
-                    TextInput::make('address_city')->label('Cidade')->maxLength(100),
-                    TextInput::make('address_state')->label('UF')->maxLength(2),
-                    TextInput::make('zip_code')->label('CEP (só números)')->maxLength(8)->stripCharacters(['.', '-', ' ']),
+                    TextInput::make('phone')->label('Telefone')->tel()->maxLength(30)->stripCharacters(['(', ')', '-', ' ', '.', '+'])
+                        ->dehydrateStateUsing(fn (?string $state) => Documents::digits($state) ?: null),
+                    TextInput::make('email')->label('E-mail')->trim()->email()->maxLength(160),
+                    TextInput::make('address_street')->label('Rua')->trim()->maxLength(180),
+                    TextInput::make('address_number')->label('Número')->trim()->maxLength(30),
+                    TextInput::make('address_complement')->label('Complemento')->trim()->maxLength(100),
+                    TextInput::make('address_district')->label('Bairro')->trim()->maxLength(100),
+                    TextInput::make('address_city')->label('Cidade')->trim()->maxLength(100),
+                    TextInput::make('address_state')->label('UF')->trim()->maxLength(2)->rule('regex:/^[A-Za-z]{2}$/')
+                        ->dehydrateStateUsing(fn (?string $state) => filled($state) ? mb_strtoupper($state) : null),
+                    TextInput::make('zip_code')->label('CEP (só números)')->maxLength(8)->extraInputAttributes(['maxlength' => 10])
+                        ->stripCharacters(['.', '-', ' '])->rule('digits:8')
+                        ->dehydrateStateUsing(fn (?string $state) => filled($state) ? $state : null),
                 ]),
-                Textarea::make('notes')->label('Observações')->maxLength(5000)->columnSpanFull(),
+                Textarea::make('notes')->label('Observações')->trim()->maxLength(5000)->columnSpanFull(),
                 Toggle::make('is_active')->label('Ativo')->default(true)->visible(fn () => Roles::admin(auth()->user())),
             ]);
     }
@@ -89,6 +93,9 @@ class OwnerResource extends Resource
     /** CPF não tem responsável (chk_owners_responsible); o campo escondido não volta no formulário. */
     public static function normalize(array $data): array
     {
+        // Campo só com espaços chega '' depois do trim: grava null.
+        $data = array_map(fn (mixed $value) => $value === '' ? null : $value, $data);
+
         if (in_array($data['document_type'] ?? null, [OwnerDocumentType::Cpf, 'cpf'], true)) {
             $data['responsible_name'] = null;
             $data['responsible_cpf'] = null;
@@ -133,14 +140,15 @@ class OwnerResource extends Resource
             ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('name')->label('Nome')->sortable()
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'ilike', "%{$search}%")),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')),
                 TextColumn::make('document_type')->label('Tipo'),
                 TextColumn::make('document')->label('CPF/CNPJ')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('document', $record->document))
                     ->searchable(query: fn (Builder $query, string $search) => self::whereDigits($query, 'document', $search)),
                 TextColumn::make('phone')->label('Telefone')->placeholder('-')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('phone', $record->phone))
-                    ->searchable(query: fn (Builder $query, string $search) => self::whereDigits($query, 'phone', $search)),
+                    // Telefone é oculto para o viewer (docs/lgpd.md): a busca também, senão vira oráculo (D15).
+                    ->searchable(query: fn (Builder $query, string $search) => Mask::active() ? $query->whereRaw('false') : self::whereDigits($query, 'phone', $search)),
                 IconColumn::make('is_active')->label('Ativo')->boolean(),
             ])
             ->filters([

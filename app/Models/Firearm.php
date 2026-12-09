@@ -40,7 +40,7 @@ class Firearm extends Model
 
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(Owner::class);
+        return $this->belongsTo(Owner::class)->withTrashed();
     }
 
     public function serviceOrders(): HasMany
@@ -60,12 +60,12 @@ class Firearm extends Model
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
     public function updatedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
 
     public function getActivitylogOptions(): LogOptions

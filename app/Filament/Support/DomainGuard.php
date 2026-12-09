@@ -21,7 +21,8 @@ final class DomainGuard
             self::notify(implode("\n", Arr::flatten($e->errors())));
         }
 
-        $action->halt();
+        // Desfaz a transação externa do painel, se um dia ela for ligada.
+        $action->halt(shouldRollBackDatabaseTransaction: true);
 
         return null;
     }

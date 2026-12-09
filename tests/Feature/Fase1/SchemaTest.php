@@ -18,7 +18,7 @@ it('cria os CHECKs nomeados', function () {
     $nomes = ['chk_so_delivered', 'chk_so_not_delivered', 'chk_so_dates', 'chk_so_withdrawer_cpf',
         'chk_mov_reversal_fields', 'chk_mov_delivery_snapshot', 'chk_firearms_trashed_absent'];
 
-    $existentes = collect(DB::select("SELECT conname FROM pg_constraint WHERE contype = 'c'"))->pluck('conname');
+    $existentes = collect(DB::select("SELECT conname FROM pg_constraint WHERE contype = 'c' AND connamespace = current_schema()::regnamespace"))->pluck('conname');
 
     expect($existentes)->toContain(...$nomes);
 });
@@ -27,7 +27,7 @@ it('cria os índices parciais', function () {
     $nomes = ['uq_users_email_active', 'uq_owners_document_active', 'uq_firearms_brand_serial_active',
         'uq_service_orders_one_open_per_firearm', 'uq_firearm_movements_single_reversal', 'idx_service_orders_dpa_pending'];
 
-    $indices = collect(DB::select('SELECT indexname, indexdef FROM pg_indexes'))->pluck('indexdef', 'indexname');
+    $indices = collect(DB::select('SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = current_schema()'))->pluck('indexdef', 'indexname');
 
     foreach ($nomes as $nome) {
         expect($indices)->toHaveKey($nome)
@@ -63,7 +63,7 @@ it('usa ON DELETE RESTRICT em todas as FKs, inclusive as dos pacotes', function 
 it('grava properties e attribute_changes do activity_log em JSONB', function () {
     $tipos = collect(DB::select(
         "SELECT column_name, data_type FROM information_schema.columns
-          WHERE table_name = 'activity_log' AND column_name IN ('properties', 'attribute_changes')"
+          WHERE table_schema = current_schema() AND table_name = 'activity_log' AND column_name IN ('properties', 'attribute_changes')"
     ))->pluck('data_type', 'column_name');
 
     expect($tipos->all())->toEqual(['properties' => 'jsonb', 'attribute_changes' => 'jsonb']);
@@ -75,7 +75,7 @@ it('grava os snapshots e os detalhes da conciliação em JSONB', function () {
 
     foreach ($colunas as $coluna) {
         [$tabela, $nome] = explode('.', $coluna);
-        expect(DB::scalar('SELECT data_type FROM information_schema.columns WHERE table_name = ? AND column_name = ?', [$tabela, $nome]))
+        expect(DB::scalar('SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?', [$tabela, $nome]))
             ->toBe('jsonb', $coluna);
     }
 });
@@ -90,7 +90,7 @@ it('usa TIMESTAMPTZ em todas as datas e horas', function () {
 });
 
 it('troca o UNIQUE de e-mail pelo índice parcial', function () {
-    expect(DB::scalar("SELECT count(*) FROM pg_indexes WHERE indexname = 'users_email_unique'"))->toBe(0);
+    expect(DB::scalar("SELECT count(*) FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'users_email_unique'"))->toBe(0);
 });
 
 it('cria todos os CHECKs do modelo de dados', function () {
@@ -99,11 +99,11 @@ it('cria todos os CHECKs do modelo de dados', function () {
         'chk_document_sequences_prefix', 'chk_service_orders_transit_doc_type', 'chk_service_orders_status',
         'chk_firearm_movements_direction', 'chk_firearm_reconciliations_status'];
 
-    expect(collect(DB::select("SELECT conname FROM pg_constraint WHERE contype = 'c'"))->pluck('conname'))
+    expect(collect(DB::select("SELECT conname FROM pg_constraint WHERE contype = 'c' AND connamespace = current_schema()::regnamespace"))->pluck('conname'))
         ->toContain(...$nomes);
 });
 
 it('cria os índices não parciais do livro e da OS', function () {
-    expect(collect(DB::select('SELECT indexname FROM pg_indexes'))->pluck('indexname'))
+    expect(collect(DB::select('SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()'))->pluck('indexname'))
         ->toContain('idx_service_orders_owner', 'idx_firearm_movements_firearm', 'idx_firearm_movements_occurred');
 });

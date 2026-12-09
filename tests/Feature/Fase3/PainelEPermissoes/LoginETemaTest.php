@@ -7,6 +7,8 @@ use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Filament\Support\Colors\Color;
+use Filament\Widgets\FilamentInfoWidget;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
@@ -66,8 +68,54 @@ describe('login (arquitetura 4.4)', function () {
 
         $estado === 'desativado' ? $this->usuario->update(['is_active' => false]) : $this->usuario->delete();
 
-        $this->get('/admin')->assertForbidden();
+        // Sai e volta ao login, sem 403 (o balcão não fica preso).
+        $this->get('/admin')->assertRedirect(Filament::getLoginUrl());
+        $this->assertGuest();
     })->with(['desativado', 'arquivado']);
+
+    it('desativado com sessão real no navegador sai, perde a sessão e não fica em loop (achado 1)', function () {
+        $sessao = [Auth::guard('web')->getName() => $this->usuario->id, 'marca' => 'antes'];
+        $this->withSession($sessao)->get('/admin')->assertOk();
+
+        $this->usuario->update(['is_active' => false]);
+        Auth::forgetGuards(); // nova requisição do navegador: o usuário vem do banco, não do objeto em memória
+
+        $this->withSession($sessao)->get('/admin')->assertRedirect(Filament::getLoginUrl());
+        $this->assertGuest();
+        expect(session('marca'))->toBeNull();
+
+        // Pelo /admin/login: termina na tela de login, sem 403 e sem loop.
+        $this->withSession($sessao)->followingRedirects()->get(Filament::getLoginUrl())
+            ->assertOk()->assertSeeLivewire(Login::class);
+        $this->assertGuest();
+    });
+
+    it('cookie "lembrar" de usuário desativado não entra nem grava auth.login (achado 1)', function () {
+        $this->usuario->forceFill(['remember_token' => 'token-lembrar-123'])->save();
+        $guarda = Auth::guard('web');
+        $cookie = fn () => $this->withCookie($guarda->getRecallerName(),
+            $this->usuario->id.'|token-lembrar-123|'.$this->usuario->getAuthPassword());
+
+        // Controle: com o usuário ativo o cookie entra e grava auth.login.
+        $cookie()->get('/admin')->assertOk();
+        expect(Activity::where('event', 'auth.login')->count())->toBe(1);
+        Auth::forgetGuards(); // nova requisição: só o cookie, sem o usuário em memória
+        $this->flushSession();
+        Activity::query()->delete();
+
+        $this->usuario->update(['is_active' => false]);
+        $cookie()->get('/admin')->assertRedirect(Filament::getLoginUrl());
+        $this->assertGuest();
+        expect(Activity::where('event', 'auth.login')->count())->toBe(0);
+    });
+
+    it('auth.failed fica sem causer mesmo com alguém logado (achado 21)', function () {
+        $outro = User::factory()->create()->assignRole('admin');
+        $this->actingAs($outro);
+        event(new Failed('web', $this->usuario, ['email' => 'x']));
+
+        expect(Activity::where('event', 'auth.failed')->sole()->causer_id)->toBeNull();
+    });
 
     it('arquivado com sessão aberta no navegador vira visitante e volta para o login', function () {
         $this->usuario->delete();
@@ -116,6 +164,13 @@ describe('tema neutro (D14, F3-067)', function () {
 
         expect($painel()->getBrandName())->toBe('Sistema Estoque')
             ->and($painel()->getBrandLogo())->toBeNull();
+    });
+
+    it('sem FilamentInfoWidget e sem busca global (D15, achado 17)', function () {
+        $p = Filament::getPanel('admin');
+
+        expect($p->getWidgets())->not->toContain(FilamentInfoWidget::class)
+            ->and($p->getGlobalSearchProvider())->toBeNull();
     });
 
     it('o provider não lê env() direto (config:cache na Fase 5)', function () {

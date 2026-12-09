@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ServiceOrders\Pages;
 use App\Actions\Custody\RegisterFirearmExitAction;
 use App\Actions\Custody\ReverseFirearmMovementAction;
 use App\DTOs\RegisterFirearmExitData;
+use App\Enums\MovementDirection;
 use App\Enums\ServiceOrderStatus;
 use App\Filament\Resources\ServiceOrders\ServiceOrderResource;
 use App\Filament\Support\DomainGuard;
@@ -13,11 +14,13 @@ use App\Models\ServiceOrder;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Tela da OS: cada ação aparece só quando a Policy permite (F3-060). */
 class ViewServiceOrder extends ViewRecord
@@ -82,13 +85,15 @@ class ViewServiceOrder extends ViewRecord
     private function dpaBaseMarkAction(string $direction): Action
     {
         $prefix = $direction === 'in' ? 'dpa_base_entry' : 'dpa_base_exit';
+        $ability = $direction === 'in' ? 'markDpaBaseEntry' : 'markDpaBaseExit';
 
-        return Action::make($direction === 'in' ? 'markDpaBaseEntry' : 'markDpaBaseExit')
+        return Action::make($ability)
             ->label($direction === 'in' ? 'Lançado no DPA-BASE (entrada)' : 'Lançado no DPA-BASE (saída)')
-            ->authorize($direction === 'in' ? 'markDpaBaseEntry' : 'markDpaBaseExit')
+            ->authorize($ability)
             ->schema([TextInput::make('protocol')->label('Protocolo (opcional)')->maxLength(60)])
-            ->action(function (array $data, ServiceOrder $record, Action $action) use ($prefix, $direction) {
-                DomainGuard::run($action, fn () => DB::transaction(function () use ($data, $record, $prefix, $direction) {
+            ->action(function (array $data, ServiceOrder $record, Action $action) use ($prefix, $direction, $ability) {
+                DomainGuard::run($action, fn () => DB::transaction(function () use ($data, $record, $prefix, $direction, $ability) {
+                    $record = self::lockAndRecheck($record, $ability);
                     $record->update([
                         "{$prefix}_at" => now(),
                         "{$prefix}_by" => auth()->id(),
@@ -98,6 +103,7 @@ class ViewServiceOrder extends ViewRecord
                         ->withProperties(['service_order_id' => $record->id, 'code' => $record->code, 'direction' => $direction])
                         ->log('Lançado no DPA-BASE');
                 }));
+                $record->refresh();
                 Notification::make()->success()->title('Lançamento no DPA-BASE registrado')->send();
             });
     }
@@ -110,13 +116,32 @@ class ViewServiceOrder extends ViewRecord
             ->requiresConfirmation()
             ->action(function (ServiceOrder $record, Action $action) {
                 DomainGuard::run($action, fn () => DB::transaction(function () use ($record) {
+                    $record = self::lockAndRecheck($record, 'markDpaBaseFixed');
                     $record->update(['dpa_base_fix_pending' => false]);
                     activity()->causedBy(auth()->user())->performedOn($record)->event('custody.dpa_base_fixed')
                         ->withProperties(['service_order_id' => $record->id, 'code' => $record->code])
                         ->log('Corrigido no DPA-BASE');
                 }));
+                $record->refresh();
                 Notification::make()->success()->title('Correção no DPA-BASE registrada')->send();
             });
+    }
+
+    /** Trava a OS e repete a regra da Policy: se outra tela mudou a OS (estorno, clique duplo), recusa com aviso. */
+    private static function lockAndRecheck(ServiceOrder $record, string $ability): ServiceOrder
+    {
+        $locked = ServiceOrder::whereKey($record->id)->lockForUpdate()->firstOrFail();
+
+        if (! auth()->user()->can($ability, $locked)) {
+            throw ValidationException::withMessages(['record' => 'A OS mudou enquanto a tela estava aberta. Recarregue a página e confira.']);
+        }
+
+        return $locked;
+    }
+
+    private static function lastMovement(ServiceOrder $record): ?FirearmMovement
+    {
+        return $record->movements()->where('is_reversal', false)->latest('id')->first();
     }
 
     /** Estorna o último movimento desta OS; a Action recusa se não for o último da arma (arquitetura 3.4). */
@@ -128,12 +153,19 @@ class ViewServiceOrder extends ViewRecord
             ->authorize('reverse')
             // Só quando o último movimento da arma é desta OS e não é estorno (F3-060); duplicar, só na entrada errada (OS aberta).
             ->visible(fn (ServiceOrder $record) => (! $duplicate || $record->status === ServiceOrderStatus::Open)
-                && FirearmMovement::where('firearm_id', $record->firearm_id)->latest('id')->first()?->is(
-                    $record->movements()->where('is_reversal', false)->latest('id')->first()))
-            ->schema([Textarea::make('reason')->label('Motivo do estorno (mínimo 10 caracteres)')->required()->maxLength(5000)])
+                && FirearmMovement::where('firearm_id', $record->firearm_id)->latest('id')->first()?->is(self::lastMovement($record)))
+            // Fixa o movimento ao abrir o modal: se outro entrar antes da confirmação, a Action recusa (não é mais o último).
+            ->fillForm(fn (ServiceOrder $record) => ['movement_id' => self::lastMovement($record)?->id])
+            ->modalDescription(fn (ServiceOrder $record) => self::lastMovement($record)?->direction === MovementDirection::Out
+                ? 'Estorno da saída: a arma volta para a oficina e a OS reabre.'
+                : 'Estorno da entrada: a OS fica estornada e a arma sai da oficina.')
+            ->schema([
+                Hidden::make('movement_id'),
+                Textarea::make('reason')->label('Motivo do estorno (mínimo 10 caracteres)')->required()->maxLength(5000),
+            ])
             ->action(function (array $data, ServiceOrder $record, Action $action) use ($duplicate) {
                 DomainGuard::run($action, fn () => app(ReverseFirearmMovementAction::class)->execute(
-                    $record->movements()->latest('id')->firstOrFail(), $data['reason'], auth()->user(),
+                    $record->movements()->where('is_reversal', false)->findOrFail((int) $data['movement_id']), $data['reason'], auth()->user(),
                 ));
                 $record->refresh();
                 Notification::make()->success()->title('Movimento estornado')->send();

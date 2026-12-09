@@ -44,32 +44,32 @@ class ServiceOrder extends Model
 
     public function firearm(): BelongsTo
     {
-        return $this->belongsTo(Firearm::class);
+        return $this->belongsTo(Firearm::class)->withTrashed();
     }
 
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(Owner::class);
+        return $this->belongsTo(Owner::class)->withTrashed();
     }
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
     public function deliveredBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'delivered_by');
+        return $this->belongsTo(User::class, 'delivered_by')->withTrashed();
     }
 
     public function dpaBaseEntryBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'dpa_base_entry_by');
+        return $this->belongsTo(User::class, 'dpa_base_entry_by')->withTrashed();
     }
 
     public function dpaBaseExitBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'dpa_base_exit_by');
+        return $this->belongsTo(User::class, 'dpa_base_exit_by')->withTrashed();
     }
 
     public function movements(): HasMany

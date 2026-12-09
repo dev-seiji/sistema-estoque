@@ -23,6 +23,8 @@ final class Mask
         'address_district', 'address_city', 'address_state', 'zip_code',
     ];
 
+    public const SNAPSHOT_FIELDS = ['owner_snapshot', 'firearm_snapshot', 'delivery_snapshot'];
+
     public const HIDDEN = '(oculto)';
 
     /** Mascara para todo papel que não seja admin ou operator (viewer, sem papel ou sem login). */
@@ -46,10 +48,14 @@ final class Mask
             : self::tail($value);
     }
 
-    /** Só os 4 últimos caracteres. */
+    /** Só os 4 últimos caracteres; com 4 ou menos, nada aparece. */
     public static function tail(?string $value): ?string
     {
-        return blank($value) ? $value : '****'.mb_substr($value, -4);
+        if (blank($value)) {
+            return $value;
+        }
+
+        return mb_strlen($value) <= 4 ? '****' : '****'.mb_substr($value, -4);
     }
 
     public static function hidden(mixed $value): ?string
@@ -66,15 +72,17 @@ final class Mask
     /** Mascara pelo nome da coluna; campos fora da lista voltam sem mudança. */
     public static function field(string $field, mixed $value): mixed
     {
+        if (is_array($value) && in_array($field, self::SNAPSHOT_FIELDS, true)) {
+            return self::snapshot($value);
+        }
         if (! is_string($value) && ! is_numeric($value)) {
             return $value;
         }
-        $value = (string) $value;
 
         return match (true) {
-            $field === 'document' => self::document($value),
-            in_array($field, self::CPF_FIELDS, true) => self::cpf($value),
-            in_array($field, self::TAIL_FIELDS, true) => self::tail($value),
+            $field === 'document' => self::document((string) $value),
+            in_array($field, self::CPF_FIELDS, true) => self::cpf((string) $value),
+            in_array($field, self::TAIL_FIELDS, true) => self::tail((string) $value),
             in_array($field, self::HIDDEN_FIELDS, true) => self::hidden($value),
             default => $value,
         };

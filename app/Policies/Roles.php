@@ -10,18 +10,24 @@ final class Roles
 {
     public static function admin(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin->value);
+        return self::enabled($user) && $user->hasRole(UserRole::Admin->value);
     }
 
     /** admin ou operator: quem opera o balcão. */
     public static function staff(User $user): bool
     {
-        return $user->hasAnyRole([UserRole::Admin->value, UserRole::Operator->value]);
+        return self::enabled($user) && $user->hasAnyRole([UserRole::Admin->value, UserRole::Operator->value]);
     }
 
     /** Qualquer um dos 3 papéis. */
     public static function any(User $user): bool
     {
-        return $user->hasAnyRole(array_column(UserRole::cases(), 'value'));
+        return self::enabled($user) && $user->hasAnyRole(array_column(UserRole::cases(), 'value'));
+    }
+
+    /** Desativado ou arquivado não tem papel, mesmo fora do painel (Fase 4). */
+    private static function enabled(User $user): bool
+    {
+        return $user->is_active && ! $user->trashed();
     }
 }

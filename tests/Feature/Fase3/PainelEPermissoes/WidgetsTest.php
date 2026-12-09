@@ -18,6 +18,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -72,6 +73,8 @@ describe('quem vê cada widget', function () {
             ->assertSeeLivewire(ReconciliationAlertWidget::class)->assertSeeLivewire(FirearmsPresentWidget::class);
         $this->actingAs($this->viewer)->get('/admin')->assertOk()
             ->assertDontSeeLivewire(ReconciliationAlertWidget::class)->assertSeeLivewire(DpaBasePendingWidget::class);
+        $this->actingAs($this->operador)->get('/admin')->assertOk()
+            ->assertDontSeeLivewire(ReconciliationAlertWidget::class)->assertSeeLivewire(FirearmsPresentWidget::class);
     });
 });
 
@@ -98,6 +101,15 @@ describe('armas na oficina', function () {
             ->assertDontSee('SERIE98765')->assertSee('****8765')
             ->assertDontSee($os->owner_snapshot['document']);
         Livewire::actingAs($this->operador)->test(FirearmsPresentWidget::class)->assertSee('SERIE98765');
+    });
+
+    it('não quebra com a arma arquivada (divergência orphan_open_os, achado 11)', function () {
+        $os = ppEntradaW('ARQUIV001', $this->operador);
+        DB::table('firearms')->where('id', $os->firearm_id)->update(['open_service_order_id' => null, 'deleted_at' => now()]);
+
+        Livewire::actingAs($this->admin)->test(FirearmsPresentWidget::class)
+            ->assertCanSeeTableRecords([$os])->assertSee('TAURUS G2C (9MM)');
+        $this->actingAs($this->admin)->get('/admin')->assertOk();
     });
 });
 
@@ -151,5 +163,15 @@ describe('alerta de conciliação', function () {
 
         $conciliacao('mismatch_detected', 2, now());
         $alerta()->assertSee('2 divergência(s)');
+    });
+
+    it('divergência antiga (fim de semana, > 48 h) continua aparecendo como divergência (achado 12)', function () {
+        FirearmReconciliation::create([
+            'ran_at' => now()->subHours(68), 'firearms_checked' => 3, 'discrepancies_found' => 1,
+            'status' => 'mismatch_detected', 'details' => [],
+        ]);
+
+        Livewire::actingAs($this->admin)->test(ReconciliationAlertWidget::class)
+            ->assertSee('1 divergência(s)')->assertDontSee('Sem conciliação nas últimas 48 h');
     });
 });

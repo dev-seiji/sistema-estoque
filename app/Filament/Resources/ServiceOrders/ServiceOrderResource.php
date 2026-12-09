@@ -38,6 +38,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ServiceOrderResource extends Resource
 {
@@ -64,9 +67,17 @@ class ServiceOrderResource extends Resource
                         ->required()
                         ->searchable()
                         ->getSearchResultsUsing(fn (string $search) => self::searchOwners($search))
-                        ->getOptionLabelUsing(fn ($value) => ($owner = Owner::find($value)) ? self::ownerLabel($owner) : null)
+                        // Valor adulterado (não inteiro) não chega ao banco: sem rótulo, a validação "in" recusa.
+                        ->getOptionLabelUsing(fn ($value) => is_int($value) && ($owner = Owner::find($value)) ? self::ownerLabel($owner) : null)
                         ->createOptionForm(self::ownerFields())
-                        ->createOptionUsing(fn (array $data) => self::createOwner($data)),
+                        ->createOptionUsing(function (array $data, Schema $schema) {
+                            try {
+                                return self::createOwner($data);
+                            } catch (UniqueConstraintViolationException) {
+                                // Outro cadastro com o mesmo documento entrou entre a validação e o INSERT.
+                                throw ValidationException::withMessages([$schema->getStatePath().'.document' => 'Já existe um proprietário com este documento.']);
+                            }
+                        }),
                 ]),
                 Section::make('Arma')->columns(2)->schema([
                     Select::make('type')->label('Tipo')->options(FirearmType::class)->required(),
@@ -117,7 +128,7 @@ class ServiceOrderResource extends Resource
                 ->visible($isCnpj)->required($isCnpj),
             TextInput::make('responsible_cpf')->label('CPF do responsável')->maxLength(14)
                 ->visible($isCnpj)->required($isCnpj)
-                ->rules([fn () => function (string $attribute, $value, Closure $fail) {
+                ->rules([new CpfCnpj, fn () => function (string $attribute, $value, Closure $fail) {
                     if (! Documents::isValidCpf(Documents::digits($value))) {
                         $fail('CPF do responsável inválido.');
                     }
@@ -131,17 +142,18 @@ class ServiceOrderResource extends Resource
     {
         $isCnpj = $data['document_type'] === OwnerDocumentType::Cnpj->value;
 
-        return Owner::create([
+        // Transação: o 23505 desfaz só este INSERT (savepoint), sem abortar uma transação externa.
+        return DB::transaction(fn () => Owner::create([
             'document_type' => $data['document_type'],
             'document' => Documents::digits($data['document']),
             'name' => trim($data['name']),
             'responsible_name' => $isCnpj ? trim($data['responsible_name']) : null,
             'responsible_cpf' => $isCnpj ? Documents::digits($data['responsible_cpf']) : null,
-            'phone' => blank($data['phone'] ?? null) ? null : trim($data['phone']),
+            'phone' => Documents::digits($data['phone'] ?? null) ?: null, // D15: só dígitos
             'email' => blank($data['email'] ?? null) ? null : trim($data['email']),
             'created_by' => auth()->id(),
             'updated_by' => auth()->id(),
-        ])->getKey();
+        ]))->getKey();
     }
 
     private static function searchOwners(string $search): array
@@ -149,7 +161,7 @@ class ServiceOrderResource extends Resource
         $digits = Documents::digits($search);
 
         return Owner::where('is_active', true)
-            ->where(fn (Builder $q) => $q->where('name', 'ilike', '%'.trim($search).'%')
+            ->where(fn (Builder $q) => $q->where('name', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')
                 ->when($digits !== '', fn (Builder $q) => $q->orWhere('document', 'like', "%{$digits}%")))
             ->orderBy('name')
             ->limit(50)
@@ -213,10 +225,13 @@ class ServiceOrderResource extends Resource
                         TextEntry::make('service_performed')->label('Serviço realizado')->columnSpanFull(),
                     ]),
                 Section::make('DPA-BASE')->columns(3)->schema([
-                    TextEntry::make('dpa_base_entry_at')->label('Entrada lançada em')->dateTime('d/m/Y H:i')->placeholder('Pendente'),
+                    // "Pendente" só nas regras da arquitetura 5.2.
+                    TextEntry::make('dpa_base_entry_at')->label('Entrada lançada em')->dateTime('d/m/Y H:i')
+                        ->placeholder(fn (ServiceOrder $record) => $record->status === ServiceOrderStatus::Reversed ? '—' : 'Pendente'),
                     TextEntry::make('dpaBaseEntryBy.name')->label('Por')->placeholder('—'),
                     TextEntry::make('dpa_base_entry_protocol')->label('Protocolo')->placeholder('—'),
-                    TextEntry::make('dpa_base_exit_at')->label('Saída lançada em')->dateTime('d/m/Y H:i')->placeholder('—'),
+                    TextEntry::make('dpa_base_exit_at')->label('Saída lançada em')->dateTime('d/m/Y H:i')
+                        ->placeholder(fn (ServiceOrder $record) => $record->status === ServiceOrderStatus::Delivered ? 'Pendente' : '—'),
                     TextEntry::make('dpaBaseExitBy.name')->label('Por')->placeholder('—'),
                     TextEntry::make('dpa_base_exit_protocol')->label('Protocolo')->placeholder('—'),
                     TextEntry::make('dpa_base_fix_pending')->label('Correção pendente')
@@ -226,7 +241,9 @@ class ServiceOrderResource extends Resource
                         ->visible(fn () => ! Mask::active()),
                 ]),
                 Section::make('Livro (movimentos desta OS)')->schema([
-                    RepeatableEntry::make('movements')->hiddenLabel()->columns(4)->schema([
+                    RepeatableEntry::make('movements')->hiddenLabel()->columns(4)
+                        ->state(fn (ServiceOrder $record) => $record->movements()->with('creator')->orderBy('id')->get())
+                        ->schema([
                         TextEntry::make('occurred_at')->label('Data')->dateTime('d/m/Y H:i'),
                         TextEntry::make('direction')->label('Direção')
                             ->formatStateUsing(fn (MovementDirection $state, FirearmMovement $record) => $state->label().($record->is_reversal ? ' (estorno)' : '')),
@@ -270,21 +287,23 @@ class ServiceOrderResource extends Resource
     {
         return $table
             ->defaultSort('received_at', 'desc')
+            // Termo inteiro: a série normalizada tira os espaços (busca "abc 123" acha "ABC123").
+            ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('code')->label('Código')
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('code', 'ilike', '%'.trim($search).'%')),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where('code', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')),
                 TextColumn::make('received_at')->label('Entrada')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('status')->label('Situação')->badge(),
                 TextColumn::make('owner_name')->label('Proprietário')
                     ->state(fn (ServiceOrder $record) => $record->owner_snapshot['name'] ?? null)
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw("owner_snapshot->>'name' ilike ?", ['%'.trim($search).'%'])),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw("owner_snapshot->>'name' ilike ?", ['%'.Documents::escapeLike(trim($search)).'%'])),
                 TextColumn::make('firearm')->label('Arma')
                     ->state(fn (ServiceOrder $record) => trim(($record->firearm_snapshot['brand'] ?? '').' '.($record->firearm_snapshot['model'] ?? ''))),
                 TextColumn::make('serial_number')->label('Série')
                     ->state(fn (ServiceOrder $record) => Mask::forCurrentUser('serial_number', $record->firearm_snapshot['serial_number'] ?? null))
                     // Termo normalizado como na gravação (maiúsculas, sem espaços).
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw(
-                        "firearm_snapshot->>'serial_number' like ?", ['%'.Documents::normalizeSerial($search).'%'])),
+                        "firearm_snapshot->>'serial_number' like ?", ['%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%'])),
                 TextColumn::make('creator.name')->label('Operador'),
             ])
             ->filters([
@@ -297,6 +316,7 @@ class ServiceOrderResource extends Resource
                         ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '<=', $date))),
                 SelectFilter::make('status')->label('Situação')->options(ServiceOrderStatus::class),
+                // Operador arquivado continua na lista: a relação creator já usa withTrashed().
                 SelectFilter::make('created_by')->label('Operador')->relationship('creator', 'name'),
                 // As 3 regras da arquitetura 5.2 (mesmo predicado do idx_service_orders_dpa_pending).
                 Filter::make('dpa_base_pending')->label('Pendente no DPA-BASE')->toggle()

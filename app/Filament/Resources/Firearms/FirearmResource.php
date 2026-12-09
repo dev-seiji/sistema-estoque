@@ -48,9 +48,9 @@ class FirearmResource extends Resource
             ->columns(2)
             ->components([
                 Select::make('type')->label('Tipo')->options(FirearmType::class)->required(),
-                TextInput::make('brand')->label('Marca')->required()->maxLength(60),
-                TextInput::make('model')->label('Modelo')->required()->maxLength(60),
-                TextInput::make('caliber')->label('Calibre')->required()->maxLength(30),
+                TextInput::make('brand')->label('Marca')->trim()->required()->maxLength(60),
+                TextInput::make('model')->label('Modelo')->trim()->required()->maxLength(60),
+                TextInput::make('caliber')->label('Calibre')->trim()->required()->maxLength(30),
                 TextInput::make('serial_number')->label('Número de série')->required()->maxLength(40)
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) {
                         if (! Documents::isValidSerial(Documents::normalizeSerial((string) $value))) {
@@ -58,7 +58,7 @@ class FirearmResource extends Resource
                         }
                     }),
                 Select::make('registry_system')->label('Sistema do registro')->options(RegistrySystem::class)->required(),
-                TextInput::make('registry_number')->label('Número do registro')->required()->maxLength(40),
+                TextInput::make('registry_number')->label('Número do registro')->trim()->required()->maxLength(40),
             ]);
     }
 
@@ -91,15 +91,15 @@ class FirearmResource extends Resource
             ->columns([
                 TextColumn::make('type')->label('Tipo'),
                 TextColumn::make('brand')->label('Marca')->sortable()
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('brand', 'ilike', '%'.trim($search).'%')),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where('brand', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')),
                 TextColumn::make('model')->label('Modelo')
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('model', 'ilike', "%{$search}%")),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where('model', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')),
                 TextColumn::make('caliber')->label('Calibre'),
                 TextColumn::make('serial_number')->label('Série')
                     ->state(fn (Firearm $record) => Mask::forCurrentUser('serial_number', $record->serial_number))
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('serial_number', 'like', '%'.Documents::normalizeSerial($search).'%')),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where('serial_number', 'like', '%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%')),
                 TextColumn::make('owner.name')->label('Proprietário')
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('owner', fn (Builder $q) => $q->withTrashed()->where('name', 'ilike', "%{$search}%"))),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('owner', fn (Builder $q) => $q->withTrashed()->where('name', 'ilike', '%'.Documents::escapeLike(trim($search)).'%'))),
                 IconColumn::make('open_service_order_id')->label('Na oficina')->boolean()
                     ->state(fn (Firearm $record) => $record->open_service_order_id !== null),
             ])

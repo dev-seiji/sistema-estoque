@@ -46,19 +46,31 @@ class UserResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        // O admin não muda o próprio papel nem se desativa: nunca fica sem admin (EditUser confere no servidor).
+        $isSelf = fn (?User $record): bool => $record?->is(auth()->user()) ?? false;
+
         return $schema
             ->columns(2)
             ->components([
-                TextInput::make('name')->label('Nome')->required()->maxLength(255),
-                TextInput::make('email')->label('E-mail')->email()->required()->maxLength(255)
+                TextInput::make('name')->label('Nome')->trim()->required()->maxLength(255),
+                TextInput::make('email')->label('E-mail')->trim()->email()->required()->maxLength(255)
+                    ->dehydrateStateUsing(fn (?string $state) => $state === null ? null : mb_strtolower($state))
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->whereNull('deleted_at')),
                 // Só ao criar ou quando preenchida; o cast 'hashed' do model faz o hash.
                 TextInput::make('password')->label('Senha')->password()->maxLength(255)->minLength(8)
                     ->required(fn ($livewire) => $livewire instanceof CreateRecord)
                     ->dehydrated(fn (?string $state) => filled($state)),
-                Select::make('role')->label('Papel')->options(UserRole::class)->required(),
-                Toggle::make('is_active')->label('Ativo')->default(true),
+                Select::make('role')->label('Papel')->options(UserRole::class)->required()->disabled($isSelf),
+                Toggle::make('is_active')->label('Ativo')->default(true)->disabled($isSelf),
             ]);
+    }
+
+    /** syncRoles não passa pelo LogsActivity: o log guarda só o id e os dois papéis. */
+    public static function logRoleChange(User $user, ?string $oldRole, string $newRole): void
+    {
+        activity()->causedBy(auth()->user())->performedOn($user)->event('user.role_changed')
+            ->withProperties(['user_id' => $user->id, 'old_role' => $oldRole, 'new_role' => $newRole])
+            ->log('Papel do usuário alterado');
     }
 
     public static function infolist(Schema $schema): Schema

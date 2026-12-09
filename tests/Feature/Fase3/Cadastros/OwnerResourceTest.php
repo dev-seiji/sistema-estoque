@@ -102,8 +102,8 @@ describe('acesso por papel', function () {
 describe('máscara para o viewer (LGPD)', function () {
     it('lista e detalhe não mostram documento, contato nem endereço crus', function () {
         $this->actingAs($this->viewer);
-        $crus = [$this->cpf, '11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', 'Apto Oculto',
-            'Bairro Oculto', 'Cidade Oculta', '09876543', $this->empresa->document, $this->empresa->responsible_cpf];
+        $crus = [$this->cpf, '11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', '4321', 'Apto Oculto',
+            'Bairro Oculto', 'Cidade Oculta', 'ZZ', '09876543', $this->empresa->document, $this->empresa->responsible_cpf];
         $mascarado = '***.'.substr($this->cpf, 3, 3).'.'.substr($this->cpf, 6, 3).'-**';
 
         $lista = $this->get(OwnerResource::getUrl('index'))->assertOk()->assertSee($mascarado)->assertSee('(oculto)');
@@ -227,7 +227,7 @@ describe('apagar contato (LGPD)', function () {
             ->and($evento->causer_id)->toBe($this->admin->id);
 
         $log = DB::table('activity_log')->get(['properties', 'attribute_changes'])->toJson();
-        foreach (['11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', '4321', 'Apto Oculto', 'Bairro Oculto', 'Cidade Oculta', '09876543'] as $valor) {
+        foreach (['11988887777', 'dono-cadastro@example.test', 'Rua Sigilosa Cadastro', '4321', 'Apto Oculto', 'Bairro Oculto', 'Cidade Oculta', 'ZZ', '09876543'] as $valor) {
             expect($log)->not->toContain($valor);
         }
     });
@@ -238,6 +238,92 @@ describe('apagar contato (LGPD)', function () {
 
         cadastrosAbrirOs($this->dono, $this->operator, 'SERIEOWN2');
         $this->actingAs($this->admin);
+        Livewire::test(ViewOwner::class, ['record' => $this->dono->id])->assertActionHidden('eraseContact');
+    });
+});
+
+describe('correções da revisão da Fase 3', function () {
+    it('o maxlength do HTML cabe a máscara colada (achado 2)', function () {
+        $this->actingAs($this->operator);
+
+        $html = $this->get(OwnerResource::getUrl('edit', ['record' => $this->empresa]))->assertOk()->getContent();
+        expect($html)->toContain('maxlength="18"')->toContain('maxlength="14"')->toContain('maxlength="10"')
+            ->not->toContain('maxlength="11"')->not->toContain('maxlength="8"');
+    });
+
+    it('cria dono CNPJ com máscara colada no documento e no CPF do responsável', function () {
+        $this->actingAs($this->operator);
+        $cnpj = OwnerFactory::gerarCnpj();
+        $cpf = OwnerFactory::gerarCpf();
+        $cnpjMascara = substr($cnpj, 0, 2).'.'.substr($cnpj, 2, 3).'.'.substr($cnpj, 5, 3).'/'.substr($cnpj, 8, 4).'-'.substr($cnpj, 12);
+        $cpfMascara = substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9);
+
+        Livewire::test(CreateOwner::class)
+            ->fillForm(['document_type' => 'cnpj', 'document' => $cnpjMascara, 'name' => 'Empresa Nova',
+                'responsible_name' => 'Resp', 'responsible_cpf' => $cpfMascara])
+            ->call('create')->assertHasNoFormErrors();
+
+        expect(Owner::where('name', 'Empresa Nova')->sole())->document->toBe($cnpj)->responsible_cpf->toBe($cpf);
+    });
+
+    it('normaliza texto, telefone, CEP e UF (achado 14)', function () {
+        $this->actingAs($this->operator);
+
+        Livewire::test(CreateOwner::class)
+            ->fillForm(['document_type' => 'cpf', 'document' => OwnerFactory::gerarCpf(), 'name' => '  Dono Aparado  ',
+                'phone' => '11/3333-4444', 'zip_code' => '---', 'address_state' => 'sp', 'address_city' => '   ', 'email' => ' a@b.test '])
+            ->call('create')->assertHasNoFormErrors();
+
+        expect(Owner::where('name', 'Dono Aparado')->sole())
+            ->phone->toBe('1133334444')->zip_code->toBeNull()->address_state->toBe('SP')
+            ->address_city->toBeNull()->email->toBe('a@b.test');
+    });
+
+    it('recusa CEP com letras e UF inválida', function () {
+        $this->actingAs($this->operator);
+
+        Livewire::test(CreateOwner::class)
+            ->fillForm(['document_type' => 'cpf', 'document' => OwnerFactory::gerarCpf(), 'name' => 'X', 'zip_code' => '1234567A', 'address_state' => 'S1'])
+            ->call('create')->assertHasFormErrors(['zip_code', 'address_state']);
+    });
+
+    it('o viewer não busca por telefone; o operator busca (achado 9)', function () {
+        $this->actingAs($this->viewer);
+        Livewire::test(ListOwners::class)->searchTable('98888-7777')->assertCanNotSeeTableRecords([$this->dono]);
+
+        $this->actingAs($this->operator);
+        Livewire::test(ListOwners::class)->searchTable('98888-7777')->assertCanSeeTableRecords([$this->dono]);
+    });
+
+    it('% e _ na busca por nome valem literais (achado 16)', function () {
+        $this->actingAs($this->operator);
+
+        Livewire::test(ListOwners::class)->searchTable('%')->assertCanNotSeeTableRecords([$this->dono, $this->empresa]);
+        Livewire::test(ListOwners::class)->searchTable('Dono_Cadastro')->assertCanNotSeeTableRecords([$this->dono]);
+    });
+
+    it('arquivar e restaurar gravam quem fez (achado 23b)', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewOwner::class, ['record' => $this->dono->id])->callAction('delete');
+        expect($this->dono->fresh())->trashed()->toBeTrue()->updated_by->toBe($this->admin->id);
+
+        $this->dono->forceFill(['updated_by' => $this->operator->id])->saveQuietly();
+        Livewire::test(ViewOwner::class, ['record' => $this->dono->id])->callAction('restore');
+        expect($this->dono->fresh())->trashed()->toBeFalse()->updated_by->toBe($this->admin->id);
+    });
+
+    it('editar dono arquivado dá 403', function () {
+        $this->dono->delete();
+        $this->actingAs($this->admin);
+
+        $this->get(OwnerResource::getUrl('edit', ['record' => $this->dono]))->assertForbidden();
+    });
+
+    it('Apagar contato some quando os 9 campos já estão vazios (achado 15)', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewOwner::class, ['record' => $this->dono->id])->callAction('eraseContact');
         Livewire::test(ViewOwner::class, ['record' => $this->dono->id])->assertActionHidden('eraseContact');
     });
 });

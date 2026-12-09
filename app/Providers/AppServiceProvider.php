@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Policies\ActivityPolicy;
+use Filament\Facades\Filament;
+use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
@@ -30,12 +32,16 @@ class AppServiceProvider extends ServiceProvider
 
         // auth.login e auth.failed: só o id do usuário e o IP, nunca $event->credentials (F3-065).
         Event::listen(function (Login $event) {
+            // Cookie "lembrar" de usuário desativado também dispara Login: não é login de verdade.
+            if ($event->user instanceof FilamentUser && ! $event->user->canAccessPanel(Filament::getDefaultPanel())) {
+                return;
+            }
             activity()->causedBy($event->user)->event('auth.login')
                 ->withProperties(['user_id' => $event->user->getAuthIdentifier(), 'ip' => request()->ip()])
                 ->log('Login');
         });
         Event::listen(function (Failed $event) {
-            activity()->event('auth.failed')
+            activity()->causedByAnonymous()->event('auth.failed')
                 ->withProperties(['user_id' => $event->user?->getAuthIdentifier(), 'ip' => request()->ip()])
                 ->log('Falha de login');
         });

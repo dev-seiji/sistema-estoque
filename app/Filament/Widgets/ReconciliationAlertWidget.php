@@ -27,15 +27,16 @@ class ReconciliationAlertWidget extends StatsOverviewWidget
         $last = FirearmReconciliation::query()->latest('ran_at')->latest('id')->first();
 
         [$value, $color] = match (true) {
+            // Divergência primeiro: a da sexta não pode sumir atrás do aviso de 48 h na segunda.
+            $last?->status === 'mismatch_detected' => ["{$last->discrepancies_found} divergência(s) na última conciliação", 'danger'],
             $last === null || $last->ran_at->lt(now()->subHours(48)) => ['Sem conciliação nas últimas 48 h', 'danger'],
-            $last->status === 'mismatch_detected' => ["{$last->discrepancies_found} divergência(s) na última conciliação", 'danger'],
             default => ['Custódia conferida, sem divergência', 'success'],
         };
 
         return [
             Stat::make('Conciliação diária', $value)
                 ->color($color)
-                ->description($last ? 'Última: '.$last->ran_at->format('d/m/Y H:i') : 'Nenhuma conciliação registrada'),
+                ->description($last ? 'Última: '.$last->ran_at->timezone(config('app.timezone'))->format('d/m/Y H:i') : 'Nenhuma conciliação registrada'),
         ];
     }
 }
