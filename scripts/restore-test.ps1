@@ -23,22 +23,49 @@ function Confere([string]$passo) {
     if ($LASTEXITCODE -ne 0) { throw "$passo saiu com codigo $LASTEXITCODE" }
 }
 
-$t = Join-Path $Temp ('restore-' + (Get-Random))
+# Nunca o banco de produção nem os do sistema: o finally apaga $Banco.
+if (@('estoque', 'estoque_test', 'postgres', 'template0', 'template1') -contains $Banco.ToLowerInvariant()) {
+    throw "Banco '$Banco' nao pode ser usado no teste de restauracao."
+}
+if (-not $Temp) { throw 'Pasta temporaria vazia: passe -Temp.' }
+
+function Remove-Pasta([string]$pasta) {
+    # O gpg-agent/keyboxd pode segurar arquivos por um instante depois do --kill.
+    $g = Join-Path $pasta 'gnupg'
+    if (Test-Path -LiteralPath $g) {
+        try { & (Join-Path $GpgBin 'gpgconf.exe') --homedir $g --kill all } catch { Write-Warning "gpgconf: $($_.Exception.Message)" }
+    }
+    for ($i = 0; $i -lt 5 -and (Test-Path -LiteralPath $pasta); $i++) {
+        try { Remove-Item -Recurse -Force -LiteralPath $pasta } catch { Start-Sleep -Seconds 1 }
+    }
+    if (Test-Path -LiteralPath $pasta) { Write-Warning "Nao consegui apagar $pasta (pode ter chave e dados em claro): apague a mao." }
+}
+
+$t = Join-Path $Temp ('restore-estoque-' + (Get-Random))
 $g = Join-Path $t 'gnupg'   # keyring descartável: a chave privada nunca fica no keyring do PC
-New-Item -ItemType Directory -Force -Path $g | Out-Null
 # O artisan usa o servidor do .env; a porta vem daqui para conferir o mesmo servidor do teste.
 # Com config:cache (cliente) o env é ignorado, mas lá a porta é a 5432 do .env.
 $env:DB_PORT = [string]$Porta
 $conexao = @('-h', '127.0.0.1', '-p', [string]$Porta, '-U', $PgUser)
 $falhou = $false
+$bancoCriado = $false
 try {
+    # RT-006: sobras de um teste interrompido (queda de energia pula o finally).
+    Get-ChildItem -LiteralPath $Temp -Directory -Filter 'restore-estoque-*' | ForEach-Object { Remove-Pasta $_.FullName }
+    New-Item -ItemType Directory -Force -Path $g | Out-Null
     & (Join-Path $GpgBin 'gpg.exe') --homedir $g --import $ChavePrivada
     Confere 'gpg --import'
     & (Join-Path $GpgBin 'gpg.exe') --homedir $g --output "$t\pacote.tar" --decrypt $Arquivo
     Confere 'gpg --decrypt'
     & "$env:SystemRoot\System32\tar.exe" -xf "$t\pacote.tar" -C $t
     Confere 'tar'
+    # F5-014: o pacote tem de trazer o .env (APP_KEY) e o storage\app, não só o dump.
+    if (-not (Test-Path -LiteralPath "$t\.env" -PathType Leaf) -or (Get-Item -LiteralPath "$t\.env").Length -eq 0) { throw 'pacote sem .env' }
+    if (-not (Test-Path -LiteralPath "$t\storage\app" -PathType Container)) { throw 'pacote sem storage\app' }
 
+    $bancoCriado = $true   # daqui em diante o banco é deste teste (nome já conferido acima)
+    & (Join-Path $PgBin 'dropdb.exe') @conexao --if-exists $Banco
+    Confere 'dropdb (sobra)'
     & (Join-Path $PgBin 'createdb.exe') @conexao -O estoque_user $Banco
     Confere 'createdb'
     # Objetos ficam com o estoque_user, que é quem a conciliação usa.
@@ -62,10 +89,16 @@ catch {
     Write-Error "Teste de restauracao falhou: $($_.Exception.Message)" -ErrorAction Continue
 }
 finally {
-    & (Join-Path $PgBin 'dropdb.exe') @conexao --if-exists $Banco
-    & (Join-Path $GpgBin 'gpgconf.exe') --homedir $g --kill all
-    # Chave privada, dump, .env e storage\app em claro nunca ficam no disco.
-    Remove-Item -Recurse -Force -LiteralPath $t
+    # Primeiro a pasta (chave privada, dump, .env e storage\app em claro), depois o banco; cada passo isolado.
+    Remove-Pasta $t
+    if (Test-Path -LiteralPath $t) { $falhou = $true }
+    if ($bancoCriado) {
+        try {
+            & (Join-Path $PgBin 'dropdb.exe') @conexao --if-exists $Banco
+            if ($LASTEXITCODE -ne 0) { throw "dropdb saiu com codigo $LASTEXITCODE" }
+        }
+        catch { $falhou = $true; Write-Warning "Banco $Banco nao foi apagado: $($_.Exception.Message)" }
+    }
 }
 
 if ($falhou) { exit 1 }

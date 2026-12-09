@@ -5,7 +5,7 @@
 param(
     [string]$PgBin = 'C:\Program Files\PostgreSQL\16\bin',
     [string]$GpgExe = 'C:\Program Files\GnuPG\bin\gpg.exe',
-    [string]$GpgHome = 'C:\ProgramData\SistemaEstoque\gnupg',
+    [string]$GpgHome = '',   # vazio: $Dados\gnupg (F5-012)
     [string]$Dados = 'C:\ProgramData\SistemaEstoque',
     [string]$Backups = 'C:\Backups\SistemaEstoque',
     [string]$App = (Split-Path -Parent $PSScriptRoot),
@@ -15,6 +15,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $GpgHome) { $GpgHome = Join-Path $Dados 'gnupg' }
 $tmp = Join-Path $Dados 'tmp'
 $log = Join-Path $Dados 'logs\backup.log'
 $dump = Join-Path $tmp 'estoque.dump'
@@ -34,7 +35,12 @@ function Get-Backups([string]$pasta) {
 }
 
 function Get-DataBackup($arquivo) {
-    [datetime]::ParseExact($arquivo.Name.Substring(8, 15), 'yyyy-MM-dd_HHmm', $null)
+    [datetime]::ParseExact($arquivo.Name.Substring(8, 15), 'yyyy-MM-dd_HHmm', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+# InvariantCulture: o ':' do formato seria o separador de hora regional, e o widget espera DATE_ATOM.
+function Write-Log([string]$texto) {
+    Add-Content -LiteralPath $log -Encoding UTF8 -Value ($Agora.ToString('yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture) + " $texto")
 }
 
 # Copia para $destino o último backup de [$inicio, $fim), se ainda não estiver lá.
@@ -55,7 +61,7 @@ function Remove-Excedentes([string]$pasta, [int]$manter) {
 $movido = $false
 $falhou = $false
 try {
-    foreach ($p in @($tmp, (Split-Path -Parent $log), "$Backups\diario", "$Backups\semanal", "$Backups\mensal", "$Backups\anual")) {
+    foreach ($p in @((Split-Path -Parent $log), $tmp, "$Backups\diario", "$Backups\semanal", "$Backups\mensal", "$Backups\anual")) {
         New-Item -ItemType Directory -Force -Path $p | Out-Null
     }
 
@@ -75,9 +81,9 @@ try {
 
     # Move pronto (o sincronizador nunca pega arquivo pela metade) e devolve a herança da pasta de destino.
     $destino = Join-Path $Backups "diario\$nome"
-    Move-Item -LiteralPath $cifrado -Destination $destino
+    Move-Item -LiteralPath $cifrado -Destination $destino -Force   # duas execuções no mesmo minuto
     $movido = $true
-    & icacls.exe $destino /reset | Out-Null
+    & "$env:SystemRoot\System32\icacls.exe" $destino /reset | Out-Null
     Confere 'icacls'
 
     # Retenção GFS: 7 dias úteis no diário, 4 semanais, 3 mensais, anuais sem expiração.
@@ -86,9 +92,12 @@ try {
     $mes = New-Object DateTime $hoje.Year, $hoje.Month, 1
     $ano = New-Object DateTime $hoje.Year, 1, 1
     $todos = @('diario', 'semanal', 'mensal') | ForEach-Object { Get-Backups (Join-Path $Backups $_) }
-    Copy-Promocao 'semanal' $segunda.AddDays(-7) $segunda
-    Copy-Promocao 'mensal' $mes.AddMonths(-1) $mes
-    Copy-Promocao 'anual' $ano.AddYears(-1) $ano
+    # Olha períodos para trás além do último: com o PC desligado uma semana (ou um mês) inteira, o último
+    # backup antes da parada ainda é promovido. Só até o que a retenção guarda, para não promover e logo apagar.
+    foreach ($k in 1..4) { Copy-Promocao 'semanal' $segunda.AddDays(-7 * $k) $segunda.AddDays(-7 * ($k - 1)) }
+    foreach ($k in 1..3) { Copy-Promocao 'mensal' $mes.AddMonths(-$k) $mes.AddMonths(1 - $k) }
+    $todos | ForEach-Object { (Get-DataBackup $_).Year } | Where-Object { $_ -lt $ano.Year } | Sort-Object -Unique |
+        ForEach-Object { $i = New-Object DateTime $_, 1, 1; Copy-Promocao 'anual' $i $i.AddYears(1) }
 
     $corte = $hoje
     $uteis = 0
@@ -105,17 +114,22 @@ try {
 
     # F5-016: o OneDrive só sincroniza a própria pasta; espelhar depois da retenção para ela valer lá também.
     if ($OneDrive) {
-        & robocopy.exe $Backups $OneDrive /MIR /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null
+        # Sem barra final: '\"' num caminho com espaço vira aspa escapada e estraga as opções seguintes.
+        $origem = $Backups.TrimEnd('\')
+        $espelho = $OneDrive.TrimEnd('\')
+        if ($origem -match '^[A-Za-z]:?$' -or $espelho -match '^[A-Za-z]:?$') { throw 'robocopy /MIR nao pode usar a raiz de uma unidade' }
+        & "$env:SystemRoot\System32\robocopy.exe" $origem $espelho /MIR /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "robocopy saiu com codigo $LASTEXITCODE" }
     }
 
-    Add-Content -LiteralPath $log -Encoding UTF8 -Value ((Get-Date -Date $Agora -Format 'yyyy-MM-ddTHH:mm:sszzz') + " OK $nome")
+    Write-Log "OK $nome"
 }
 catch {
     $falhou = $true
     # O widget lê a mensagem: só ASCII, numa linha.
     $msg = $_.Exception.Message.Normalize([Text.NormalizationForm]::FormD) -replace '\s+', ' ' -replace '[^\x20-\x7E]', ''
-    Add-Content -LiteralPath $log -Encoding UTF8 -Value ((Get-Date -Date $Agora -Format 'yyyy-MM-ddTHH:mm:sszzz') + " ERRO $msg")
+    # Se o log não grava (pasta, disco), o erro original ainda aparece no Write-Error.
+    try { Write-Log "ERRO $msg" } catch { Write-Warning "nao gravou o backup.log: $($_.Exception.Message)" }
     Write-Error "Backup falhou: $msg" -ErrorAction Continue
 }
 finally {

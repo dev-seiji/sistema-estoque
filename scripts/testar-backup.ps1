@@ -41,6 +41,7 @@ function Get-Nomes([string]$pasta) {
 }
 
 function Get-UltimaLinhaLog { Get-Content -LiteralPath "$Dados\logs\backup.log" -Encoding UTF8 | Select-Object -Last 1 }
+function Get-LinhasLog { if (Test-Path -LiteralPath "$Dados\logs\backup.log") { @(Get-Content -LiteralPath "$Dados\logs\backup.log" -Encoding UTF8).Count } else { 0 } }
 
 function Get-SobrasTmp {
     ,@(Get-ChildItem -LiteralPath "$Dados\tmp" -File | Where-Object { $_.Name -match '^(estoque\.dump|pacote\.tar|.*\.tar\.gpg)$' })
@@ -51,13 +52,34 @@ function Stop-Cluster {
 }
 
 function Stop-Agentes {
-    foreach ($h in @($GpgGera, $GpgPub)) { if (Test-Path $h) { & "$GpgBin\gpgconf.exe" --homedir $h --kill all } }
+    $homes = @($GpgGera, $GpgPub) + @(Get-ChildItem -Path "$T\restore-estoque-*\gnupg" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    foreach ($h in $homes) { if (Test-Path $h) { & "$GpgBin\gpgconf.exe" --homedir $h --kill all } }
+}
+
+# Cada passo isolado: um erro num deles não impede de apagar a senha (pgpass.conf) e a chave privada.
+function Clear-Teste {
+    foreach ($passo in @({ Stop-Cluster }, { Stop-Agentes })) {
+        try { & $passo } catch { Write-Warning "limpeza: $($_.Exception.Message)" }
+    }
+    foreach ($f in @("$Dados\pgpass.conf", $Chave)) {
+        try { if (Test-Path -LiteralPath $f) { Remove-Item -Force -LiteralPath $f } } catch { Write-Warning "limpeza: $($_.Exception.Message)" }
+    }
+    for ($i = 0; $i -lt 5 -and (Test-Path -LiteralPath $T); $i++) {
+        try { Remove-Item -Recurse -Force -LiteralPath $T } catch { Start-Sleep -Seconds 1 }
+    }
 }
 
 # Sobras de uma execução anterior interrompida.
-if (Test-Path $T) { Stop-Cluster; Stop-Agentes; Remove-Item -Recurse -Force -LiteralPath $T }
+Clear-Teste
+if (Test-Path -LiteralPath $T) { Write-Host "RESULTADO: nao consegui apagar $T de uma execucao anterior" -ForegroundColor Red; exit 1 }
 
+$temps = $env:TEMP, $env:TMP
 try {
+    # Temporários implícitos dos filhos dentro da pasta de teste; diretório atual fora de sistema-estoque\,
+    # como no Agendador (System32), para provar que os scripts não dependem de "Iniciar em".
+    New-Item -ItemType Directory -Force -Path "$T\tmp-env" | Out-Null
+    $env:TEMP = "$T\tmp-env"; $env:TMP = "$T\tmp-env"
+    Push-Location -LiteralPath $T
     foreach ($p in @("$Dados\tmp", "$Dados\logs", $GpgPub, $GpgGera)) { New-Item -ItemType Directory -Force -Path $p | Out-Null }
 
     Write-Host '== Preparação'
@@ -70,6 +92,7 @@ try {
     [IO.File]::WriteAllText("$Dados\pgpass.conf", "127.0.0.1:5432:estoque:estoque_user:" + $v.Replace('\', '\\').Replace(':', '\:') + "`n",
         (New-Object Text.UTF8Encoding $false))
     $v = $null; $linha = $null
+    $env:PGPASSFILE = "$Dados\pgpass.conf"   # para comparar as contagens com o banco estoque
 
     # Par de chaves de teste sem senha; a pública vai para o keyring do backup, a privada para um .asc do restore-test.
     $param = "$T\chave.txt"
@@ -89,45 +112,96 @@ try {
     # Processo separado e oculto: o postgres herdaria a saída desta sessão e a prenderia (como no iniciar.ps1).
     $pc = Start-Process -FilePath "$PgBin\pg_ctl.exe" -WindowStyle Hidden -PassThru -ArgumentList 'start', '-D', "`"$Cluster`"",
         '-l', "`"$T\postgresql.log`"", '-w', '-o', "`"-p $PortaTeste -c listen_addresses=127.0.0.1`""
-    if (-not $pc.WaitForExit(90000) -or $pc.ExitCode -ne 0) { throw "cluster de teste nao subiu; veja $T\postgresql.log" }
+    if (-not $pc.WaitForExit(90000) -or $pc.ExitCode -ne 0) {
+        if (-not $pc.HasExited) { $pc.Kill() }
+        # O finally apaga $T: mostrar o log antes.
+        if (Test-Path "$T\postgresql.log") { Get-Content -LiteralPath "$T\postgresql.log" -Tail 20 | Out-Host }
+        throw 'cluster de teste nao subiu (log acima)'
+    }
     & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -q -c 'CREATE ROLE estoque_user LOGIN' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'CREATE ROLE no cluster de teste falhou' }
 
     Write-Host '== 1. Backup normal'
     'sobra' | Set-Content "$Dados\tmp\estoque.dump"     # sobra de queda de energia: deve sumir
     'outro' | Set-Content "$Dados\tmp\outro-processo.txt" # de outro processo: deve ficar (F5-013)
+    # Cifrado de uma execução antiga: o finally não toca nele, só a limpeza inicial (F5-013) apaga.
+    'sobra' | Set-Content "$Dados\tmp\estoque_2025-01-01_1230.tar.gpg"
     $rc = Invoke-Backup @{}
     $gerados = Get-Nomes "$Backups\diario"
     Test-Item ($rc -eq 0) "saiu com 0 (saiu com $rc)"
     Test-Item ($gerados.Count -eq 1 -and $gerados[0] -match '^estoque_\d{4}-\d{2}-\d{2}_\d{4}\.tar\.gpg$') "um .tar.gpg em diario\ ($gerados)"
+    if ($gerados.Count -ne 1) { throw 'o backup normal nao gerou um arquivo; o resto depende dele' }
     $bytes = [IO.File]::ReadAllBytes("$Backups\diario\$($gerados[0])")
-    Test-Item ((-join [char[]]$bytes[0..4]) -ne 'PGDMP' -and [Text.Encoding]::ASCII.GetString($bytes) -notmatch 'ustar') 'arquivo cifrado (nem dump nem tar em claro)'
+    Test-Item ($bytes.Length -ge 5 -and (-join [char[]]$bytes[0..4]) -ne 'PGDMP' -and [Text.Encoding]::ASCII.GetString($bytes) -notmatch 'ustar') 'arquivo cifrado (nem dump nem tar em claro)'
+    # Conteúdo do pacote (F5-014): só os nomes das entradas, nunca o conteúdo do .env.
+    & "$GpgBin\gpg.exe" --homedir $GpgGera --batch --quiet --output "$T\conteudo.tar" --decrypt "$Backups\diario\$($gerados[0])"
+    if ($LASTEXITCODE -ne 0) { throw 'gpg --decrypt do backup falhou' }
+    $entradas = @(& "$env:SystemRoot\System32\tar.exe" -tf "$T\conteudo.tar")
+    Remove-Item -Force -LiteralPath "$T\conteudo.tar"
+    Test-Item (($entradas -contains 'estoque.dump') -and ($entradas -contains '.env') -and @($entradas | Where-Object { $_ -match '^storage/app/' }).Count -gt 0) 'pacote tem estoque.dump, .env e storage/app na raiz'
+    $raw = [IO.File]::ReadAllBytes("$Dados\logs\backup.log")
+    Test-Item (($raw -notcontains 0) -and -not ($raw.Length -ge 2 -and (($raw[0] -eq 0xFF -and $raw[1] -eq 0xFE) -or ($raw[0] -eq 0xFE -and $raw[1] -eq 0xFF)))) 'backup.log em UTF-8 (sem UTF-16)'
     Test-Item ((Get-UltimaLinhaLog) -match ('^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} OK ' + [regex]::Escape($gerados[0]) + '$')) "log OK: $(Get-UltimaLinhaLog)"
     Test-Item ((Get-SobrasTmp).Count -eq 0) 'nada em claro em tmp\'
     Test-Item (Test-Path "$Dados\tmp\outro-processo.txt") 'arquivo de outro processo em tmp\ preservado'
 
     Write-Host '== 2. Erros forçados'
     $antes = (Get-Nomes "$Backups\diario").Count
+    $linhas = Get-LinhasLog
     $rc = Invoke-Backup @{ Destinatario = 'ninguem@example.invalid' }
     $l = Get-UltimaLinhaLog
     Test-Item ($rc -eq 1) "gpg sem chave: saiu com 1 (saiu com $rc)"
+    Test-Item ((Get-LinhasLog) -eq $linhas + 1) 'uma linha nova no log'
     Test-Item ($l -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} ERRO gpg saiu com codigo \d+$') "log ERRO: $l"
     Test-Item ((Get-SobrasTmp).Count -eq 0) 'nada em claro em tmp\ (dump e tar gerados antes do erro)'
     Test-Item ((Get-Nomes "$Backups\diario").Count -eq $antes) 'nenhum backup novo em diario\'
+    $linhas = Get-LinhasLog
     $rc = Invoke-Backup @{ PgBin = "$T\nao-existe" }
     $l = Get-UltimaLinhaLog
     Test-Item ($rc -eq 1) "pg_dump inexistente: saiu com 1 (saiu com $rc)"
+    Test-Item ((Get-LinhasLog) -eq $linhas + 1) 'uma linha nova no log'
     Test-Item ($l -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} ERRO [\x20-\x7E]+$') "log ERRO em ASCII: $l"
     Test-Item ((Get-SobrasTmp).Count -eq 0) 'nada em claro em tmp\'
 
     Write-Host '== 3. Restauração com conciliação'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$App\scripts\restore-test.ps1" -Arquivo "$Backups\diario\$($gerados[0])" `
-        -ChavePrivada $Chave -PgBin $PgBin -GpgBin $GpgBin -Php $Php -App $App -Porta $PortaTeste -Temp $T | Out-Host
+    function Invoke-Restore([string]$arquivo, [string[]]$mais = @()) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$App\scripts\restore-test.ps1" -Arquivo $arquivo `
+            -ChavePrivada $Chave -PgBin $PgBin -GpgBin $GpgBin -Php $Php -App $App -Porta $PortaTeste -Temp $T @mais
+    }
+    function Test-RestoreLimpo([string]$o) {
+        Test-Item (@(Get-ChildItem -LiteralPath $T -Directory -Filter 'restore-*').Count -eq 0) "pasta temporaria do restore apagada ($o)"
+        $resto = & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -At -c "SELECT count(*) FROM pg_database WHERE datname = 'estoque_teste_restore'"
+        Test-Item ("$resto".Trim() -eq '0') "banco de teste apagado ($o)"
+    }
+    $sql = "SELECT 'owners', count(*) FROM owners UNION ALL SELECT 'firearms', count(*) FROM firearms UNION ALL " +
+        "SELECT 'service_orders', count(*) FROM service_orders UNION ALL SELECT 'firearm_movements', count(*) FROM firearm_movements"
+    # Sobras de um teste interrompido (RT-006): só a limpeza inicial do restore-test as apaga.
+    New-Item -ItemType Directory -Force -Path "$T\restore-estoque-sobra\gnupg" | Out-Null
+    'sobra' | Set-Content "$T\restore-estoque-sobra\estoque.dump"
+    & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -q -c 'CREATE DATABASE estoque_teste_restore' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'CREATE DATABASE (sobra) falhou' }
+    $saida = @(Invoke-Restore "$Backups\diario\$($gerados[0])")
     $rc = $LASTEXITCODE
+    $saida | Out-Host
     Test-Item ($rc -eq 0) "restore-test saiu com 0, sem divergencias (saiu com $rc)"
-    Test-Item (@(Get-ChildItem -LiteralPath $T -Directory -Filter 'restore-*').Count -eq 0) 'pasta temporaria do restore apagada'
-    $resto = & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -At -c "SELECT count(*) FROM pg_database WHERE datname = 'estoque_teste_restore'"
-    Test-Item ("$resto".Trim() -eq '0') 'banco de teste apagado'
+    $origem = @(& "$PgBin\psql.exe" -w -h 127.0.0.1 -p 5432 -U estoque_user -d estoque -At -F ' = ' -c $sql)
+    if ($LASTEXITCODE -ne 0) { throw 'contagem no banco estoque falhou' }
+    Test-Item ($origem.Count -eq 4 -and @($origem | Where-Object { $saida -notcontains $_ }).Count -eq 0) "contagens restauradas iguais as do estoque ($($origem -join '; '))"
+    Test-RestoreLimpo 'com sobras plantadas'
+
+    # Teste negativo (RT-004): backup corrompido sai com 1 e limpa tudo mesmo assim.
+    'nao sou um backup' | Set-Content "$T\corrompido.tar.gpg"
+    Invoke-Restore "$T\corrompido.tar.gpg" | Out-Host
+    $rc = $LASTEXITCODE
+    Test-Item ($rc -eq 1) "backup corrompido: restore-test saiu com 1 (saiu com $rc)"
+    Test-RestoreLimpo 'backup corrompido'
+    # Banco protegido: recusado antes de tocar em qualquer coisa (o 'estoque' do cluster de teste continua lá).
+    & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -q -c 'CREATE DATABASE estoque' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'CREATE DATABASE estoque (cluster de teste) falhou' }
+    Invoke-Restore "$Backups\diario\$($gerados[0])" @('-Banco', 'estoque') | Out-Host
+    $rc = $LASTEXITCODE
+    $resto = & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -At -c "SELECT count(*) FROM pg_database WHERE datname = 'estoque'"
+    Test-Item ($rc -eq 1 -and "$resto".Trim() -eq '1') "-Banco estoque recusado e o banco intacto (saiu com $rc)"
 
     Write-Host '== 4. Retenção simulada (01/09/2026 a 15/01/2027)'
     foreach ($p in 'diario', 'semanal', 'mensal', 'anual') { Get-ChildItem -LiteralPath "$Backups\$p" -File | Remove-Item -Force }
@@ -143,7 +217,12 @@ try {
         $primeiraDaSemana = ($i -eq 0) -or ($s.DayOfWeek -eq 'Monday' -and $s.Hour -eq 12)
         if ($primeiraDaSemana -or $i -eq $slots.Count - 1) {
             $extra = @{ Agora = $s.ToString('yyyy-MM-ddTHH:mm:ss') }
-            if ($i -eq $slots.Count - 1) { $extra['OneDrive'] = "$T\onedrive" }
+            if ($i -eq $slots.Count - 1) {
+                # Um backup que a retenção já apagou: só o /MIR o tira do espelho (F5-016).
+                New-Item -ItemType Directory -Force -Path "$T\onedrive\diario" | Out-Null
+                'x' | Set-Content "$T\onedrive\diario\estoque_2020-01-06_1230.tar.gpg"
+                $extra['OneDrive'] = "$T\onedrive\"   # barra final: o script tem de tirá-la
+            }
             $rc = Invoke-Backup $extra
             $reais++
             if ($rc -ne 0) { Test-Item $false "execucao em $s saiu com $rc"; break }
@@ -163,17 +242,30 @@ try {
         $tem = (Get-Nomes "$Backups\$p") -join ', '
         Test-Item ($tem -eq (($esperado[$p] | Sort-Object) -join ', ')) "$p\: $tem"
     }
+    if (-not (Test-Path -LiteralPath "$T\onedrive")) { throw 'espelho do OneDrive nao foi criado' }
+    Test-Item (-not (Test-Path -LiteralPath "$T\onedrive\diario\estoque_2020-01-06_1230.tar.gpg")) 'backup expirado apagado do espelho (/MIR)'
     $espelho = @(Get-ChildItem -LiteralPath "$T\onedrive" -Recurse -File | ForEach-Object { $_.FullName.Substring("$T\onedrive".Length) } | Sort-Object) -join ','
     $origem = @(Get-ChildItem -LiteralPath $Backups -Recurse -File | ForEach-Object { $_.FullName.Substring($Backups.Length) } | Sort-Object) -join ','
     Test-Item ($espelho -eq $origem) 'OneDrive espelha a pasta de backups depois da retencao'
+
+    Write-Host '== 5. Promocao depois de PC desligado (volta em 23/11/2026)'
+    # Parado de 07/11 a 22/11 e sem backup em outubro: semana, mes e ano perdidos ainda sao promovidos.
+    $parada = "$T\backups-parada"
+    New-Item -ItemType Directory -Force -Path "$parada\diario" | Out-Null
+    foreach ($n in '2024-12-31_1745', '2026-09-30_1745', '2026-11-06_1745') { 'x' | Set-Content "$parada\diario\estoque_$n.tar.gpg" }
+    $rc = Invoke-Backup @{ Backups = $parada; Agora = '2026-11-23T12:30:00' }
+    Test-Item ($rc -eq 0) "saiu com 0 (saiu com $rc)"
+    Test-Item (((Get-Nomes "$parada\semanal") -join ',') -eq 'estoque_2026-11-06_1745.tar.gpg') 'semana antes da parada promovida'
+    Test-Item (((Get-Nomes "$parada\mensal") -join ',') -eq 'estoque_2026-09-30_1745.tar.gpg') 'mes antes do mes sem backup promovido'
+    Test-Item (((Get-Nomes "$parada\anual") -join ',') -eq 'estoque_2024-12-31_1745.tar.gpg') 'ano anterior ao ultimo promovido'
 }
 catch {
     Test-Item $false "erro no teste: $($_.Exception.Message)"
 }
 finally {
-    Stop-Cluster
-    Stop-Agentes
-    if (Test-Path $T) { Remove-Item -Recurse -Force -LiteralPath $T }
+    try { Pop-Location } catch { }   # sair de $T antes de apagá-la
+    $env:TEMP, $env:TMP = $temps
+    Clear-Teste
     Test-Item (-not (Test-Path $T)) 'chave de teste, pgpass.conf, cluster e pastas de teste apagados'
 }
 
