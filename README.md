@@ -1,10 +1,10 @@
-<p align="center"><img src="docs/img/banner.png" width="100%" alt="sistema-estoque: custódia de armas em manutenção"></p>
+<p align="center"><img src="docs/img/banner-en.png" width="100%" alt="sistema-estoque: firearm custody for gunsmith workshops"></p>
 
-<p align="center"><b>Cada arma que entra na oficina tem dono, ordem de serviço e registro de saída.</b></p>
+<p align="center"><b>Every firearm that enters the workshop has an owner, a work order and an exit record.</b></p>
 
 <p align="center">
-Sistema web para oficinas de armeiro registrarem as armas de clientes<br>
-que entram para manutenção e voltam ao dono, com livro de movimentos imutável.
+A web system for gunsmith workshops to track customers' firearms<br>
+that come in for maintenance and go back to their owners, with an immutable movement ledger.
 </p>
 
 <p align="center">
@@ -12,54 +12,56 @@ que entram para manutenção e voltam ao dono, com livro de movimentos imutável
 <img src="https://img.shields.io/badge/Laravel-13-475569?style=flat-square&labelColor=0f172a&logo=laravel&logoColor=white" alt="Laravel 13">
 <img src="https://img.shields.io/badge/Filament-5-475569?style=flat-square&labelColor=0f172a" alt="Filament 5">
 <img src="https://img.shields.io/badge/PostgreSQL-16-475569?style=flat-square&labelColor=0f172a&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-<img src="https://img.shields.io/badge/licença-MIT-475569?style=flat-square&labelColor=0f172a" alt="Licença MIT">
+<img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square&labelColor=0f172a" alt="MIT license">
 </p>
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#configuração-da-oficina">Configuração</a> &nbsp;|&nbsp; <a href="#testes">Testes</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
+<p align="center">🇺🇸 English · 🇧🇷 <a href="README.pt-BR.md">Português</a></p>
 
-O sistema-estoque registra **somente as armas que entram e saem**. Não há estoque de peças, preços nem quantidades: cada arma está *presente* ou *ausente* da oficina, e cada passagem dela gera uma ordem de serviço (OS). Roda nativamente no Windows, num PC da oficina, com acesso pela rede local.
+<p align="center"><b><a href="#features">Features</a> &nbsp;|&nbsp; <a href="#getting-started">Getting started</a> &nbsp;|&nbsp; <a href="#workshop-settings">Settings</a> &nbsp;|&nbsp; <a href="#tests">Tests</a> &nbsp;|&nbsp; <a href="#license">License</a></b></p>
+
+sistema-estoque (Portuguese for "inventory system") records **only the firearms that come in and go out**. There is no parts inventory, no prices and no quantities: each firearm is either *present* or *absent* from the workshop, and each visit creates a work order. It runs natively on Windows, on a workshop PC, and is accessed over the local network.
 
 > [!NOTE]
-> O projeto está em desenvolvimento por fases. As telas de cadastro, a ordem de serviço e as permissões já funcionam; termos em PDF, livro em PDF e relatórios para vistoria ainda estão por vir (veja [Estado do projeto](#estado-do-projeto)).
+> The project is built in phases. Registration screens, work orders and permissions already work; PDF forms, the PDF ledger and inspection reports are still to come (see [Project status](#project-status)). The app's interface and most project documents are in Brazilian Portuguese, since it targets Brazilian regulations.
 
-## Funcionalidades
+## Features
 
-### Custódia
+### Custody
 
-- **Entrada, saída e estorno com ordem de serviço.** Cada passagem de uma arma pela oficina abre uma OS, numerada por sequência própria, e a arma só pode sair para o dono cadastrado. Entrar duas vezes ou sair sem estar presente é recusado.
-- **Livro de movimentos imutável.** Toda entrada e saída vira um registro que não pode ser editado nem apagado. Um erro se corrige com **estorno**, que cria um novo registro em vez de reescrever o antigo.
-- **Conciliação diária.** O comando `firearms:reconcile`, agendado para rodar todo dia ao meio-dia, confere se o estado de cada arma bate com o livro e com as OS abertas. A opção `--dry-run` só confere, sem gravar.
+- **Intake, release and reversal with a work order.** Every time a firearm passes through the workshop, a work order is opened with its own sequential number, and the firearm can only be released to its registered owner. Checking in a firearm twice, or releasing one that is not present, is refused.
+- **Immutable movement ledger.** Every intake and release becomes a record that cannot be edited or deleted. Mistakes are fixed with a **reversal**, which adds a new record instead of rewriting the old one.
+- **Daily reconciliation.** The `firearms:reconcile` command, scheduled to run every day at noon, checks that each firearm's status matches the ledger and the open work orders. The `--dry-run` option only checks, without writing anything.
 
-### Cadastros e painel
+### Records and admin panel
 
-- **Proprietários e armas** com validação de CPF/CNPJ, máscara nos dados pessoais e arquivamento em vez de exclusão. O administrador pode restaurar o que foi arquivado.
-- **Painel administrativo em Filament** com widgets de armas presentes na oficina, pendências de lançamento no DPA-BASE e alertas de conciliação.
-- **Três papéis de acesso:** administrador, operador e consulta. Cada ação do painel é checada por uma Policy.
-- **Registro de atividades** de quem fez o quê, consultável no painel.
+- **Owners and firearms** with CPF/CNPJ validation (Brazilian personal and company tax IDs), masked personal data and archiving instead of deletion. Administrators can restore archived records.
+- **Filament admin panel** with widgets for firearms currently in the workshop, entries still pending in DPA-BASE (the Federal Police registry) and reconciliation alerts.
+- **Three access roles:** administrator, operator and read-only. Every panel action is checked by a Policy.
+- **Activity log** of who did what, viewable in the panel.
 
-### Dados pessoais
+### Personal data
 
-- **Pensado para a LGPD.** CPF, CNPJ e outros dados pessoais aparecem mascarados para o perfil de consulta e para quem não é administrador nem operador, e ficam fora do registro de atividades.
+- **Built with the LGPD in mind** (Brazil's data protection law). CPF, CNPJ and other personal data are masked for the read-only role and for anyone who is not an administrator or operator, and are kept out of the activity log.
 
 ## Stack
 
-| Camada | Tecnologia |
+| Layer | Technology |
 |---|---|
-| Linguagem | PHP 8.4 (Thread Safe, no Windows) |
+| Language | PHP 8.4 (Thread Safe, on Windows) |
 | Framework | Laravel 13 |
-| Painel | Filament 5 |
-| Banco de dados | PostgreSQL 16 |
-| Servidor | Apache 2.4 com o PHP como módulo |
-| Permissões e auditoria | spatie/laravel-permission e spatie/laravel-activitylog |
-| PDF e planilhas (previstos na Fase 4) | barryvdh/laravel-dompdf e openspout/openspout |
-| Testes | Pest 4, contra o PostgreSQL real |
+| Admin panel | Filament 5 |
+| Database | PostgreSQL 16 |
+| Web server | Apache 2.4 with PHP as a module |
+| Permissions and auditing | spatie/laravel-permission and spatie/laravel-activitylog |
+| PDF and spreadsheets (planned for Phase 4) | barryvdh/laravel-dompdf and openspout/openspout |
+| Tests | Pest 4, against a real PostgreSQL database |
 
-## Como começar
+## Getting started
 
-Você precisa de PHP 8.4, Composer e PostgreSQL 16. No PHP, habilite as extensões `pdo_pgsql`, `intl`, `mbstring`, `fileinfo` e `zip`, além das que o Composer pedir.
+You need PHP 8.4, Composer and PostgreSQL 16. In PHP, enable the `pdo_pgsql`, `intl`, `mbstring`, `fileinfo` and `zip` extensions, plus any others Composer asks for.
 
-1. Crie o usuário `estoque_user` e o banco `estoque` no PostgreSQL, com `estoque_user` como **dono** (`OWNER`) do banco. O `.env.example` espera esses nomes. Sem ser dono, o `migrate` falha com `permission denied for schema public`.
-2. Instale e prepare o projeto:
+1. Create the `estoque_user` role and the `estoque` database in PostgreSQL, with `estoque_user` as the database **owner** (`OWNER`). These are the names `.env.example` expects. If the role is not the owner, `migrate` fails with `permission denied for schema public`.
+2. Install and prepare the project:
 
    ```bash
    composer install
@@ -67,71 +69,71 @@ Você precisa de PHP 8.4, Composer e PostgreSQL 16. No PHP, habilite as extensõ
    php artisan key:generate
    ```
 
-3. Abra o `.env` e preencha `DB_PASSWORD` com a senha do usuário do banco.
-4. Crie as tabelas, os papéis de acesso e o primeiro administrador:
+3. Open `.env` and set `DB_PASSWORD` to the database user's password.
+4. Create the tables, the access roles and the first administrator:
 
    ```bash
    php artisan migrate
    php artisan db:seed
    ```
 
-   O seed pergunta o nome, o e-mail e a senha do primeiro administrador (mínimo de 12 caracteres). Nada disso fica gravado em arquivo.
-5. Suba o servidor e abra o painel em `http://localhost:8080/admin`, o endereço que o `.env.example` usa em `APP_URL`:
+   The seeder asks for the first administrator's name, email and password (at least 12 characters). None of it is written to a file.
+5. Start the server and open the panel at `http://localhost:8080/admin`, the address `.env.example` uses for `APP_URL`:
 
    ```bash
    php artisan serve --port=8080
    ```
 
 > [!WARNING]
-> Nunca coloque o `.env` no Git. Ele guarda a senha do banco e a chave da aplicação.
+> Never commit `.env` to Git. It holds the database password and the application key.
 
-Para uso na oficina, a ideia é rodar o Apache e o PostgreSQL como serviços do Windows. Esse passo, com instalação e backup, está planejado para a Fase 5.
+In the workshop, the plan is to run Apache and PostgreSQL as Windows services. That step, including installation and backups, is planned for Phase 5.
 
-## Configuração da oficina
+## Workshop settings
 
-Os dados da oficina (cabeçalho legal, contato de privacidade, nome, logo e cor do painel) vêm do `.env` e são lidos em [`config/company.php`](config/company.php):
+The workshop's details (legal header, privacy contact, name, logo and panel color) come from `.env` and are read in [`config/company.php`](config/company.php):
 
-| Variável | Para que serve |
+| Variable | Purpose |
 |---|---|
-| `COMPANY_NAME` | Nome mostrado no painel e nos documentos |
-| `COMPANY_CNPJ`, `COMPANY_ADDRESS`, `COMPANY_PHONE` | Cabeçalho legal |
-| `COMPANY_GUNSMITH_NAME`, `COMPANY_GUNSMITH_PF_LICENSE` | Armeiro responsável e registro na PF |
-| `COMPANY_PRIVACY_CONTACT` | Contato para pedidos sobre dados pessoais |
-| `COMPANY_LOGO_PATH` | Logo, com caminho relativo a `public/` (vazio = sem logo) |
-| `COMPANY_PRIMARY_COLOR` | Cor principal do painel, entre aspas, como `"#1e293b"` (vazio = cinza neutro) |
+| `COMPANY_NAME` | Name shown in the panel and on documents |
+| `COMPANY_CNPJ`, `COMPANY_ADDRESS`, `COMPANY_PHONE` | Legal header |
+| `COMPANY_GUNSMITH_NAME`, `COMPANY_GUNSMITH_PF_LICENSE` | Gunsmith in charge and their Federal Police registration |
+| `COMPANY_PRIVACY_CONTACT` | Contact for personal data requests |
+| `COMPANY_LOGO_PATH` | Logo, as a path relative to `public/` (empty = no logo) |
+| `COMPANY_PRIMARY_COLOR` | Main panel color, in quotes, such as `"#1e293b"` (empty = neutral gray) |
 
-Hoje o painel aplica o nome, o logo e a cor. O cabeçalho legal e o contato de privacidade serão usados nos termos em PDF da Fase 4. Sem nenhuma dessas variáveis, o painel usa um tema neutro.
+Today the panel uses the name, logo and color. The legal header and privacy contact will be used on the Phase 4 PDF forms. With none of these variables set, the panel uses a neutral theme.
 
-## Testes
+## Tests
 
-Os testes usam o **PostgreSQL de verdade**, num banco separado chamado `estoque_test`. Nunca rode contra o banco `estoque`. SQLite não é usado, porque o sistema depende de recursos do PostgreSQL (CHECKs, índices parciais e triggers).
+The tests run against **real PostgreSQL**, in a separate database called `estoque_test`. Never run them against the `estoque` database. SQLite is not used, because the system relies on PostgreSQL features (CHECK constraints, partial indexes and triggers).
 
-1. Crie o banco `estoque_test`, também com `estoque_user` como **dono** (`OWNER`).
-2. Rode a suíte:
+1. Create the `estoque_test` database, also owned by `estoque_user` (`OWNER`).
+2. Run the suite:
 
    ```bash
    php artisan test
    ```
 
-O `phpunit.xml` já aponta para `estoque_test`. O host, o usuário e a senha vêm do seu `.env`.
+`phpunit.xml` already points to `estoque_test`. The host, user and password come from your `.env`. Do not run two test suites at the same time: each run rebuilds the tables and breaks the other one.
 
-## Estado do projeto
+## Project status
 
-| Fase | Conteúdo | Situação |
+| Phase | Scope | Status |
 |---|---|---|
-| 0 | Ambiente e esqueleto do projeto | Concluída |
-| 1 | Modelo de dados, enums, Models e livro de movimentos | Concluída |
-| 2 | Entrada, saída, estorno e conciliação | Concluída |
-| 3 | Permissões e painel Filament | Em andamento |
-| 4 | Termos em PDF, livro em PDF e relatórios para vistoria | Planejada |
-| 5 | Instalação e backup na oficina | Planejada |
+| 0 | Environment and project skeleton | Done |
+| 1 | Data model, enums, models and movement ledger | Done |
+| 2 | Intake, release, reversal and reconciliation | Done |
+| 3 | Permissions and Filament panel | Done |
+| 4 | PDF forms, PDF ledger and inspection reports | In progress |
+| 5 | Installation and backups at the workshop | Planned |
 
-## Licença
+## License
 
-[MIT](LICENSE). Use, copie e modifique à vontade, mantendo o aviso de copyright.
+[MIT](LICENSE). Use, copy and modify it freely, keeping the copyright notice.
 
 ---
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> · <a href="#como-começar">Como começar</a> · <a href="#testes">Testes</a> · <a href="LICENSE">Licença</a></b></p>
+<p align="center"><b><a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#tests">Tests</a> · <a href="LICENSE">License</a></b></p>
 
-<p align="center"><sub><a href="#readme">↑ voltar ao topo</a></sub></p>
+<p align="center"><sub>🇧🇷 <a href="README.pt-BR.md">Português</a> · <a href="#readme">↑ back to top</a></sub></p>
