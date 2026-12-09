@@ -35,7 +35,7 @@ Along the way:
 - six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 4 are done, see [CHANGELOG.md](CHANGELOG.md));
 - every change goes through `php artisan test`: 675 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
-- every rule written down with its reason in `DECISOES.md` (decisions D1 to D17), before any code;
+- every rule written down with its reason in `DECISOES.md` (decisions D1 to D18), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
 
 It's open source under the MIT license and runs on free software: PHP, PostgreSQL and Apache, natively on Windows. There is

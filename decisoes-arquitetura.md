@@ -433,7 +433,7 @@ sistema-estoque/
 │   └── Policies/             OwnerPolicy, FirearmPolicy, ServiceOrderPolicy, UserPolicy, ActivityPolicy
 ├── config/company.php
 ├── database/seeders/         RolesAndPermissionsSeeder, AdminUserSeeder
-├── deploy/windows/           httpd-sistema-estoque.conf (trecho do httpd.conf), php.ini (diferenças do
+├── deploy/windows/           apache-sistema-estoque.{cliente,portatil}.conf (trecho do httpd.conf), php.ini-ajustes.{cliente,portatil}.ini (diferenças do
 │                             php.ini-production), tarefas do Agendador exportadas em XML
 ├── docs/                     modelo-de-dados.md, lgpd.md, decisoes-arquitetura-v1.md, atualizacoes.md
 ├── decisoes-arquitetura.md

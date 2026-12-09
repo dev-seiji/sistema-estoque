@@ -1,0 +1,706 @@
+# Implantação no PC do cliente (Fase 5)
+
+Roteiro conferível, na ordem em que se executa. Fontes: `decisoes-arquitetura.md` (6.2 a 6.5 e Fase 5), `DECISOES.md` (D4, D9 a D11, D18) e os ajustes F5-023 a F5-066 e RT-xxx de `docs/revisao-guia/relatorio.md` (quando divergem da arquitetura, vale o ajuste). Contrato: `docs/fase-5-contrato.md`, Parte C.
+
+**Regras de todo o roteiro**
+
+- Do passo 1 em diante, tudo roda no **PC do cliente**, no layout da arquitetura 6.2 (serviços, `C:\php84`, `C:\Apache24`, `C:\apps\sistema-estoque`, conta `svc-estoque`). Nada do ambiente portátil (D11) vale aqui.
+- "PowerShell como administrador" é o **Windows PowerShell 5.1** (Iniciar, digitar `PowerShell`, "Executar como administrador"). Os comandos não usam `&&`, ternário nem `??`.
+- **Senhas e chaves nunca aparecem em comando.** Quem digita é a pessoa responsável, num prompt (`Read-Host -AsSecureString`, `Get-Credential`, `\password`, pinentry do GnuPG, tela de serviços) ou no Bloco de Notas, nos dois arquivos que precisam dela (`.env` e `pgpass.conf`).
+- Cada passo só termina quando a **verificação de pronto** passa. Se falhar, pare e corrija antes de seguir.
+- `<IP-FIXO>` é o IP reservado no passo 1.3; `<IMPRESSAO-DIGITAL>` é a impressão digital da chave de backup (passo 0.3); `E:\` é a letra do pendrive (troque pela real).
+- **Nunca commitar no cliente** (D18). O que nasce lá (XML das tarefas, registros) volta para o repositório pelo PC de desenvolvimento.
+
+## Índice
+
+| Seção | Cobre |
+|---|---|
+| 0. Antes de ir ao cliente | F5-022 (pendência D11), F5-025/D18 (código publicado), F5-031 (chave GPG), F5-061 (pergunta do Wi-Fi) |
+| 1. Conferências iniciais e IP fixo | F5-023, F5-057 |
+| 2. Pastas | F5-024 (6.2, item 0) |
+| 3. Instalações | F5-024 (6.2, itens 1 a 4; versões D10/D11, VC++ 14.50+), RT-028 |
+| 4. Código e `.env` de produção | F5-025 (D18), F5-026, GERAL-1 |
+| 5. Dependências, banco e admin | F5-027 |
+| 6. Conta `svc-estoque` e permissões NTFS | F5-028 (6.3, itens 1 e 2) |
+| 7. Apache como serviço | F5-028 (6.2, item 6), F5-055 |
+| 8. Rede e firewall | F5-003, F5-004, F5-058 |
+| 9. Contas de uso diário | F5-059 |
+| 10. Backup: chave, `pgpass.conf` e tarefa | F5-032, F5-033, F5-037, F5-048 a F5-052 |
+| 11. Tarefa do `schedule` e exportação | F5-037, F5-043 a F5-047, F5-053 |
+| 12. Nuvem e cópia offline | F5-034, F5-035 |
+| 13. Energia, Windows Update e criptografia | F5-056, F5-060, F5-061 |
+| 14. Usuários do sistema e armas na bancada | F5-029, F5-063 |
+| 15. Ensaio de restauração e falha provocada | F5-008, F5-009, RT-004, RT-006, RT-013 |
+| 16. Cartaz e treinamento | F5-064, F5-065 |
+| 17. Rotina depois da implantação | RT-002, RT-016 a RT-039 (RT-024, RT-028, RT-033 com D18) |
+| 18. Pronto para uso | F5-003 a F5-009, F5-066 |
+
+---
+
+## 0. Antes de ir ao cliente
+
+### 0.1. Código publicado na `main`
+
+No PC de desenvolvimento: a branch da fase foi integrada na `main` e publicada, com a suíte passando e o `scripts\testar-backup.ps1` aprovado no `powershell.exe` 5.1 (critérios 1 e 2 do contrato).
+
+**Pronto:** `git ls-remote https://github.com/dev-seiji/sistema-estoque.git main` devolve o mesmo hash que `git rev-parse main`.
+
+### 0.2. Pendência da D11 (só no PC de desenvolvimento)
+
+O instalador do Gpg4win deixou no PATH **do sistema** uma entrada que aponta para `ambiente\GnuPG\bin`. Remover (pede UAC; os scripts usam caminho completo e o `ativar.ps1` liga o PATH da sessão). PowerShell como administrador, **no PC de desenvolvimento**:
+
+```powershell
+$k = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$p = (Get-Item $k).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+$novo = ($p -split ';' | Where-Object { $_ -and $_ -notlike '*\ambiente\GnuPG\bin*' }) -join ';'
+Set-ItemProperty $k -Name Path -Value $novo -Type ExpandString
+```
+
+O `GetValue(..., 'DoNotExpandEnvironmentNames')` preserva entradas como `%SystemRoot%`, que o `[Environment]::GetEnvironmentVariable` expandiria.
+
+**Pronto:** num console novo, `(Get-Item $k).GetValue('Path','','DoNotExpandEnvironmentNames') -split ';' | Select-String GnuPG` não mostra nada.
+
+### 0.3. Chave GPG de backup, gerada fora do PC do cliente (F5-031)
+
+O PC do cliente guarda **só a chave pública** (6.4). A privada nasce num keyring descartável no PC de desenvolvimento, dentro de `<pasta-do-projeto>` (D11), e sai direto para dois pendrives: o **pendrive offline** e o do **cofre do dono**. A chave tem **validade de 3 anos**: anote a data de vencimento na Rotina (seção 17) para renovar antes, senão o `--encrypt` falha e o backup para (o widget acende).
+
+Na pasta `sistema-estoque`, PowerShell comum (pendrive em `E:\`):
+
+```powershell
+$gpg = (Resolve-Path ..\ambiente\GnuPG\bin\gpg.exe).Path
+$h = (New-Item -ItemType Directory ..\ambiente\dados\chave-backup-temp).FullName
+& $gpg --homedir $h --quick-generate-key "Backup Sistema Estoque" default default 3y
+```
+
+O GnuPG abre uma janela pedindo a **senha da chave**: o dono digita (longa, guardada no cofre dele). Depois:
+
+```powershell
+$fpr = ((& $gpg --homedir $h --with-colons --list-keys | Select-String '^fpr:' | Select-Object -First 1).Line -split ':')[9]
+$fpr
+& $gpg --homedir $h --armor --output E:\chave-backup-publica.asc --export $fpr
+& $gpg --homedir $h --armor --output E:\chave-backup-privada.asc --export-secret-keys $fpr
+Copy-Item "$h\openpgp-revocs.d\$fpr.rev" E:\chave-backup-revogacao.rev
+```
+
+- `$fpr` é a `<IMPRESSAO-DIGITAL>` (40 caracteres): anote junto com a data de vencimento. Ela não é segredo.
+- A privada exportada continua protegida pela senha. O certificado de revogação é o que o GnuPG gerou junto com a chave; para usar (chave vazada, `docs/lgpd.md`, incidente, item 4), apaga-se o `:` do começo da linha `-----BEGIN PGP PUBLIC KEY BLOCK-----` e importa-se.
+- Repetir o `--export-secret-keys` e o `Copy-Item` para o segundo pendrive (cofre do dono). A pública vai em pelo menos um deles.
+- `*.asc` e `*.rev` nunca entram no repositório (o `.gitignore` já barra `*.asc`); nunca copiar para o disco.
+
+Apagar o keyring descartável:
+
+```powershell
+& (Join-Path (Split-Path $gpg) 'gpgconf.exe') --homedir $h --kill all
+Remove-Item -Recurse -Force $h
+```
+
+**Pronto:** `Test-Path ..\ambiente\dados\chave-backup-temp` devolve `False`; os dois pendrives têm `chave-backup-privada.asc` e `chave-backup-revogacao.rev`, e um deles tem `chave-backup-publica.asc`; `& $gpg --show-keys E:\chave-backup-publica.asc` mostra a validade (`expires:`) e uma subchave `[E]`.
+
+### 0.4. Levar no pendrive e combinar com o cliente
+
+- Instaladores (x64): Visual C++ Redistributable v14 **mais recente** (14.50 ou mais novo; o Apache Lounge 2.4.71 é VS18), PostgreSQL 16.x (EDB), PHP 8.4.x **Thread Safe** x64 (windows.php.net), Apache 2.4.x Win64 VS18 (Apache Lounge), Composer-Setup.exe, Gpg4win 5.x e Git for Windows. Conferir o SHA-256 dos zips com `Get-FileHash <arquivo>` contra o publicado no site.
+- Com o cliente: os valores das `COMPANY_*` (nome, CNPJ, endereço, telefone, armeiro responsável, nº do credenciamento na PF, canal do titular, logo e cor); a lista de pessoas e o papel de cada uma (`admin`, `operator`, `viewer`); a lista das armas que estarão na bancada no dia, com a data de entrada e se já foram lançadas no DPA-BASE; Google Drive ou OneDrive; e se o **Wi-Fi de visitantes é isolado** da rede dos PCs (condição da D7, F5-061).
+
+---
+
+## 1. Conferências iniciais e IP fixo
+
+### 1.1. Windows e conta administradora
+
+O PC está com o Windows Update em dia e você está numa conta **Administrador** (a de uso diário vira Padrão no passo 9).
+
+**Pronto:** `(Get-CimInstance Win32_OperatingSystem).Caption` mostra o Windows 11; `Get-LocalGroupMember -SID S-1-5-32-544` lista a sua conta.
+
+### 1.2. Nome do adaptador e MAC
+
+```powershell
+Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object Name, MacAddress, LinkSpeed
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object PrefixOrigin -eq 'Dhcp' | Select-Object InterfaceAlias, IPAddress
+```
+
+### 1.3. Reserva de DHCP no roteador (F5-057)
+
+No painel do roteador, reservar um IP para o MAC acima. Este é o `<IP-FIXO>`.
+
+**Pronto:** depois de `ipconfig /release` e `ipconfig /renew`, o `Get-NetIPAddress` acima mostra o `<IP-FIXO>`.
+
+---
+
+## 2. Pastas (6.2, item 0)
+
+```powershell
+New-Item -ItemType Directory -Force C:\apps, C:\ProgramData\SistemaEstoque\gnupg, C:\ProgramData\SistemaEstoque\tmp, C:\ProgramData\SistemaEstoque\php-tmp, C:\ProgramData\SistemaEstoque\logs, C:\Backups\SistemaEstoque\diario, C:\Backups\SistemaEstoque\semanal, C:\Backups\SistemaEstoque\mensal, C:\Backups\SistemaEstoque\anual | Out-Null
+```
+
+As permissões vêm no passo 6, depois que o código existir.
+
+**Pronto:** `Get-ChildItem C:\ProgramData\SistemaEstoque, C:\Backups\SistemaEstoque -Directory | Select-Object FullName` lista as 8 subpastas, e `Test-Path C:\apps` é `True`.
+
+---
+
+## 3. Instalações (6.2, itens 1 a 4)
+
+Versões de D10/D11: PHP 8.4.x TS (o desenvolvimento usa 8.4.28), Apache 2.4.71 VS18, PostgreSQL 16.x (16.16 no desenvolvimento), Gpg4win 5.x (gpg em `C:\Program Files\GnuPG\bin`). **Sem** o banco `estoque_test`, que só existe no desenvolvimento.
+
+### 3.1. Visual C++ Redistributable v14 x64
+
+Rodar o instalador (`E:\vc_redist.x64.exe`).
+
+**Pronto:** `(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64').Version` mostra `v14.50` ou maior.
+
+### 3.2. PostgreSQL 16
+
+Rodar o instalador EDB: pasta padrão (`C:\Program Files\PostgreSQL\16`), porta `5432`, **sem** o Stack Builder. A senha do `postgres` é digitada no instalador e vai para o cofre do dono.
+
+Editar os dois arquivos (Bloco de Notas como administrador):
+
+```powershell
+notepad "C:\Program Files\PostgreSQL\16\data\postgresql.conf"
+notepad "C:\Program Files\PostgreSQL\16\data\pg_hba.conf"
+```
+
+- `postgresql.conf`: `listen_addresses = 'localhost'` (o EDB grava `'*'`), `port = 5432`, `timezone = 'America/Sao_Paulo'`.
+- `pg_hba.conf`: só linhas `host` com `127.0.0.1/32` e `::1/128`, método `scram-sha-256`. Apagar qualquer outra.
+
+```powershell
+Restart-Service postgresql-x64-16
+Set-Service postgresql-x64-16 -StartupType Automatic
+```
+
+Criar o usuário e o banco (pede a senha do `postgres`):
+
+```powershell
+& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -h 127.0.0.1 -U postgres
+```
+
+```sql
+CREATE ROLE estoque_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password estoque_user
+CREATE DATABASE estoque OWNER estoque_user;
+\q
+```
+
+A senha do `estoque_user` é digitada no `\password` (com o nome; sem ele, troca a do `postgres`). Use uma senha longa (20 ou mais) só com letras, números e `-_.!`: assim ela não precisa de escape no `.env` nem no `pgpass.conf`. Guardar no cofre; ela será digitada de novo nos passos 4.2 e 10.2.
+
+**Pronto:**
+- `Get-NetTCPConnection -LocalPort 5432 -State Listen | Select-Object LocalAddress` mostra só `127.0.0.1` e `::1`;
+- `& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -h 127.0.0.1 -U estoque_user -d estoque -c "SHOW timezone" -c "SELECT current_user"` (senha do `estoque_user`) mostra `America/Sao_Paulo` e `estoque_user`;
+- `Get-Service postgresql-x64-16 | Select-Object Status, StartType` mostra `Running` e `Automatic`.
+
+### 3.3. PHP 8.4 Thread Safe em `C:\php84`
+
+```powershell
+Expand-Archive E:\php-8.4.*-Win32-vs17-x64.zip -DestinationPath C:\php84
+Copy-Item C:\php84\php.ini-production C:\php84\php.ini
+notepad C:\php84\php.ini
+```
+
+Aplicar os valores de `deploy/windows/php.ini-ajustes.cliente.ini` (trocando as linhas existentes, inclusive as comentadas com `;`).
+
+`C:\php84` no PATH **do sistema** (preserva as entradas `%...%`):
+
+```powershell
+$k = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$p = (Get-Item $k).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Set-ItemProperty $k -Name Path -Value ($p.TrimEnd(';') + ';C:\php84') -Type ExpandString
+```
+
+**Pronto:** `C:\php84\php.exe -i | findstr /C:"Thread Safety"` mostra `enabled`; `C:\php84\php.exe -m` lista `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `pgsql`, `zip` e `Zend OPcache`, sem avisos de DLL.
+
+### 3.4. Composer, Gpg4win, Git e Apache (só extraído)
+
+- `Composer-Setup.exe`: apontar para `C:\php84\php.exe`.
+- Gpg4win: instalação padrão (64 bits, `C:\Program Files\GnuPG\bin`). Se a versão for 4.x, o caminho é `C:\Program Files (x86)\GnuPG\bin` e ele precisa ser passado aos scripts (`-GpgExe`).
+- Git for Windows: instalação padrão.
+- Apache, **sem configurar** (o `DocumentRoot` aponta para o código, que ainda não existe):
+
+```powershell
+Expand-Archive E:\httpd-2.4.*-win64-VS18.zip -DestinationPath $env:TEMP\apache
+Move-Item $env:TEMP\apache\Apache24 C:\Apache24
+Remove-Item -Recurse -Force $env:TEMP\apache
+```
+
+### 3.5. Reiniciar o Windows
+
+O Apache precisa enxergar `C:\php84` no PATH (`libpq.dll`, ICU), e serviços só veem o PATH novo depois de reiniciar.
+
+**Pronto:** num PowerShell como administrador **novo**, `php -v`, `composer --version`, `git --version` e `& 'C:\Program Files\GnuPG\bin\gpg.exe' --version` respondem; `Test-Path C:\Apache24\bin\httpd.exe` é `True`.
+
+---
+
+## 4. Código e `.env` de produção
+
+### 4.1. `git clone` do repositório público (D18)
+
+```powershell
+git clone -b main https://github.com/dev-seiji/sistema-estoque.git C:\apps\sistema-estoque
+```
+
+**Pronto:** `git -C C:\apps\sistema-estoque status` mostra `On branch main` sem alterações, e `git -C C:\apps\sistema-estoque rev-parse HEAD` é o hash do passo 0.1.
+
+### 4.2. `.env` (F5-026, GERAL-1)
+
+```powershell
+Copy-Item C:\apps\sistema-estoque\.env.example C:\apps\sistema-estoque\.env
+notepad C:\apps\sistema-estoque\.env
+```
+
+Preencher (o resto fica como no `.env.example`):
+
+```dotenv
+APP_NAME="Sistema Estoque"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=http://<IP-FIXO>:8080
+APP_LOCALE=pt_BR
+
+DB_PORT=5432
+DB_PASSWORD=<digitada aqui, no Bloco de Notas>
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+CACHE_STORE=database
+QUEUE_CONNECTION=sync
+
+BACKUP_LOG_PATH=C:\ProgramData\SistemaEstoque\logs\backup.log
+
+COMPANY_NAME="<nome da oficina>"
+COMPANY_CNPJ=<só números>
+COMPANY_ADDRESS="<endereço completo>"
+COMPANY_PHONE=<só números>
+COMPANY_GUNSMITH_NAME="<armeiro responsável>"
+COMPANY_GUNSMITH_PF_LICENSE=<nº do credenciamento na PF>
+COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
+COMPANY_LOGO_PATH=
+COMPANY_PRIMARY_COLOR="#1e293b"
+```
+
+Regras de aspas (GERAL-1):
+- valor **com espaço** vai entre aspas duplas (`APP_NAME`, `COMPANY_NAME`, `COMPANY_ADDRESS`...), senão o app não sobe (`unexpected whitespace`);
+- **caminho com `\`** (`BACKUP_LOG_PATH`) vai **sem aspas** (ou com aspas simples): entre aspas duplas, `\P` e `\l` viram escapes inválidos;
+- a cor vai entre aspas, senão o `#` vira comentário;
+- a senha, sem aspas se seguir a regra do passo 3.2; se tiver outro caractere especial, entre aspas simples (e sem `'`);
+- `APP_KEY` fica vazio: o passo 5 preenche.
+
+**Pronto:** `Select-String -Path C:\apps\sistema-estoque\.env -Pattern '^(APP_ENV|APP_DEBUG|APP_URL|BACKUP_LOG_PATH)='` mostra `production`, `false`, o `<IP-FIXO>` e o caminho sem aspas (a conferência completa é no passo 5).
+
+---
+
+## 5. Dependências, banco e admin (F5-027)
+
+No PowerShell como administrador, num **console interativo** (o seed pede a senha do admin):
+
+```powershell
+Set-Location C:\apps\sistema-estoque
+composer install --no-dev --optimize-autoloader
+php artisan key:generate --force
+php artisan migrate --force
+php artisan db:seed --force
+php artisan optimize
+```
+
+- O `composer install` já roda `filament:upgrade`, que publica os assets do Filament.
+- O `DatabaseSeeder` chama só `RolesAndPermissionsSeeder` e `AdminUserSeeder` (sem factory: o Faker não vem com `--no-dev`). O admin (nome, e-mail, senha de 12+ caracteres) é **o dono ou quem ele indicar**, e ele mesmo digita a senha.
+- `php artisan optimize` **só no cliente** (nunca no desenvolvimento). **Toda mudança no `.env` exige `php artisan optimize` de novo**, senão o Laravel segue com a configuração em cache.
+
+**Pronto:** `php artisan about` mostra `Environment: production`, `Debug Mode: OFF`, `URL: <IP-FIXO>:8080`, `Timezone: America/Sao_Paulo`, `Locale: pt_BR` e `Config: CACHED`; `php artisan migrate:status` mostra todas como `Ran`; `php artisan config:show backup` mostra o `log_path` do `.env`.
+
+---
+
+## 6. Conta `svc-estoque` e permissões NTFS (6.3, itens 1 e 2; F5-028)
+
+### 6.1. Conta de serviço
+
+```powershell
+New-LocalUser -Name svc-estoque -Password (Read-Host -AsSecureString "Senha da svc-estoque") -PasswordNeverExpires -UserMayNotChangePassword -Description "Conta de servico do Sistema Estoque"
+Add-LocalGroupMember -SID S-1-5-32-545 -Member svc-estoque
+```
+
+A senha é forte, digitada no prompt e guardada no cofre do dono (será pedida nos passos 7, 10 e 11). `S-1-5-32-545` é o grupo `Usuários` (o SID não depende do idioma do Windows).
+
+**Pronto:** `Get-LocalUser svc-estoque | Select-Object Enabled, PasswordExpires, UserMayChangePassword` mostra `True`, vazio e `False`; `Get-LocalGroupMember -SID S-1-5-32-545 | Select-String svc-estoque` acha a conta; `Get-LocalGroupMember -SID S-1-5-32-544 | Select-String svc-estoque` **não** acha.
+
+### 6.2. Permissões (tabela da 6.3)
+
+`*S-1-5-32-544` = Administradores, `*S-1-5-18` = SYSTEM, `*S-1-5-32-545` = Usuários. Nunca usar "Negar" para `Usuários` (a `svc-estoque` está nesse grupo).
+
+```powershell
+# Código: só administradores e SYSTEM; svc-estoque lê e executa, e modifica só storage e bootstrap\cache
+icacls C:\apps /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
+icacls C:\apps\sistema-estoque /grant "svc-estoque:(OI)(CI)RX"
+icacls C:\apps\sistema-estoque\storage /grant "svc-estoque:(OI)(CI)M"
+icacls C:\apps\sistema-estoque\bootstrap\cache /grant "svc-estoque:(OI)(CI)M"
+
+# PHP e Apache: ninguém altera; Usuários (e com ele a svc-estoque) só lê e executa
+icacls C:\php84 /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
+icacls C:\Apache24 /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
+icacls C:\Apache24\logs /grant "svc-estoque:(OI)(CI)M"
+
+# Dados (gnupg, tmp, php-tmp, logs, pgpass.conf): só svc-estoque, administradores e SYSTEM
+icacls C:\ProgramData\SistemaEstoque /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "svc-estoque:(OI)(CI)M"
+
+# Backups (já cifrados): Usuários só atravessa C:\Backups e lê SistemaEstoque (para o Google Drive ou o OneDrive)
+icacls C:\Backups /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:RX"
+icacls C:\Backups\SistemaEstoque /grant "svc-estoque:(OI)(CI)M" "*S-1-5-32-545:(OI)(CI)R"
+```
+
+**Pronto** (conferir a saída de cada `icacls <pasta>`):
+- `icacls C:\apps\sistema-estoque\.env`: Administradores e SYSTEM `(F)`, `svc-estoque` `(RX)` herdado, e **nenhum** `Usuários autenticados` nem `Usuários`;
+- `icacls C:\apps\sistema-estoque\storage\logs` e `icacls C:\apps\sistema-estoque\bootstrap\cache`: `svc-estoque` `(M)`;
+- `icacls C:\php84` e `icacls C:\Apache24`: sem `Usuários autenticados`; `icacls C:\Apache24\logs`: `svc-estoque` `(M)`;
+- `icacls C:\ProgramData\SistemaEstoque\tmp`: só Administradores, SYSTEM e `svc-estoque`;
+- `icacls C:\Backups\SistemaEstoque\diario`: `svc-estoque` `(M)` e `Usuários` `(R)`.
+
+---
+
+## 7. Apache como serviço (6.2, item 6; F5-028, F5-055)
+
+### 7.1. Configuração
+
+```powershell
+Copy-Item C:\apps\sistema-estoque\deploy\windows\apache-sistema-estoque.cliente.conf C:\Apache24\conf\extra\sistema-estoque.conf
+notepad C:\Apache24\conf\httpd.conf
+```
+
+No `httpd.conf`: comentar `Listen 80` (vira `#Listen 80`) e acrescentar no **fim** a linha `Include conf/extra/sistema-estoque.conf`. O modelo já traz `Listen 8080` (todas as interfaces, não `127.0.0.1`), `ServerName`, `mod_rewrite`, o módulo do PHP e os logs em `C:/Apache24/logs`. Não descomentar o `LoadModule rewrite_module` do `httpd.conf` (ele já está no modelo).
+
+**Pronto:** `C:\Apache24\bin\httpd.exe -t` mostra `Syntax OK`.
+
+### 7.2. Serviço com a conta `svc-estoque`
+
+```powershell
+C:\Apache24\bin\httpd.exe -k install -n "Apache2.4"
+Set-Service Apache2.4 -StartupType Automatic
+services.msc
+```
+
+Em `services.msc`: Apache2.4 > Propriedades > Fazer logon > **Esta conta**: `.\svc-estoque` e a senha (digitada). Essa tela dá à conta o direito "Fazer logon como serviço" (o Windows 11 Home não tem `secpol.msc`).
+
+Recuperação (F5-055), para os dois serviços:
+
+```powershell
+sc.exe failure Apache2.4 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+sc.exe failure postgresql-x64-16 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service Apache2.4
+```
+
+**Pronto:**
+- `Get-CimInstance Win32_Service -Filter "Name='Apache2.4' or Name='postgresql-x64-16'" | Select-Object Name, StartName, StartMode, State` mostra o Apache com `.\svc-estoque`, os dois `Auto` e `Running`;
+- `sc.exe qfailure Apache2.4` e `sc.exe qfailure postgresql-x64-16` mostram `RESTART`;
+- `(Invoke-WebRequest http://localhost:8080/admin/login -UseBasicParsing).StatusCode` é `200`, e o login do admin funciona no navegador, com o tema carregado;
+- extensões **no Apache**: `Set-Content C:\apps\sistema-estoque\public\info-temp.php '<?php phpinfo();'`, abrir `http://localhost:8080/info-temp.php`, conferir `pdo_pgsql`, `intl`, `mbstring` e `Thread Safety enabled`, e **apagar logo**: `Remove-Item C:\apps\sistema-estoque\public\info-temp.php`;
+- `C:\Apache24\logs\error.log` sem erros de permissão ou de DLL.
+
+---
+
+## 8. Rede e firewall (F5-058; verificações F5-003 e F5-004)
+
+```powershell
+Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
+```
+
+Se a rede da oficina aparecer como `Public`: `Set-NetConnectionProfile -InterfaceAlias "<nome do adaptador>" -NetworkCategory Private`.
+
+```powershell
+New-NetFirewallRule -DisplayName "Sistema Estoque 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Program "C:\Apache24\bin\httpd.exe" -Profile Private -Action Allow
+```
+
+A porta 5432 **não** é liberada.
+
+**Pronto:**
+- `Get-NetConnectionProfile` mostra `Private`;
+- `Get-NetFirewallApplicationFilter -Program "C:\Apache24\bin\httpd.exe" | Get-NetFirewallRule | Select-Object DisplayName, Action, Profile, Enabled` mostra só a regra acima (se aparecer uma regra `Block` criada pelo Windows para o `httpd.exe`, apagar);
+- de **outro PC** da rede: `http://<IP-FIXO>:8080` abre o login, e `Test-NetConnection <IP-FIXO> -Port 5432` dá `TcpTestSucceeded : False`.
+
+---
+
+## 9. Contas de uso diário (F5-059)
+
+Quem usa o PC no balcão entra numa conta **Padrão**. A conta administradora fica só para manutenção, com senha no cofre do dono.
+
+```powershell
+New-LocalUser -Name balcao -FullName "Balcao" -Password (Read-Host -AsSecureString "Senha da conta do balcao")
+Add-LocalGroupMember -SID S-1-5-32-545 -Member balcao
+```
+
+(Se o cliente preferir conta Microsoft no balcão, criar por Configurações > Contas > Outros usuários e manter como Padrão.) Na conta do balcão: senha do Windows e bloqueio de tela (Configurações > Contas > Opções de entrada > "Se você estiver ausente": quando o PC despertar; e Personalização > Tela de bloqueio > Proteção de tela com "Ao reiniciar, exibir tela de logon", 10 minutos).
+
+**Pronto:** `Get-LocalGroupMember -SID S-1-5-32-544` **não** lista a conta do balcão; entrando nela, `Get-Content C:\apps\sistema-estoque\.env` e `Get-ChildItem C:\ProgramData\SistemaEstoque` dão "Acesso negado", e `Get-ChildItem C:\Backups\SistemaEstoque\diario` funciona.
+
+---
+
+## 10. Backup: chave, `pgpass.conf` e tarefa
+
+### 10.1. Chave pública no keyring do servidor (F5-032)
+
+```powershell
+& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --import E:\chave-backup-publica.asc
+& 'C:\Program Files\GnuPG\bin\gpgconf.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all
+```
+
+O `--kill all` não deixa processos e travas do gpg que impediriam a `svc-estoque` de usar o keyring.
+
+**Pronto (F5-006):** `& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --list-keys` mostra a `<IMPRESSAO-DIGITAL>`; `... --list-secret-keys` volta **vazio**; em seguida, `--kill all` de novo.
+
+### 10.2. `pgpass.conf` (F5-033)
+
+```powershell
+notepad C:\ProgramData\SistemaEstoque\pgpass.conf
+```
+
+Uma linha só (o Bloco de Notas do Windows 11 salva em UTF-8 **sem BOM**):
+
+```text
+127.0.0.1:5432:estoque:estoque_user:<senha do estoque_user>
+```
+
+Se a senha tiver `:` ou `\`, escrever `\:` e `\\` (a `libpq` exige o escape). O arquivo herda as permissões fechadas da pasta; a `libpq` no Windows não confere permissões, quem protege é o NTFS.
+
+**Pronto:**
+- `[IO.File]::ReadAllBytes('C:\ProgramData\SistemaEstoque\pgpass.conf')[0..2]` **não** é `239 187 191` (BOM);
+- `$env:PGPASSFILE = 'C:\ProgramData\SistemaEstoque\pgpass.conf'; & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -w -h 127.0.0.1 -U estoque_user -d estoque -c "SELECT 1"; Remove-Item Env:PGPASSFILE` devolve `1` **sem pedir senha** (`-w` falha em vez de pedir);
+- `icacls C:\ProgramData\SistemaEstoque\pgpass.conf` mostra só Administradores, SYSTEM e `svc-estoque`.
+
+### 10.3. Histórico do Agendador
+
+```powershell
+wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
+```
+
+**Pronto:** `wevtutil get-log Microsoft-Windows-TaskScheduler/Operational | Select-String enabled` mostra `true`.
+
+### 10.4. Tarefa `SistemaEstoque - backup` (F5-037, F5-048 a F5-052)
+
+`scripts\backup-db.ps1` (Windows PowerShell 5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente: `$PgBin`, `$GpgExe`, `$GpgHome`, `$Dados` (`C:\ProgramData\SistemaEstoque`), `$Backups` (`C:\Backups\SistemaEstoque`), `$App` (`C:\apps\sistema-estoque`), `$Destinatario` e `$OneDrive` (opcional). No cliente só se passa `-Destinatario` (e `-OneDrive`, se for o caso, passo 12); `$Agora` é só para o teste da retenção e nunca vai na tarefa.
+
+```powershell
+$cred = Get-Credential -UserName "$env:COMPUTERNAME\svc-estoque" -Message "Senha da conta svc-estoque"
+$cfg = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+$gat = @((New-ScheduledTaskTrigger -Daily -At '12:30'), (New-ScheduledTaskTrigger -Daily -At '17:45'))
+$acao = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\backup-db.ps1 -Destinatario <IMPRESSAO-DIGITAL>'
+Register-ScheduledTask -TaskName 'SistemaEstoque - backup' -Action $acao -Trigger $gat -Settings $cfg -User $cred.UserName -Password $cred.GetNetworkCredential().Password -RunLevel Limited
+Remove-Variable cred
+```
+
+- A senha é digitada na janela do `Get-Credential`; registrar a tarefa com senha armazenada dá à conta o direito "Fazer logon como trabalho em lotes" e faz a tarefa rodar **com ou sem login** (sem "Não armazenar senha").
+- Sem "Iniciar em" (F5-052): o script usa só caminhos completos.
+- Equivalente pela tela (`taskschd.msc`), se preferir: as opções da 6.3, item 4.
+
+Primeira execução **pelo Agendador** (nunca rodar o script como administrador: deixa travas do gpg no keyring):
+
+```powershell
+Start-ScheduledTask -TaskName 'SistemaEstoque - backup'
+```
+
+**Pronto** (esperar 1 a 2 minutos):
+- `Get-ScheduledTaskInfo -TaskName 'SistemaEstoque - backup' | Select-Object LastRunTime, LastTaskResult, NextRunTime` mostra o horário de agora, `0` e o próximo 12:30 ou 17:45;
+- `Get-Content C:\ProgramData\SistemaEstoque\logs\backup.log -Tail 1` mostra `<data-hora> OK estoque_AAAA-MM-DD_HHMM.tar.gpg`;
+- o arquivo está em `C:\Backups\SistemaEstoque\diario\`, e `Get-ChildItem C:\ProgramData\SistemaEstoque\tmp` volta vazio (nada em claro);
+- `(Get-ScheduledTask 'SistemaEstoque - backup').Settings | Select-Object MultipleInstances, ExecutionTimeLimit, DisallowStartIfOnBatteries, StopIfGoingOnBatteries, StartWhenAvailable` mostra `IgnoreNew`, `PT30M`, `False`, `False`, `True`;
+- no painel, como `admin`, o widget de backup mostra "Último backup: dd/mm/aaaa hh:mm".
+
+---
+
+## 11. Tarefa do `schedule` e exportação (F5-037, F5-043 a F5-047, F5-053)
+
+```powershell
+$cred = Get-Credential -UserName "$env:COMPUTERNAME\svc-estoque" -Message "Senha da conta svc-estoque"
+$cfg = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$gat = New-ScheduledTaskTrigger -AtStartup
+$gat.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)).Repetition
+$acao = New-ScheduledTaskAction -Execute 'C:\php84\php.exe' -Argument 'C:\apps\sistema-estoque\artisan schedule:run' -WorkingDirectory 'C:\apps\sistema-estoque'
+Register-ScheduledTask -TaskName 'SistemaEstoque - schedule' -Action $acao -Trigger $gat -Settings $cfg -User $cred.UserName -Password $cred.GetNetworkCredential().Password -RunLevel Limited
+Remove-Variable cred
+```
+
+O Laravel dispara o `firearms:reconcile` todo dia às 12:00 a partir desta tarefa.
+
+**Pronto (antes de reiniciar):** `(Get-ScheduledTask 'SistemaEstoque - schedule').Triggers[0].Repetition | Select-Object Interval, Duration` mostra `PT1M` e `Duration` **vazio** (por tempo indeterminado). Se aparecer uma duração, corrigir em `taskschd.msc` (gatilho > "por: Indefinidamente").
+
+### 11.1. Exportar o XML das duas tarefas (F5-053)
+
+```powershell
+Export-ScheduledTask -TaskName 'SistemaEstoque - schedule' | Out-File -Encoding UTF8 E:\tarefa-schedule.cliente.xml
+Export-ScheduledTask -TaskName 'SistemaEstoque - backup' | Out-File -Encoding UTF8 E:\tarefa-backup.cliente.xml
+```
+
+O XML não tem senha (só a conta). **No PC de desenvolvimento**, copiar os dois para `deploy/windows/`, trocar o nome do PC, o SID da conta, a impressão digital e qualquer caminho de perfil por marcadores (`<PC>`, `svc-estoque`, `<IMPRESSAO-DIGITAL>`, `<pasta-OneDrive>`), porque o repositório é público, e fazer commit numa branch. **Nunca commitar no cliente.**
+
+### 11.2. Reiniciar o Windows
+
+O gatilho "Ao iniciar o sistema" só passa a valer depois de um reinício.
+
+**Pronto:** depois do reinício, **sem ninguém logar** (testar de outro PC que `http://<IP-FIXO>:8080` abre, F5-003); depois, logado como administrador, `Get-ScheduledTaskInfo -TaskName 'SistemaEstoque - schedule' | Select-Object LastRunTime, LastTaskResult, NextRunTime` mostra `0` e a próxima execução no máximo 1 minuto à frente.
+
+---
+
+## 12. Nuvem e cópia offline (F5-034, F5-035)
+
+A nuvem só recebe arquivos **já cifrados**, e os dois clientes de sincronização só enviam com a **conta do balcão logada** (o backup é gerado sem login e sobe quando o expediente abre a sessão; envio sem login exigiria `rclone`, fora da v1).
+
+**Google Drive para computador** (na conta do balcão): Preferências > Meu computador > Adicionar pasta > `C:\Backups\SistemaEstoque`, "Sincronizar com o Google Drive". O Drive guarda versões dos arquivos.
+
+**OneDrive** (na conta do balcão, entrando com a conta Microsoft do dono): ele só sincroniza a própria pasta. Como administrador:
+
+```powershell
+New-Item -ItemType Directory "C:\Users\balcao\OneDrive\Backups-SistemaEstoque"
+icacls "C:\Users\balcao\OneDrive\Backups-SistemaEstoque" /grant "svc-estoque:(OI)(CI)M"
+```
+
+e acrescentar `-OneDrive "C:\Users\balcao\OneDrive\Backups-SistemaEstoque"` aos argumentos da tarefa de backup (`taskschd.msc` > `SistemaEstoque - backup` > Ações > Editar; a senha da `svc-estoque` é pedida ao salvar). O script espelha a pasta de backups lá **depois da retenção** (`robocopy /MIR`), para a retenção valer também na nuvem. Exportar de novo o XML (11.1).
+
+**Pronto:** depois do próximo backup, o `.tar.gpg` aparece no site do Google Drive ou do OneDrive, e na pasta da nuvem só existem arquivos `.tar.gpg`.
+
+**Cópia 3, offline (F5-035):** combinar com o dono uma cópia semanal ou mensal para um HD externo guardado desligado (HD em `F:\`, como administrador):
+
+```powershell
+robocopy C:\Backups\SistemaEstoque F:\SistemaEstoque /E /R:2 /W:5
+```
+
+**Pronto:** `$LASTEXITCODE` menor que 8, e `Get-ChildItem F:\SistemaEstoque -Recurse -Filter *.tar.gpg` lista os backups. Anotar a data da primeira cópia.
+
+---
+
+## 13. Energia, Windows Update e criptografia
+
+### 13.1. Energia sem suspensão nem hibernação (F5-056)
+
+```powershell
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+powercfg /hibernate off
+```
+
+O `/hibernate off` também desliga a **Inicialização rápida**, que transformaria "desligar" em hibernar e impediria o gatilho "Ao iniciar o sistema" do `schedule` de disparar no dia seguinte.
+
+**Pronto:** `powercfg /a` diz que a hibernação e a Inicialização rápida **não estão disponíveis**; `powercfg /q SCHEME_CURRENT SUB_SLEEP STANDBYIDLE` mostra `0x00000000` em "Índice de Configuração de Energia CA Atual".
+
+### 13.2. Windows Update
+
+Configurações > Windows Update > Opções avançadas > **Horário ativo**: manual, cobrindo o expediente.
+
+**Pronto:** a tela mostra o horário combinado.
+
+### 13.3. Criptografia do dispositivo (F5-060)
+
+Configurações > Privacidade e segurança > **Criptografia do dispositivo** > Ativar (só aparece se o hardware suportar). A chave de recuperação vai para a conta Microsoft de quem ativou: ativar logado com a conta Microsoft do **dono**.
+
+**Pronto:** `manage-bde -status C:` mostra a proteção ativada; `manage-bde -protectors -get C: -Type RecoveryPassword` mostra um ID que é o mesmo listado em account.microsoft.com/devices/recoverykey, e a chave também está anotada no cofre do dono. Sem ela, troca de placa-mãe ou de TPM tranca o disco.
+
+**Se o hardware não suportar:** o cliente aceita o risco "PC roubado" por escrito, e isso fica registrado em `docs/lgpd.md` (pelo PC de desenvolvimento, com commit).
+
+### 13.4. Wi-Fi de visitantes (F5-061)
+
+Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (ou não existe). É a condição do HTTP sem TLS (D7, arquitetura 4.4).
+
+**Pronto:** um celular no Wi-Fi de visitantes **não** abre `http://<IP-FIXO>:8080`. Se abrir e não der para isolar, registrar e planejar HTTPS no Apache (`mod_ssl`) antes de seguir.
+
+---
+
+## 14. Usuários do sistema e armas na bancada
+
+### 14.1. Um login por pessoa (F5-029)
+
+No painel, como `admin`: **Usuários > Novo usuário**, um para cada pessoa, com o papel combinado (`admin`, `operator` ou `viewer`). Login individual, nunca compartilhado (o DPA-BASE também exige). A própria pessoa digita a senha.
+
+**Pronto:** cada pessoa entra com o próprio login, e o `viewer` vê CPF e série mascarados.
+
+### 14.2. Armas que já estão na bancada (F5-063, decisão 10)
+
+Para cada arma: **Registrar entrada** normal, com "**Em custódia desde DD/MM/AAAA.**" no começo do serviço solicitado (a data de entrada no sistema é sempre a de hoje). Nas que a oficina **já lançou no DPA-BASE** antes da implantação, abrir a OS e marcar **"Lançado no DPA-BASE (entrada)"** (com o protocolo, se houver), senão o operador lança de novo.
+
+**Pronto:** o relatório 1 ("Armas presentes agora") tem o mesmo número de armas que a bancada; o widget de pendências do DPA-BASE lista só as que ainda não foram lançadas na PF.
+
+---
+
+## 15. Ensaio de restauração e falha provocada
+
+### 15.1. Primeiro teste de restauração, com o dono (F5-008)
+
+`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente para o `bin` do PostgreSQL, o `gpg.exe`, o `php.exe` e o código, e recebe o **arquivo de backup** e o **caminho da chave privada** (nomes exatos no `param()`; `Get-Help` mostra). Ele limpa sobras de testes anteriores (`%TEMP%\restore-estoque*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária fora da pasta sincronizada com keyring descartável, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
+
+Com o pendrive da chave privada em `E:\`, PowerShell como administrador:
+
+```powershell
+Get-Help C:\apps\sistema-estoque\scripts\restore-test.ps1
+$ultimo = (Get-ChildItem C:\Backups\SistemaEstoque\diario\*.tar.gpg | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\restore-test.ps1 <parâmetro do arquivo> $ultimo <parâmetro da chave> E:\chave-backup-privada.asc
+```
+
+O dono digita a senha da chave privada (pinentry) e a do `postgres` quando pedidas. Depois, **retirar o pendrive** e guardá-lo no cofre.
+
+**Pronto:** o script termina com código 0, mostra a contagem de `owners`, `firearms`, `service_orders` e `firearm_movements` igual à do banco de produção e a conciliação **sem divergências**; `Get-ChildItem $env:TEMP -Directory -Filter 'restore-estoque*'` volta vazio; `& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -h 127.0.0.1 -U postgres -l` não lista `estoque_teste_restore`.
+
+### 15.2. Falha de backup provocada (F5-009)
+
+```powershell
+Stop-Service postgresql-x64-16
+Start-ScheduledTask -TaskName 'SistemaEstoque - backup'
+```
+
+Esperar a tarefa terminar e conferir. Depois, voltar ao normal:
+
+```powershell
+Start-Service postgresql-x64-16
+Start-ScheduledTask -TaskName 'SistemaEstoque - backup'
+```
+
+**Pronto:** com o banco parado, `Get-Content C:\ProgramData\SistemaEstoque\logs\backup.log -Tail 1` mostra uma linha `ERRO`, `LastTaskResult` é `1` e, no painel, o widget do `admin` **acende**; depois da segunda execução, a última linha é `OK` e o widget volta a mostrar "Último backup".
+
+---
+
+## 16. Cartaz e treinamento (F5-064, F5-065)
+
+- Imprimir o cartaz de `docs/cartaz-privacidade.md`, com os marcadores trocados pelos dados da oficina (o canal é o mesmo de `COMPANY_PRIVACY_CONTACT`), e fixar no balcão.
+- Treinar cada pessoa pelo roteiro de `docs/treinamento.md` (entrada, entrega, estorno, DPA-BASE, relatórios e o que o `viewer` vê), no próprio sistema.
+
+**Pronto:** cartaz visível no balcão; cada operador fez uma entrada e uma entrega de teste acompanhado, e o `admin` fez um estorno de teste. As OS de teste ficam estornadas, com o motivo "treinamento" (nada é apagado).
+
+---
+
+## 17. Rotina depois da implantação
+
+Resumo; o detalhe está na arquitetura 6.4 e 6.5.
+
+- **Todo mês:** teste de restauração (passo 15.1) e conferência de versões novas de PHP, Apache e PostgreSQL (RT-002). Cópia para o HD externo na frequência combinada (passo 12).
+- **Chave de backup:** renovar uns 2 meses antes do vencimento anotado no passo 0.3, fora do PC do cliente: importar a privada num keyring descartável, `gpg --quick-set-expire <IMPRESSAO-DIGITAL> 3y` e `gpg --quick-set-expire <IMPRESSAO-DIGITAL> 3y '*'`, exportar a pública de novo e reimportar no servidor (passo 10.1). A impressão digital não muda.
+
+**Antes de qualquer atualização (RT-016 a RT-018):**
+1. Backup **pelo Agendador** (`Start-ScheduledTask -TaskName 'SistemaEstoque - backup'`); esperar `LastTaskResult` `0` e conferir que o horário e a linha `OK` no `backup.log` são **desta** execução.
+2. `Disable-ScheduledTask -TaskName 'SistemaEstoque - schedule'` e `Disable-ScheduledTask -TaskName 'SistemaEstoque - backup'`.
+3. `Stop-Service Apache2.4`.
+
+**Atualizar:**
+
+| O quê | Como | Atenção |
+|---|---|---|
+| Código (Laravel e pacotes, RT-033, D18) | `composer update` só no desenvolvimento, com os testes passando e publicado na `main`. No cliente: `git -C C:\apps\sistema-estoque pull --ff-only`, depois, em `C:\apps\sistema-estoque`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force` e `php artisan optimize` | Conferir as permissões de `storage\` e `bootstrap\cache\` (passo 6.2). Nunca commitar no cliente |
+| PHP 8.4.x (RT-024) | Apagar o `C:\php84-anterior` da atualização passada; renomear `C:\php84` para `C:\php84-anterior`; extrair o zip TS novo em `C:\php84`; copiar de volta o `php.ini`; `C:\php84\php.exe -m` | Reaplicar `icacls C:\php84 ...` do passo 6.2. Suporte do 8.4 até 31/12/2028 |
+| Apache 2.4.x (RT-028) | Antes, instalar o Visual C++ v14 x64 mais recente. Mesmo rito de pastas, preservando `conf\httpd.conf` e `conf\extra\sistema-estoque.conf`; `C:\Apache24\bin\httpd.exe -t` | Reaplicar `icacls C:\Apache24 ...` e o Modificar em `logs\` (passo 6.2) |
+| PostgreSQL 16.x | Instalador EDB novo por cima | Versão principal (17) fica fora da v1. Suporte do 16 até nov/2028 |
+
+**Depois (RT-036 a RT-039):** `Enable-ScheduledTask` nas duas tarefas; **reiniciar o Windows**; conferir que a próxima execução do `schedule` está no máximo 1 minuto à frente e testar o login; registrar data e versões em `docs/atualizacoes.md` (no PC de desenvolvimento).
+
+---
+
+## 18. Pronto para uso
+
+A Fase 5 termina quando **todas** estas verificações passam no PC do cliente (F5-066):
+
+- [ ] **F5-003:** depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `http://<IP-FIXO>:8080`.
+- [ ] **F5-004:** de outro PC, `Test-NetConnection <IP-FIXO> -Port 5432` falha.
+- [ ] **F5-005:** os backups das 12:30 e das 17:45 aparecem em `C:\Backups\SistemaEstoque\diario\`, cifrados (`.tar.gpg`), com linhas `OK` no `backup.log`, e chegam na nuvem.
+- [ ] **F5-006:** `& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --list-secret-keys` volta vazio; logo depois, `& 'C:\Program Files\GnuPG\bin\gpgconf.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all`.
+- [ ] **F5-007:** o `firearms:reconcile` das 12:00 rodou: `$env:PGPASSFILE = 'C:\ProgramData\SistemaEstoque\pgpass.conf'; & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -w -h 127.0.0.1 -U estoque_user -d estoque -c "SELECT ran_at, status, discrepancies_found FROM firearm_reconciliations ORDER BY ran_at DESC LIMIT 1"; Remove-Item Env:PGPASSFILE` mostra uma linha de hoje, depois das 12:00.
+- [ ] **F5-008:** o primeiro teste de restauração passou sem divergências, feito junto com o dono (passo 15.1).
+- [ ] **F5-009:** a falha de backup provocada acendeu o aviso para o `admin`, e ele apagou depois do backup seguinte (passo 15.2).
+- [ ] Serviços `Apache2.4` (como `svc-estoque`) e `postgresql-x64-16` em Automático, com recuperação (passo 7).
+- [ ] Tarefas `SistemaEstoque - schedule` e `SistemaEstoque - backup` como `svc-estoque`, com `LastTaskResult` `0`; XML exportado e levado ao repositório (passo 11.1).
+- [ ] `php artisan about`: `production`, `Debug Mode: OFF`, `Config: CACHED` (passo 5).
+- [ ] Permissões NTFS conferidas; a conta do balcão é Padrão e não lê `.env`, `pgpass.conf` nem `tmp\` (passos 6 e 9).
+- [ ] Energia sem suspensão nem hibernação, Inicialização rápida desligada, horário ativo do Windows Update (passo 13).
+- [ ] Criptografia do dispositivo ativa com a chave de recuperação no cofre, ou aceite de risco registrado em `docs/lgpd.md` (passo 13.3).
+- [ ] Wi-Fi de visitantes isolado (passo 13.4).
+- [ ] Chave privada, certificado de revogação e senha da chave no cofre do dono e no pendrive offline; vencimento anotado (passo 0.3).
+- [ ] Usuários individuais criados; armas da bancada registradas e as já lançadas marcadas no DPA-BASE (passo 14).
+- [ ] Cartaz de privacidade no balcão e treinamento feito (passo 16).

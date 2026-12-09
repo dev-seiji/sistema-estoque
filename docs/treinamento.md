@@ -1,0 +1,73 @@
+# Treinamento da oficina
+
+Roteiro curto para ensinar cada pessoa, no próprio sistema, no dia da implantação (`docs/implantacao.md`, passo 16). Cada um entra com o **próprio login**: nunca usar o login de outra pessoa nem deixar a tela aberta ao sair do balcão.
+
+O sistema é o controle interno da oficina. **O livro físico e o DPA-BASE da Polícia Federal continuam obrigatórios.**
+
+## Quem faz o quê
+
+| Tarefa | Admin | Operador | Consulta (viewer) |
+|---|:---:|:---:|:---:|
+| Registrar entrada e saída, imprimir termos | Sim | Sim | Não |
+| Marcar "Lançado no DPA-BASE" | Sim | Sim | Não |
+| Estornar (corrigir um registro errado) | Sim | Não | Não |
+| Relatórios | Todos | Todos | Só 1, 3 e 4, em planilha, com dados escondidos |
+| Criar usuários, arquivar e restaurar cadastros | Sim | Não | Não |
+
+## 1. Entrada (operador)
+
+1. **Ordens de serviço > Registrar entrada.**
+2. Escolha o dono. Se for a primeira vez dele, clique em **Novo proprietário** (CPF ou CNPJ; se for empresa, nome e CPF do responsável).
+3. Preencha a arma: marca, modelo, calibre, **número de série**, registro SINARM/SIGMA, CRAF.
+   - **Arma sem número de série, ilegível ou raspado: o sistema não aceita.** A oficina recusa a arma e comunica a PF.
+   - Se aparecer "peça ao administrador para restaurar o cadastro", a arma tem ficha arquivada: chame o admin.
+4. Guia ou porte: tipo, número, emissor, validade. Com guia, a oficina **fica com a guia**; com porte, **arquiva uma cópia**. Marque "Guia retida / cópia arquivada".
+5. Escreva o serviço pedido e salve.
+6. Imprima o **Termo de recebimento**, colha a assinatura do cliente e assine. O cliente leva uma via (o aviso de privacidade está no rodapé).
+7. Lance a entrada no **DPA-BASE** (site da PF) e, de volta à OS, clique em **Lançado no DPA-BASE (entrada)** (protocolo, se tiver).
+8. Mais de uma arma do mesmo dono: uma OS por arma, com **Nova OS para o mesmo dono**.
+
+## 2. Entrega (operador)
+
+1. Abra a OS (busque pelo código, pela série ou pelo dono) e clique em **Registrar saída**.
+2. **Só o dono retira** (ou o responsável, se o dono for empresa). O sistema confere o CPF de quem retira: se não bater, não entrega.
+3. Preencha o serviço realizado, nome, CPF e documento de quem retira, e a guia de retorno, se houver.
+4. Imprima o **Termo de entrega** e colha as assinaturas.
+5. Lance a saída no DPA-BASE e clique em **Lançado no DPA-BASE (saída)**.
+
+## 3. Estorno (só admin)
+
+Para corrigir um registro feito errado. Nada é apagado: o estorno fica no livro com o motivo.
+
+1. Abra a OS e clique em **Estornar** (ou **Estornar e Duplicar**, que já abre uma OS nova com os dados para corrigir).
+2. Escreva o motivo (pelo menos 10 caracteres).
+3. Só dá para estornar o **último movimento** da arma.
+4. Se aquele movimento já estava lançado no DPA-BASE, a OS aparece como **correção pendente**: corrija no site da PF e clique em **Corrigido no DPA-BASE**.
+
+## 4. DPA-BASE todo dia
+
+No painel, o quadro **Pendente no DPA-BASE** lista, da mais antiga para a mais nova, as entradas, saídas e correções que ainda não foram lançadas na PF. **Deixar de lançar pode levar ao descredenciamento.** A meta é o quadro vazio no fim do dia.
+
+## 5. Relatórios
+
+Em **Relatórios**:
+
+1. **Armas presentes agora**: para a vistoria da PF.
+2. **Livro de entrada e saída**: escolha o período (até 31 dias) e imprima o PDF, com páginas numeradas e espaço para rubrica.
+3. **Histórico por proprietário**: todas as OS de um dono.
+4. **Histórico por número de série**: todas as passagens de uma arma.
+
+Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem WhatsApp, e apague do PC quando não precisar mais.
+
+## 6. O que a consulta (viewer) vê
+
+- Vê armas, donos e OS, mas com **CPF, documentos, série, CRAF e guia escondidos** (aparecem só os últimos números) e **sem telefone, e-mail e endereço**.
+- Pode buscar por CPF ou série: vê só se existe, sempre escondido.
+- **Não** registra entrada nem saída, **não** imprime termos nem o livro, e só baixa os relatórios 1, 3 e 4 em planilha, com os dados escondidos.
+
+## 7. Painel do admin
+
+- **Último backup:** o quadro mostra a data do último backup. **Se ficar vermelho**, o backup falhou ou está atrasado: avise quem cuida do sistema no mesmo dia.
+- **Conciliação:** todo dia às 12:00 o sistema confere se as armas "na oficina" batem com o livro. Se apontar divergência, confira a bancada.
+- Pedidos de clientes sobre os próprios dados (o canal do cartaz) chegam ao admin (`docs/lgpd.md`).
+- Incidente (PC roubado, acesso indevido, backup vazado): avisar o dono **no mesmo dia** (`docs/lgpd.md`).

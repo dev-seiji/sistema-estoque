@@ -1,6 +1,6 @@
 # Instruções do projeto — Sistema Estoque
 
-Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D17), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
+Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D18), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
 
 ## Stack (DECISOES.md D10)
 
@@ -20,7 +20,7 @@ Tudo fica dentro de `<pasta-do-projeto>`, a pasta que contém `sistema-estoque\`
 
 - Ferramentas em `..\ambiente\`: `php84`, `Apache24`, `pgsql` (dados em `pgdata`), `GnuPG`, `composer`. Cache do Composer, temporários e logs ficam em `..\ambiente\composer` e `..\ambiente\dados`.
 - PostgreSQL 16 escuta só em `127.0.0.1`/`::1`, porta 5432. Bancos `estoque` e `estoque_test`, dono `estoque_user`.
-- Apache em `http://localhost:8080` (só esta máquina). Configuração do projeto em `..\ambiente\Apache24\conf\extra\sistema-estoque.conf` (modelo em `deploy/windows/`, com caminhos de exemplo).
+- Apache em `http://localhost:8080` (só esta máquina). Configuração do projeto em `..\ambiente\Apache24\conf\extra\sistema-estoque.conf` (modelo em `deploy/windows/apache-sistema-estoque.portatil.conf`, com caminhos de exemplo; o do cliente é `apache-sistema-estoque.cliente.conf`).
 - No PowerShell, versões com `^` vão entre aspas e com `--%`: `composer --% require "pacote:^1.0"`.
 - **Não rodar `php artisan optimize` no desenvolvimento** (só no PC do cliente, Fase 5).
 
