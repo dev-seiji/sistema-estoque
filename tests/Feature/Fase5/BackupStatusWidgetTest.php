@@ -1,0 +1,133 @@
+<?php
+
+use App\Filament\Widgets\BackupStatusWidget;
+use App\Models\User;
+use Carbon\Carbon;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $this->admin = User::factory()->create()->assignRole('admin');
+    $this->log = storage_path('framework/testing/backup-'.uniqid().'.log');
+    config(['backup.log_path' => $this->log]);
+    // Quarta-feira, 09/12/2026.
+    Carbon::setTestNow(Carbon::parse('2026-12-09 10:00', 'America/Sao_Paulo'));
+});
+
+afterEach(function () {
+    @unlink($this->log);
+    Carbon::setTestNow();
+});
+
+function bkLog(string $path, string $conteudo): void
+{
+    @mkdir(dirname($path), 0777, true);
+    file_put_contents($path, $conteudo);
+}
+
+function bkWidget(User $admin)
+{
+    return Livewire::actingAs($admin)->test(BackupStatusWidget::class);
+}
+
+describe('quem vê', function () {
+    it('só o admin', function () {
+        foreach (['admin' => true, 'operator' => false, 'viewer' => false] as $papel => $ve) {
+            $this->actingAs(User::factory()->create()->assignRole($papel));
+            expect(BackupStatusWidget::canView())->toBe($ve, $papel);
+        }
+        $this->actingAs(User::factory()->create());
+        expect(BackupStatusWidget::canView())->toBeFalse();
+    });
+
+    it('o painel mostra o widget ao admin e esconde do operador e do viewer', function () {
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSeeLivewire(BackupStatusWidget::class);
+        foreach (['operator', 'viewer'] as $papel) {
+            $this->actingAs(User::factory()->create()->assignRole($papel))->get('/admin')->assertOk()
+                ->assertDontSeeLivewire(BackupStatusWidget::class);
+        }
+    });
+});
+
+describe('alerta (perigo)', function () {
+    it('log ausente', function () {
+        bkWidget($this->admin)->assertSee('Log do backup não encontrado')->assertDontSee('Último backup:');
+    });
+
+    it('log ilegível (o caminho é uma pasta)', function () {
+        config(['backup.log_path' => storage_path('framework/testing')]);
+        bkWidget($this->admin)->assertSee('Log do backup não encontrado');
+    });
+
+    it('sem nenhuma linha OK', function (string $conteudo) {
+        bkLog($this->log, $conteudo);
+        bkWidget($this->admin)->assertSee('Nenhum backup concluído no log');
+    })->with([
+        'vazio' => [''],
+        'só erros' => ["2026-12-09T12:30:05-03:00 ERRO pg_dump saiu com codigo 1\n"],
+        'só lixo' => ["qualquer coisa\n\n2026-13-45T99:00:00-03:00 OK x\n"],
+    ]);
+
+    it('a última linha é ERRO, mesmo com OK antes no mesmo dia', function () {
+        bkLog($this->log, "2026-12-09T08:00:00-03:00 OK estoque_2026-12-09_0800.tar.gpg\n2026-12-09T09:45:02-03:00 ERRO pg_dump saiu com codigo 1\n");
+        bkWidget($this->admin)->assertSee('O último backup falhou')->assertSee('pg_dump saiu com codigo 1');
+    });
+
+    it('último OK antes do início do dia útil anterior', function () {
+        bkLog($this->log, "2026-12-07T23:59:00-03:00 OK estoque_2026-12-07_2359.tar.gpg\n");
+        bkWidget($this->admin)->assertSee('Backup atrasado')->assertSee('Último backup: 07/12/2026 23:59');
+    });
+
+    it('na segunda, OK de quinta já é atraso', function () {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:00', 'America/Sao_Paulo'));
+        bkLog($this->log, "2026-12-03T18:00:00-03:00 OK estoque_2026-12-03_1800.tar.gpg\n");
+        bkWidget($this->admin)->assertSee('Backup atrasado');
+    });
+});
+
+describe('ok', function () {
+    it('OK no dia útil anterior mostra a data e hora', function () {
+        bkLog($this->log, "2026-12-08T00:00:00-03:00 OK estoque_2026-12-08_0000.tar.gpg\n");
+        bkWidget($this->admin)->assertSee('Último backup: 08/12/2026 00:00')->assertDontSee('Backup atrasado');
+    });
+
+    it('na segunda, OK da sexta basta', function () {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:00', 'America/Sao_Paulo'));
+        bkLog($this->log, "2026-12-04T17:45:02-03:00 OK estoque_2026-12-04_1745.tar.gpg\n");
+        bkWidget($this->admin)->assertSee('Último backup: 04/12/2026 17:45')->assertDontSee('Backup atrasado');
+    });
+
+    it('mostra no fuso do app quando o log vem em UTC', function () {
+        bkLog($this->log, "2026-12-09T15:30:05+00:00 OK estoque.tar.gpg\n");
+        bkWidget($this->admin)->assertSee('Último backup: 09/12/2026 12:30');
+    });
+
+    it('ignora o BOM, CRLF, linhas em branco e malformadas', function () {
+        bkLog($this->log, "\u{FEFF}2026-12-09T12:30:05-03:00 OK estoque_2026-12-09_1230.tar.gpg\r\n\r\n   \r\nlixo ERRO sem data\r\nERRO\r\n");
+        bkWidget($this->admin)->assertSee('Último backup: 09/12/2026 12:30')->assertDontSee('falhou');
+    });
+
+    it('BOM na única linha OK é lido', function () {
+        bkLog($this->log, "\u{FEFF}2026-12-08T12:00:00-03:00 OK primeiro.tar.gpg\n");
+        expect(BackupStatusWidget::readLines($this->log))->toHaveCount(1)
+            ->and(BackupStatusWidget::readLines($this->log)[0]['message'])->toBe('primeiro.tar.gpg');
+    });
+});
+
+it('arquivo grande: lê só o final', function () {
+    $linha = "2026-12-01T12:00:00-03:00 OK estoque_antigo.tar.gpg\n";
+    $total = intdiv(BackupStatusWidget::TAIL_BYTES * 3, strlen($linha));
+    bkLog($this->log, "2026-12-01T08:00:00-03:00 OK primeira.tar.gpg\n".str_repeat($linha, $total)
+        ."2026-12-09T08:00:00-03:00 OK estoque_2026-12-09_0800.tar.gpg\n");
+
+    $linhas = BackupStatusWidget::readLines($this->log);
+    expect(filesize($this->log))->toBeGreaterThan(3 * BackupStatusWidget::TAIL_BYTES)
+        ->and(count($linhas))->toBeLessThanOrEqual(intdiv(BackupStatusWidget::TAIL_BYTES, strlen($linha)) + 1)
+        ->and(collect($linhas)->pluck('message'))->not->toContain('primeira.tar.gpg')
+        ->and(end($linhas)['message'])->toBe('estoque_2026-12-09_0800.tar.gpg');
+    bkWidget($this->admin)->assertSee('Último backup: 09/12/2026 08:00');
+});
