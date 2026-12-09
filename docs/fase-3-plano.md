@@ -18,7 +18,7 @@ Fonte da verdade: `decisoes-arquitetura.md` (4.1 a 4.4, 5.2, 5.3), `docs/lgpd.md
 - **Tema neutro (D14):** cor, logo e nome num único ponto (`config/company.php` + `AdminPanelProvider`), com padrão neutro. **Pendência aberta:** identidade visual aguardando a identidade visual do cliente.
 
 ## Como trabalhar
-- Subagentes em paralelo nas partes independentes, por exemplo: (A) Policies e testes de permissão; (B) Resources, telas e ações; (C) widgets, tema e eventos de login. Um contrato fixa nomes e assinaturas antes, como na Fase 2.
+- **Sempre com subagentes** (regra do `AGENTS.md`): partes independentes em paralelo, por exemplo: (A) Policies e testes de permissão; (B) Resources, telas e ações; (C) widgets, tema e eventos de login. Um contrato fixa nomes e assinaturas antes, como na Fase 2.
 - Ao fechar cada bloco, o agy revisa (bugs, falhas de permissão e vazamento de dado protegido) e o Codex confere a revisão do agy (`ambiente\scripts\revisar-fase.ps1`). As correções apontadas são aplicadas.
 
 ## A fase só termina quando

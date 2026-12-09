@@ -47,7 +47,7 @@ it('usa ON DELETE RESTRICT em todas as FKs, inclusive as dos pacotes', function 
     $fks = DB::select(
         "SELECT conrelid::regclass::text AS tabela, confrelid::regclass::text AS alvo, conname, confdeltype
            FROM pg_constraint
-          WHERE contype = 'f' AND connamespace = 'public'::regnamespace"
+          WHERE contype = 'f' AND connamespace = current_schema()::regnamespace"
     );
 
     expect($fks)->not->toBeEmpty();
@@ -83,7 +83,7 @@ it('grava os snapshots e os detalhes da conciliação em JSONB', function () {
 it('usa TIMESTAMPTZ em todas as datas e horas', function () {
     $semFuso = collect(DB::select(
         "SELECT table_name || '.' || column_name AS coluna FROM information_schema.columns
-          WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'"
+          WHERE table_schema = current_schema() AND data_type = 'timestamp without time zone'"
     ))->pluck('coluna');
 
     expect($semFuso->all())->toBe([]);
