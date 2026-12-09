@@ -35,7 +35,7 @@ No caminho:
 - seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 4 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
 - toda mudança passa pelo `php artisan test`: 675 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
-- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D18), antes de qualquer código;
+- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D19), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
 
 É código aberto, sob a licença MIT, e roda com software livre: PHP, PostgreSQL e Apache, direto no Windows. Ainda não há

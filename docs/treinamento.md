@@ -4,21 +4,27 @@ Roteiro curto para ensinar cada pessoa, no próprio sistema, no dia da implanta�
 
 O sistema é o controle interno da oficina. **O livro físico e o DPA-BASE da Polícia Federal continuam obrigatórios.**
 
+**Incidente (vale para todos, inclusive a consulta):** PC roubado, acesso indevido, login usado por outra pessoa ou backup vazado: avise o dono da oficina **no mesmo dia** (`docs/lgpd.md`).
+
+**Treino sem dados fictícios:** o livro é imutável e nada se apaga, então não se cria OS de teste. Pratique nas entradas e entregas reais, acompanhado.
+
 ## Quem faz o quê
 
 | Tarefa | Admin | Operador | Consulta (viewer) |
 |---|:---:|:---:|:---:|
 | Registrar entrada e saída, imprimir termos | Sim | Sim | Não |
-| Marcar "Lançado no DPA-BASE" | Sim | Sim | Não |
+| Marcar "Lançado" ou "Corrigido no DPA-BASE" | Sim | Sim | Não |
 | Estornar (corrigir um registro errado) | Sim | Não | Não |
 | Relatórios | Todos | Todos | Só 1, 3 e 4, em planilha, com dados escondidos |
 | Criar usuários, arquivar e restaurar cadastros | Sim | Não | Não |
+| Apagar contato (pedido do titular, LGPD) | Sim | Não | Não |
 
 ## 1. Entrada (operador)
 
 1. **Ordens de serviço > Registrar entrada.**
-2. Escolha o dono. Se for a primeira vez dele, clique em **Novo proprietário** (CPF ou CNPJ; se for empresa, nome e CPF do responsável).
-3. Preencha a arma: marca, modelo, calibre, **número de série**, registro SINARM/SIGMA, CRAF.
+2. Escolha o dono. Se for a primeira vez dele, clique no botão **`+`** ao lado do campo *Proprietário* (CPF ou CNPJ; se for empresa, nome e CPF do responsável).
+3. Preencha a arma: tipo, marca, modelo, calibre, **número de série**, registro SINARM/SIGMA, CRAF.
+   - **Arma que já tem ficha no sistema: a entrada não altera a ficha** (só troca o dono). Se tipo, modelo, calibre ou registro estiverem errados, corrija antes em **Armas**; o que for digitado de diferente na entrada é ignorado.
    - **Arma sem número de série, ilegível ou raspado: o sistema não aceita.** A oficina recusa a arma e comunica a PF.
    - Se aparecer "peça ao administrador para restaurar o cadastro", a arma tem ficha arquivada: chame o admin.
 4. Guia ou porte: tipo, número, emissor, validade. Com guia, a oficina **fica com a guia**; com porte, **arquiva uma cópia**. Marque "Guia retida / cópia arquivada".
@@ -39,7 +45,9 @@ O sistema é o controle interno da oficina. **O livro físico e o DPA-BASE da Po
 
 Para corrigir um registro feito errado. Nada é apagado: o estorno fica no livro com o motivo.
 
-1. Abra a OS e clique em **Estornar** (ou **Estornar e Duplicar**, que já abre uma OS nova com os dados para corrigir).
+1. Abra a OS e clique em **Estornar**.
+   - **Entrada errada** (OS aberta): **Estornar e Duplicar** estorna e já abre uma entrada nova com os dados para corrigir.
+   - **Saída errada** (a arma continua na oficina): o estorno reabre a própria OS. Se a arma ou o dono estiverem arquivados, restaure o cadastro antes.
 2. Escreva o motivo (pelo menos 10 caracteres).
 3. Só dá para estornar o **último movimento** da arma.
 4. Se aquele movimento já estava lançado no DPA-BASE, a OS aparece como **correção pendente**: corrija no site da PF e clique em **Corrigido no DPA-BASE**.
@@ -61,7 +69,7 @@ Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem Whats
 
 ## 6. O que a consulta (viewer) vê
 
-- Vê armas, donos e OS, mas com **CPF, documentos, série, CRAF e guia escondidos** (aparecem só os últimos números) e **sem telefone, e-mail e endereço**.
+- Vê armas, donos e OS, mas com o **CPF parcialmente escondido** (`***.456.789-**`), **CNPJ, documentos, série, registro SINARM/SIGMA, CRAF e guia** mostrando só os **4 últimos caracteres**, e **sem telefone, e-mail e endereço**.
 - Pode buscar por CPF ou série: vê só se existe, sempre escondido.
 - **Não** registra entrada nem saída, **não** imprime termos nem o livro, e só baixa os relatórios 1, 3 e 4 em planilha, com os dados escondidos.
 
@@ -69,5 +77,8 @@ Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem Whats
 
 - **Último backup:** o quadro mostra a data do último backup. **Se ficar vermelho**, o backup falhou ou está atrasado: avise quem cuida do sistema no mesmo dia.
 - **Conciliação:** todo dia às 12:00 o sistema confere se as armas "na oficina" batem com o livro. Se apontar divergência, confira a bancada.
-- Pedidos de clientes sobre os próprios dados (o canal do cartaz) chegam ao admin (`docs/lgpd.md`).
-- Incidente (PC roubado, acesso indevido, backup vazado): avisar o dono **no mesmo dia** (`docs/lgpd.md`).
+- Pedidos de clientes sobre os próprios dados (o canal do cartaz) chegam ao admin (`docs/lgpd.md`):
+  - **ver ou corrigir:** o admin atende. Corrigir o cadastro não altera OS antigas (elas guardam os dados da época);
+  - **apagar telefone, e-mail e endereço:** na ficha do proprietário, **Apagar contato**. Só aparece sem OS aberta e não dá para desfazer;
+  - **apagar, anonimizar ou bloquear os outros dados:** negar, explicando que a lei exige guardar o registro da arma (no mínimo 5 anos depois da devolução).
+- Incidente: além do aviso no mesmo dia (início deste roteiro), o dono registra o que aconteceu e o que foi feito, como manda `docs/lgpd.md`.

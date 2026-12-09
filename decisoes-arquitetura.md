@@ -277,7 +277,7 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    - o serviço **Apache2.4** roda com essa conta, e não como `LocalSystem`: assim, se o PHP for invadido, o invasor não ganha o PC inteiro;
    - o Windows 11 Home não tem o `secpol.msc`. Configurar o logon pela tela: em `services.msc` (Apache2.4 > Logon) e em `taskschd.msc` ao criar cada tarefa. Essas telas dão à conta os direitos "Fazer logon como serviço" e "Fazer logon como trabalho em lotes".
 2. **Permissões NTFS** (com `icacls`, conferidas depois):
-   - Pastas criadas na raiz do `C:\` herdam **Modificar para "Usuários autenticados"**, ou seja, qualquer conta do PC grava ali. Por isso, as pastas abaixo levam `icacls <pasta> /inheritance:r`, assim como as pastas-pai `C:\apps` e `C:\Backups`. A exceção é `C:\Apache24\logs\`, que herda de `C:\Apache24`. `C:\Backups` dá a `Usuários` só Leitura e execução **nesta pasta** (sem `(OI)(CI)`), para o seletor de pastas do Google Drive chegar até `SistemaEstoque`. Depois, cada pasta recebe só as permissões da tabela, sempre com `Administradores` e `SYSTEM` em Controle total.
+   - Pastas criadas na raiz do `C:\` herdam **Modificar para "Usuários autenticados"**, ou seja, qualquer conta do PC grava ali. Por isso, as pastas abaixo levam `icacls <pasta> /inheritance:r`, assim como as pastas-pai `C:\apps` e `C:\Backups`. `C:\Apache24\logs\` também leva `/inheritance:r` (o `access.log` tem a série do relatório 4, D16), para não herdar a leitura de `Usuários` de `C:\Apache24`. `C:\Backups` dá a `Usuários` só Leitura e execução **nesta pasta** (sem `(OI)(CI)`), para o seletor de pastas do Google Drive chegar até `SistemaEstoque`. Depois, cada pasta recebe só as permissões da tabela, sempre com `Administradores` e `SYSTEM` em Controle total.
    - Nunca usar "Negar" para `Usuários`, porque `svc-estoque` também está nesse grupo.
 
    | Pasta | `svc-estoque` | Outras contas (`Usuários`) |
@@ -286,7 +286,7 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    | `storage\` e `bootstrap\cache\` | Modificar `(OI)(CI)` | nenhum acesso |
    | `.env` | Leitura | nenhum acesso |
    | `C:\php84` e `C:\Apache24` | Leitura e execução `(OI)(CI)` (via `Usuários`) | Leitura e execução `(OI)(CI)` (ninguém altera o PHP nem o Apache) |
-   | `C:\Apache24\logs\` | Modificar `(OI)(CI)` (sem isso, o Apache não inicia nem grava `error.log`, `access.log` e `httpd.pid`) | Leitura e execução (herdada) |
+   | `C:\Apache24\logs\` | Modificar `(OI)(CI)` (sem isso, o Apache não inicia nem grava `error.log`, `access.log` e `httpd.pid`) | nenhum acesso (`/inheritance:r`) |
    | `C:\ProgramData\SistemaEstoque\` | Modificar `(OI)(CI)` | nenhum acesso (sem herança, porque `C:\ProgramData` dá Leitura a `Usuários`) |
    | `C:\Backups\SistemaEstoque\` | Modificar `(OI)(CI)` | Leitura `(OI)(CI)`, para o Google Drive ou o OneDrive da conta do balcão enviar os arquivos, que estão cifrados |
 

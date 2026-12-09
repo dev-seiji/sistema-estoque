@@ -7,13 +7,13 @@ Texto do cartaz previsto em `docs/lgpd.md` (aviso de privacidade, art. 9 da LGPD
 ## Seus dados na [NOME DA OFICINA]
 
 **O que anotamos quando você deixa uma arma:**
-nome e CPF (ou CNPJ e o responsável), os dados da arma (marca, modelo, calibre, número de série, registro), o CRAF, a guia ou o porte e, na retirada, nome, CPF e documento de quem retirou. Telefone, e-mail e endereço só para avisar que a arma está pronta.
+nome e CPF (ou CNPJ, com nome e CPF do responsável), os dados da arma (tipo, marca, modelo, calibre, número de série, registro), o CRAF, a guia ou o porte e, na retirada, nome, CPF e documento de quem retirou e a guia de retorno (quando houver). Telefone, e-mail e endereço só para avisar que a arma está pronta.
 
 **Para quê:**
 para abrir a ordem de serviço e cumprir o **registro obrigatório na Polícia Federal** (livro de entrada e saída e sistema DPA-BASE). Seus dados vão só para a Polícia Federal: não vendemos nem repassamos a mais ninguém.
 
 **Por quanto tempo:**
-no mínimo **5 anos depois da devolução da arma**, porque a lei exige. Telefone, e-mail e endereço podem ser apagados a seu pedido depois da devolução.
+a lei obriga a manter o registro da arma na Polícia Federal, sem fixar prazo. Guardamos os dados da ordem de serviço e da arma por no mínimo **5 anos depois da devolução**, e eles não podem ser apagados a pedido nesse período. Telefone, e-mail e endereço podem ser apagados a seu pedido depois da devolução.
 
 **Como protegemos:**
 cada funcionário tem o próprio login, o sistema só funciona na rede da oficina e as cópias de segurança são criptografadas antes de irem para a nuvem.
