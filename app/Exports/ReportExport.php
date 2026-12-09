@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Enums\FirearmType;
 use App\Enums\RegistrySystem;
 use App\Models\ServiceOrder;
+use App\Support\Documents;
 use App\Support\Mask;
 use DateTimeInterface;
 
@@ -29,6 +30,12 @@ abstract class ReportExport
         return $this->mask ? Mask::field($field, $value) : $value;
     }
 
+    /** CPF/CNPJ: mascarado para o viewer; completo e formatado para staff. */
+    protected function doc(string $field, ?string $value): ?string
+    {
+        return $this->mask ? Mask::field($field, $value) : Documents::formatDocument($value);
+    }
+
     protected function dateTime(?DateTimeInterface $value): ?string
     {
         return $value === null ? null : $value->setTimezone(new \DateTimeZone(config('app.timezone')))->format('d/m/Y H:i');
@@ -46,7 +53,7 @@ abstract class ReportExport
 
     protected function ownerDocument(ServiceOrder $order): ?string
     {
-        return $this->m('document', $order->owner_snapshot['document'] ?? null);
+        return $this->doc('document', $order->owner_snapshot['document'] ?? null);
     }
 
     /** Tipo, marca, modelo e calibre do firearm_snapshot. */

@@ -1,6 +1,6 @@
 # Instruções do projeto — Sistema Estoque
 
-Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D15), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
+Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D16), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
 
 ## Stack (DECISOES.md D10)
 

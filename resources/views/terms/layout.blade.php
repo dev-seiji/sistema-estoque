@@ -49,9 +49,9 @@
 <h2>Proprietário</h2>
 <table class="fields">
     <tr><td class="l">Nome</td><td>{{ $owner['name'] }}</td></tr>
-    <tr><td class="l">{{ strtoupper($owner['document_type']) }}</td><td>{{ $owner['document'] }}</td></tr>
+    <tr><td class="l">{{ strtoupper($owner['document_type']) }}</td><td>{{ \App\Support\Documents::formatDocument($owner['document']) }}</td></tr>
     @if (! empty($owner['responsible_name']))
-        <tr><td class="l">Responsável</td><td>{{ $owner['responsible_name'] }} (CPF {{ $owner['responsible_cpf'] }})</td></tr>
+        <tr><td class="l">Responsável</td><td>{{ $owner['responsible_name'] }} (CPF {{ \App\Support\Documents::formatDocument($owner['responsible_cpf']) }})</td></tr>
     @endif
 </table>
 

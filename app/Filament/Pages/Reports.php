@@ -49,7 +49,8 @@ class Reports extends Page
             ->columns(4)
             ->components([
                 DatePicker::make('de')->label('Período: de')->live(),
-                DatePicker::make('ate')->label('até')->live(),
+                DatePicker::make('ate')->label('até')->live()
+                    ->helperText('O livro em PDF aceita no máximo 31 dias; em CSV e XLSX não há limite.'),
                 // Históricos incluem donos arquivados (4.3).
                 Select::make('owner')->label('Proprietário')->searchable()->live()
                     ->options(fn () => Owner::withTrashed()->orderBy('name')->pluck('name', 'id')),

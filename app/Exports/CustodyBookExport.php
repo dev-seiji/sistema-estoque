@@ -51,7 +51,7 @@ class CustodyBookExport extends ReportExport
                 $delivery === null ? null : sprintf(
                     '%s, CPF %s, %s',
                     $delivery['delivered_to_name'],
-                    $this->m('delivered_to_document', $delivery['delivered_to_document']),
+                    $this->doc('delivered_to_document', $delivery['delivered_to_document']),
                     $this->m('delivered_to_id_doc', $delivery['delivered_to_id_doc']),
                 ),
                 blank($delivery['return_transit_doc_number'] ?? null) ? null : sprintf(

@@ -23,6 +23,10 @@ class FirearmHistoryExport extends ReportExport
 
     protected function orders(): iterable
     {
-        return ServiceOrder::whereIn('firearm_id', Firearm::withTrashed()->where('serial_number', $this->serial)->select('id'))->lazyById();
+        // Também a série do firearm_snapshot: a ficha pode ter sido corrigida depois da OS. Agrupado por causa do id > ? do lazyById.
+        return ServiceOrder::where(fn ($q) => $q
+            ->whereIn('firearm_id', Firearm::withTrashed()->where('serial_number', $this->serial)->select('id'))
+            ->orWhere('firearm_snapshot->serial_number', $this->serial)
+        )->lazyById();
     }
 }

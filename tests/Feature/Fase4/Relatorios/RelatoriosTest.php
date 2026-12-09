@@ -12,6 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use App\Support\Documents;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 
 require_once __DIR__.'/../../Fase3/OrdensDeServico/helpers.php';
@@ -23,16 +25,18 @@ beforeEach(function () {
     $this->admin = osUsuario('admin');
 });
 
-/** Linhas do CSV baixado (sem o BOM). */
+/** Linhas do CSV baixado (sem o BOM; separador ; do Excel pt-BR). */
 function relCsv(TestResponse $response): array
 {
     $response->assertOk();
-    $lines = preg_split('/\r?\n/', trim(ltrim($response->streamedContent(), "\u{FEFF}")));
+    $content = $response->streamedContent();
+    expect($content)->toStartWith("\u{FEFF}");
+    $lines = preg_split('/\r?\n/', trim(ltrim($content, "\u{FEFF}")));
 
-    return array_map(str_getcsv(...), $lines);
+    return array_map(fn ($line) => str_getcsv($line, ';'), $lines);
 }
 
-/** Linhas do XLSX baixado, lidas com o reader do openspout. */
+/** Linhas do XLSX baixado, lidas com o reader do openspout; nenhuma célula pode ser fórmula. */
 function relXlsx(TestResponse $response): array
 {
     $response->assertOk();
@@ -43,6 +47,9 @@ function relXlsx(TestResponse $response): array
     $rows = [];
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $row) {
+            foreach ($row->getCells() as $cell) {
+                expect($cell)->not->toBeInstanceOf(FormulaCell::class);
+            }
             $rows[] = $row->toArray();
         }
     }
@@ -95,10 +102,11 @@ describe('relatório 2: livro', function () {
             ->and(array_column($rows, 1))->toBe(['Tipo', 'Entrada', 'Saída', 'Estorno da saída: Saída lançada por engano'])
             ->and(array_unique(array_column(array_slice($rows, 1), 2)))->toBe([$os->code])
             ->and($rows[1][3])->toBe('Dono Livro')
-            ->and($rows[1][4])->toBe($os->owner_snapshot['document'])
+            ->and($rows[1][4])->toBe(Documents::formatDocument($os->owner_snapshot['document']))
+            ->and($rows[1][4])->toMatch('/^\d{3}\.\d{3}\.\d{3}-\d{2}$/')
             ->and($rows[1][7])->toBe('SINARM REG55667788')
             ->and($rows[1][10])->toBe('')
-            ->and($rows[2][10])->toBe('Quem Retira, CPF '.$os->owner_snapshot['document'].', RG 99.888.777-6')
+            ->and($rows[2][10])->toBe('Quem Retira, CPF '.Documents::formatDocument($os->owner_snapshot['document']).', RG 99.888.777-6')
             ->and($rows[2][11])->toBe('RET66554433 (validade 01/02/2027)')
             ->and(implode(';', array_merge(...$rows)))->not->toContain($fora->code);
     });
@@ -146,9 +154,43 @@ describe('PDF', function () {
         expect($response->headers->get('Content-Type'))->toBe('application/pdf')
             ->and(str_starts_with($response->getContent(), '%PDF'))->toBeTrue();
     })->with([
-        'livro' => ['livro', ['de' => '2026-01-01', 'ate' => '2030-12-31']],
+        'livro com 31 dias' => ['livro', ['de' => '2026-12-01', 'ate' => '2026-12-31']],
         'armas presentes' => ['armas-presentes', []],
     ]);
+});
+
+describe('livro em PDF: no máximo 31 dias', function () {
+    it('recusa 32 dias no PDF com mensagem clara, sem gravar book.printed', function () {
+        $this->actingAs($this->admin)->from('/admin/relatorios')
+            ->get(relUrl('livro', 'pdf', ['de' => '2026-12-01', 'ate' => '2027-01-01']))
+            ->assertRedirect('/admin/relatorios')
+            ->assertSessionHasErrors(['ate' => 'O livro em PDF aceita no máximo 31 dias. Para um período maior, baixe em CSV ou XLSX.']);
+
+        expect(DB::table('activity_log')->where('event', 'book.printed')->exists())->toBeFalse();
+    });
+
+    it('CSV e XLSX não têm limite de período', function (string $format) {
+        $this->actingAs($this->admin)->get(relUrl('livro', $format, ['de' => '2020-01-01', 'ate' => '2030-12-31']))->assertOk();
+    })->with(['csv', 'xlsx']);
+
+    it('a página Relatórios mostra o limite', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(Reports::class)->assertSee('O livro em PDF aceita no máximo 31 dias');
+    });
+});
+
+describe('injeção de fórmula', function () {
+    it('texto que começa com = ou - ganha apóstrofo no CSV e no XLSX', function (string $format) {
+        $dono = Owner::factory()->create(['name' => '=1+1']);
+        osEntrada($dono, $this->admin, ['serviceRequested' => '- troca de mola']);
+        $read = $format === 'csv' ? relCsv(...) : relXlsx(...);
+
+        $rows = $read($this->actingAs($this->admin)->get(relUrl('historico-proprietario', $format, ['owner' => $dono->id])));
+
+        expect($rows[1][4])->toBe("'=1+1")
+            ->and($rows[1][11])->toBe("'- troca de mola");
+    })->with(['csv', 'xlsx']);
 });
 
 describe('históricos incluem arquivados', function () {
@@ -179,6 +221,16 @@ describe('históricos incluem arquivados', function () {
             ->and($rows[1][7])->toBe('ABC12345')
             ->and(implode(';', array_merge(...$rows)))->not->toContain($outra->code);
     });
+
+    it('histórico por série acha a série antiga do firearm_snapshot depois de corrigida a ficha', function () {
+        $os = osSaida(osEntrada(Owner::factory()->create(), $this->admin), $this->admin);
+        Firearm::sole()->update(['serial_number' => 'NOVA0001']);
+
+        foreach (['ABC12345', 'NOVA0001'] as $serie) {
+            $rows = relCsv($this->actingAs($this->admin)->get(relUrl('historico-serie', 'csv', ['serie' => $serie])));
+            expect(array_column(array_slice($rows, 1), 0))->toBe([$os->code]);
+        }
+    });
 });
 
 describe('viewer', function () {
@@ -196,6 +248,24 @@ describe('viewer', function () {
                 ->and($all)->toContain($os->code)->toContain('****2345')->toContain('****8899')->toContain('****2211')
                 ->not->toContain('ABC12345')->not->toContain('CRAF778899')->not->toContain('GUIA44332211')
                 ->not->toContain($dono->document);
+        }
+    })->with(['csv', 'xlsx']);
+
+    it('mascara registro SINARM/SIGMA, CNPJ do dono e não expõe o CPF do responsável', function (string $format) {
+        $dono = Owner::factory()->cnpj()->create();
+        $os = osEntrada($dono, $this->admin);
+        $viewer = osUsuario('viewer');
+        $read = $format === 'csv' ? relCsv(...) : relXlsx(...);
+
+        foreach ([['armas-presentes', []], ['historico-proprietario', ['owner' => $dono->id]], ['historico-serie', ['serie' => 'ABC12345']]] as [$report, $query]) {
+            $all = implode(';', array_merge(...$read($this->actingAs($viewer)->get(relUrl($report, $format, $query)))));
+
+            expect($all)->toContain($os->code)->not->toContain('REG55667788')
+                ->not->toContain($dono->document)->not->toContain(Documents::formatDocument($dono->document))
+                ->not->toContain($dono->responsible_cpf)->not->toContain(Documents::formatDocument($dono->responsible_cpf));
+            if ($report !== 'armas-presentes') {
+                expect($all)->toContain('SINARM ****7788')->toContain('****'.substr($dono->document, -4));
+            }
         }
     })->with(['csv', 'xlsx']);
 

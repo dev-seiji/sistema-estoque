@@ -13,7 +13,9 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\CSV\Options as CsvOptions;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +30,7 @@ class ReportExportController extends Controller
 
         $export = match ($report) {
             'armas-presentes' => new FirearmsPresentExport($mask),
-            'livro' => $this->book($request, $mask),
+            'livro' => $this->book($request, $mask, $format === 'pdf'),
             'historico-proprietario' => new OwnerHistoryExport(
                 (int) $request->validate(['owner' => ['bail', 'required', 'integer', 'exists:owners,id']])['owner'], $mask),
             'historico-serie' => new FirearmHistoryExport(
@@ -41,12 +43,16 @@ class ReportExportController extends Controller
     }
 
     /** O livro grava book.printed em qualquer formato, só com o período (docs/lgpd.md). */
-    private function book(Request $request, bool $mask): CustodyBookExport
+    private function book(Request $request, bool $mask, bool $pdf): CustodyBookExport
     {
         $period = $request->validate([
             'de' => ['bail', 'required', 'date_format:Y-m-d'],
             'ate' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:de'],
         ]);
+        // O PDF é montado inteiro na memória: período longo estoura memory_limit/max_execution_time (revisão da Fase 4, item 2).
+        if ($pdf && CarbonImmutable::parse($period['de'])->diffInDays(CarbonImmutable::parse($period['ate'])) > 30) {
+            throw ValidationException::withMessages(['ate' => 'O livro em PDF aceita no máximo 31 dias. Para um período maior, baixe em CSV ou XLSX.']);
+        }
 
         activity()->causedBy($request->user())->event('book.printed')
             ->withProperties(['de' => $period['de'], 'ate' => $period['ate']])
@@ -60,11 +66,17 @@ class ReportExportController extends Controller
     private function sheet(ReportExport $export, string $format, string $filename): Response
     {
         return response()->streamDownload(function () use ($export, $format) {
-            $writer = $format === 'xlsx' ? new XlsxWriter : new CsvWriter;
+            $csv = new CsvOptions;
+            $csv->FIELD_DELIMITER = ';'; // Excel pt-BR usa ; como separador de lista
+            $writer = $format === 'xlsx' ? new XlsxWriter : new CsvWriter($csv);
             $writer->openToFile('php://output');
             $writer->addRow(Row::fromValues($export->headings()));
             foreach ($export->rows() as $row) {
-                $writer->addRow(Row::fromValues($row));
+                // Neutraliza injeção de fórmula: texto começando com = + - @ tab ou CR ganha ' na frente.
+                $writer->addRow(Row::fromValues(array_map(
+                    fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v,
+                    $row,
+                )));
             }
             $writer->close();
         }, $filename, ['Content-Type' => $format === 'xlsx'

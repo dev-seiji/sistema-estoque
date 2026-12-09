@@ -4,6 +4,7 @@ use App\Actions\Custody\ReverseFirearmMovementAction;
 use App\Filament\Resources\ServiceOrders\Pages\ViewServiceOrder;
 use App\Models\Owner;
 use App\Models\ServiceOrder;
+use App\Support\Documents;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ describe('conteúdo', function () {
 
         $this->actingAs(osUsuario('operator'))->get(route('terms.receipt', $os))->assertOk()
             ->assertSee([$os->code, $os->received_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
-                $nome, $this->dono->document, 'Pistola', 'TAURUS', 'G2C', '9MM', 'ABC12345', 'SINARM', 'REG55667788',
+                $nome, Documents::formatDocument($this->dono->document), 'Pistola', 'TAURUS', 'G2C', '9MM', 'ABC12345', 'SINARM', 'REG55667788',
                 'CRAF778899', '01/01/2030', 'Guia de tráfego (PF)', 'GUIA44332211', 'PF', '01/01/2027',
                 'Guia retida / cópia do porte arquivada', 'Limpeza geral', 'Cliente: '.$nome, 'Operador: '.$this->admin->name,
                 'privacidade@oficina.test'])
@@ -51,7 +52,7 @@ describe('conteúdo', function () {
         $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()
             ->assertSee([$os->code, 'ABC12345', 'CRAF778899', 'Limpeza geral', 'Troca de mola',
                 $saida->occurred_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
-                'Quem Retira', $this->dono->document, 'RG 99.888.777-6', 'RET66554433', '01/02/2027',
+                'Quem Retira', Documents::formatDocument($this->dono->document), 'RG 99.888.777-6', 'RET66554433', '01/02/2027',
                 'Quem retirou: Quem Retira', 'Operador: '.$this->admin->name])
             ->assertDontSee('DOCUMENTO ESTORNADO');
     });
@@ -62,6 +63,22 @@ describe('conteúdo', function () {
         foreach (['terms.receipt.pdf', 'terms.delivery.pdf'] as $rota) {
             $r = $this->actingAs($this->admin)->get(route($rota, $os))->assertOk()->assertHeader('Content-Type', 'application/pdf');
             expect(str_starts_with($r->getContent(), '%PDF'))->toBeTrue();
+        }
+    });
+
+    it('dono CNPJ: documento e CPF do responsável e de quem retirou saem formatados', function () {
+        $dono = Owner::factory()->cnpj()->create();
+        $os = osSaida(osEntrada($dono, $this->admin), $this->admin);
+        $cnpj = Documents::formatDocument($dono->document);
+        $cpf = Documents::formatDocument($dono->responsible_cpf);
+
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()->assertSee([$cnpj, 'CPF '.$cpf]);
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()->assertSee([$cnpj, 'CPF '.$cpf, '<td>'.$cpf.'</td>'], false);
+    });
+
+    it('{order} não numérico dá 404, não 500', function () {
+        foreach (['os/abc/termo-recebimento', 'os/abc/termo-recebimento.pdf', 'os/abc/termo-entrega', 'os/abc/termo-entrega.pdf'] as $url) {
+            $this->actingAs($this->admin)->get($url)->assertNotFound();
         }
     });
 
