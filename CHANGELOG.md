@@ -2,6 +2,13 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Phase 4: forms, ledger and reports (2026-12-09)
+
+- Receipt and delivery forms for each work order, on screen or as a PDF, with the workshop's legal header.
+- The intake and release ledger by period, as CSV or XLSX, or as a PDF of up to 31 days; printing it is logged.
+- Reports for inspections: firearms in the workshop, owner history and serial number history, from a Reports page.
+- Read-only users get only an explicit list of reports, masked and in CSV or XLSX; deactivated users lose access to forms and reports at once.
+
 ## Phase 3: permissions and admin panel (2026-12-09)
 
 - Policies for every model, following one permission matrix for the three roles (administrator, operator, read-only).

@@ -22,7 +22,7 @@ Ele registra só o que entra e o que sai: sem estoque de peças, sem preços, se
 > [!NOTE]
 > Feito com vibe coding junto com o Claude Code e construído por fases: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)).
 
-**Estágio atual: Fase 3 concluída, Fase 4 em andamento** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
+**Estágio atual: Fase 4 concluída, a próxima é a instalação na oficina** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
@@ -32,8 +32,8 @@ O sistema-estoque é um projeto para uma oficina de armeiro, feito com vibe codi
 Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase e aprovava cada mudança; o Claude escrevia o código.
 No caminho:
 
-- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 3 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `php artisan test`: 605 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
+- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 4 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
+- toda mudança passa pelo `php artisan test`: 675 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
 - cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D15), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
@@ -48,6 +48,12 @@ instalador: rode a partir do código (veja Como começar).
 - **Entrada, saída e estorno com ordem de serviço.** Cada passagem de uma arma pela oficina abre uma OS, numerada por sequência própria, e a arma só pode sair para o dono cadastrado. Entrar duas vezes ou sair sem estar presente é recusado.
 - **Um livro de movimentos imutável.** Toda entrada e saída vira um registro que não pode ser editado nem apagado. Um erro se corrige com **estorno**, que cria um novo registro em vez de reescrever o antigo.
 - **Conciliação diária.** O comando `firearms:reconcile`, agendado para todo dia ao meio-dia, confere se o estado de cada arma bate com o livro e com as OS abertas. O `--dry-run` só confere, sem gravar nada.
+
+### Termos e relatórios
+
+- **Termos de recebimento e de entrega.** Cada OS imprime o termo de recebimento na entrada e o de entrega na saída, na tela ou em PDF, com o cabeçalho legal da oficina.
+- **O livro, por período.** O livro de entrada e saída de qualquer período, em CSV ou XLSX, ou em PDF de até 31 dias.
+- **Relatórios para a vistoria.** Armas presentes na oficina, histórico de um proprietário e histórico de um número de série, em CSV, XLSX ou PDF, numa única página de Relatórios.
 
 ### Cadastros
 
@@ -68,6 +74,8 @@ instalador: rode a partir do código (veja Como começar).
 | **Ver proprietários, armas, OS e o livro** | Sim | Sim | Sim |
 | **Cadastrar proprietários e armas, abrir e dar saída em OS** | Sim | Sim | Não |
 | **Marcar lançamentos no DPA-BASE** | Sim | Sim | Não |
+| **Imprimir termos e o livro** | Sim | Sim | Não |
+| **Baixar relatórios** | Sim | Sim | Alguns, só em CSV ou XLSX |
 | **Editar ou estornar uma OS** | Sim | Não | Não |
 | **Arquivar, restaurar e apagar dados de contato** | Sim | Não | Não |
 | **Gerenciar usuários e ver o registro de atividades** | Sim | Não | Não |
@@ -79,6 +87,7 @@ instalador: rode a partir do código (veja Como começar).
 
 - Pensado para a LGPD: CPF, CNPJ e outros dados pessoais aparecem mascarados para o perfil de consulta e para quem não tem papel, e ficam fora do registro de atividades.
 - O administrador pode apagar os dados de contato de um proprietário a pedido dele, desde que não haja OS aberta.
+- Imprimir ou baixar o livro fica no registro de atividades, só com o período, e o perfil de consulta nunca recebe o livro.
 - Tudo fica no PC da oficina, no PostgreSQL, acessado pela rede local. A senha do banco e a chave da aplicação ficam no `.env`, nunca no Git.
 
 ## Como começar
@@ -106,7 +115,7 @@ instalador: rode a partir do código (veja Como começar).
    php artisan db:seed
    ```
 
-4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel já usa o nome, o logo e a cor; o cabeçalho legal e o contato de privacidade entram nos termos em PDF da Fase 4.
+4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel usa o nome, o logo e a cor, e os termos e relatórios levam o cabeçalho legal e o contato de privacidade.
 5. Suba o servidor e abra `http://localhost:8080/admin`:
 
    ```bash
@@ -119,7 +128,7 @@ instalador: rode a partir do código (veja Como começar).
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: 605 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: 675 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e
@@ -136,6 +145,9 @@ Para conferir tudo depois de uma mudança, rode `php artisan test`: 605 testes n
 | `app/Policies/` | Uma Policy por model, seguindo a matriz de permissões |
 | `app/Filament/Resources/` | Telas do painel: proprietários, armas, OS, usuários e registro de atividades |
 | `app/Filament/Widgets/` | Widgets do painel inicial |
+| `app/Filament/Pages/` | A página de Relatórios |
+| `app/Http/Controllers/` | Impressão dos termos e download dos relatórios |
+| `app/Exports/` | O livro e os relatórios, em CSV, XLSX ou PDF |
 | `app/Support/` | Mascaramento de dados pessoais e utilitários de CPF/CNPJ |
 | `app/Console/Commands/` | `firearms:reconcile` |
 | `config/company.php` | Dados da oficina, lidos do `.env` |
@@ -160,6 +172,7 @@ Tons de cinza-azulado com um detalhe em latão, a cor do estojo de um cartucho.
 
 - O [Laravel](https://laravel.com) e o [Filament](https://filamentphp.com), pelo framework e pelo painel administrativo
 - A [Spatie](https://spatie.be), pelo laravel-permission e pelo laravel-activitylog
+- O [Dompdf](https://github.com/dompdf/dompdf) e o [OpenSpout](https://github.com/openspout/openspout), pelos PDFs e planilhas
 - O [Pest](https://pestphp.com), pelos testes
 - O [Claude Code](https://claude.com/claude-code), o par de programação com IA com quem este sistema foi feito com vibe coding
 

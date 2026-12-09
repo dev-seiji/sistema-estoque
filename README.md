@@ -22,7 +22,7 @@ It records only what comes in and goes out: no parts inventory, no prices, no qu
 > [!NOTE]
 > Vibe coded with Claude Code and built in phases: there's no installer yet. Run it from source (see [Get started](#get-started)). The interface and most project documents are in Brazilian Portuguese, since it follows Brazilian rules.
 
-**Current stage: Phase 3 done, Phase 4 in progress** — full notes in [CHANGELOG.md](CHANGELOG.md).
+**Current stage: Phase 4 done, installation at the workshop next** — full notes in [CHANGELOG.md](CHANGELOG.md).
 
 The name is Portuguese for "inventory system": each firearm is either *present* in the workshop or not.
 
@@ -32,8 +32,8 @@ sistema-estoque is a project for a gunsmith workshop, vibe coded with Claude ([C
 I described what the workshop needed in plain language, checked every phase and approved each change; Claude wrote the code.
 Along the way:
 
-- six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 3 are done, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `php artisan test`: 605 automated tests against a real PostgreSQL database (the immutable ledger,
+- six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 4 are done, see [CHANGELOG.md](CHANGELOG.md));
+- every change goes through `php artisan test`: 675 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
 - every rule written down with its reason in `DECISOES.md` (decisions D1 to D15), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
@@ -48,6 +48,12 @@ no installer yet: run it from source (see Get started).
 - **Intake, release and reversal with a work order.** Every time a firearm passes through the workshop, a work order is opened with its own sequential number, and the firearm can only be released to its registered owner. Checking in a firearm twice, or releasing one that isn't present, is refused.
 - **An immutable movement ledger.** Every intake and release becomes a record that can't be edited or deleted. Mistakes are fixed with a **reversal**, which adds a new record instead of rewriting the old one.
 - **Daily reconciliation.** The `firearms:reconcile` command, scheduled every day at noon, checks that each firearm's status matches the ledger and the open work orders. `--dry-run` only checks, without writing anything.
+
+### Forms and reports
+
+- **Receipt and delivery forms.** Each work order prints its receipt form on intake and its delivery form on release, on screen or as a PDF, with the workshop's legal header.
+- **The ledger, by period.** The intake and release ledger for any period, as CSV or XLSX, or as a PDF of up to 31 days.
+- **Reports for inspections.** Firearms currently in the workshop, an owner's history and a serial number's history, as CSV, XLSX or PDF, from a single Reports page.
 
 ### Records
 
@@ -68,6 +74,8 @@ no installer yet: run it from source (see Get started).
 | **View owners, firearms, work orders and the ledger** | Yes | Yes | Yes |
 | **Register owners and firearms, open and release work orders** | Yes | Yes | No |
 | **Mark DPA-BASE entries** | Yes | Yes | No |
+| **Print forms and the ledger** | Yes | Yes | No |
+| **Download reports** | Yes | Yes | Some, CSV or XLSX only |
 | **Edit or reverse a work order** | Yes | No | No |
 | **Archive, restore and erase contact data** | Yes | No | No |
 | **Manage users and view the activity log** | Yes | No | No |
@@ -79,6 +87,7 @@ no installer yet: run it from source (see Get started).
 
 - Built with the LGPD (Brazil's data protection law) in mind: CPF, CNPJ and other personal data are masked for the read-only role and for anyone without a role, and are kept out of the activity log.
 - Administrators can erase an owner's contact data on request, once the owner has no open work order.
+- Printing or downloading the ledger is recorded in the activity log, with the period only, and read-only users never get the ledger.
 - Everything stays on the workshop's PC, in PostgreSQL, reached over the local network. The database password and the application key live in `.env`, never in Git.
 
 ## Get started
@@ -106,7 +115,7 @@ no installer yet: run it from source (see Get started).
    php artisan db:seed
    ```
 
-4. Optional: fill in the `COMPANY_*` variables in `.env`, read in [`config/company.php`](config/company.php). The panel uses the name, logo and color today; the legal header and the privacy contact go on the Phase 4 PDF forms.
+4. Optional: fill in the `COMPANY_*` variables in `.env`, read in [`config/company.php`](config/company.php). The panel uses the name, logo and color, and the forms and reports carry the legal header and the privacy contact.
 5. Start the server and open `http://localhost:8080/admin`:
 
    ```bash
@@ -119,7 +128,7 @@ no installer yet: run it from source (see Get started).
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
 
-To check everything after a change, run `php artisan test`: 605 tests in a separate `estoque_test` database, also owned by `estoque_user`.
+To check everything after a change, run `php artisan test`: 675 tests in a separate `estoque_test` database, also owned by `estoque_user`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and
@@ -136,6 +145,9 @@ To check everything after a change, run `php artisan test`: 605 tests in a separ
 | `app/Policies/` | One Policy per model, following the permission matrix |
 | `app/Filament/Resources/` | Panel screens: owners, firearms, work orders, users and activity log |
 | `app/Filament/Widgets/` | Dashboard widgets |
+| `app/Filament/Pages/` | The Reports page |
+| `app/Http/Controllers/` | Form printing and report downloads |
+| `app/Exports/` | The ledger and the reports, as CSV, XLSX or PDF |
 | `app/Support/` | Personal data masking and CPF/CNPJ helpers |
 | `app/Console/Commands/` | `firearms:reconcile` |
 | `config/company.php` | The workshop's details, read from `.env` |
@@ -160,6 +172,7 @@ Slate grays with a brass highlight, the color of a cartridge case.
 
 - [Laravel](https://laravel.com) and [Filament](https://filamentphp.com), for the framework and the admin panel
 - [Spatie](https://spatie.be), for laravel-permission and laravel-activitylog
+- [Dompdf](https://github.com/dompdf/dompdf) and [OpenSpout](https://github.com/openspout/openspout), for the PDFs and spreadsheets
 - [Pest](https://pestphp.com), for the tests
 - [Claude Code](https://claude.com/claude-code), the AI pair programmer this system was vibe coded with
 
