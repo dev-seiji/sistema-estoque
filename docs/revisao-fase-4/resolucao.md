@@ -44,6 +44,6 @@ O agy rodou uma vez, em primeiro plano e sem outros processos, na primeira tenta
 | 7 | baixa | Confirmado | Gate `export-report` do `viewer` por lista explícita (D17) |
 | 8 | baixa | Parcial | Testes novos: arquivado e sem papel nos relatórios, PDF do livro com "Página 1 de 1" e rubrica, CPF mascarado nos históricos, OS estornada fora das armas presentes, termo com porte, guia não retida e validades nulas |
 
-Ficaram sem teste: o PDF dos históricos 3 e 4, a entrega sem guia de retorno, o botão do termo de entrega depois do estorno da saída e o logo no cabeçalho.
+Os testes que faltavam (PDF dos históricos 3 e 4, entrega sem guia de retorno, botão do termo de entrega depois do estorno da saída, que continua visível e sai com a marca de estorno, e logo no cabeçalho) entraram depois, sem mudar código de produção.
 
-Suíte depois das correções: **670 testes passando**. O Codex continua pendente até 19/12/2026: `pwsh -File ambiente\scripts\revisar-fase.ps1 -Fase 4 -SoCodex`.
+Suíte depois das correções e dos testes pendentes: **675 testes passando**. O Codex continua pendente até 19/12/2026: `pwsh -File ambiente\scripts\revisar-fase.ps1 -Fase 4 -SoCodex`.

@@ -197,6 +197,20 @@ it('o PDF do livro traz "Página 1 de 1" e a rubrica; o dos outros relatórios, 
         ->and($presentes)->toContain('gina 1 de 1')->not->toContain('Rubrica do armeiro');
 });
 
+it('o PDF dos históricos 3 e 4 traz a OS e "Página 1 de 1", sem rubrica', function (string $report) {
+    $dono = Owner::factory()->create();
+    osEntrada($dono, $this->admin);
+    $query = $report === 'historico-proprietario' ? ['owner' => $dono->id] : ['serie' => 'ABC12345'];
+
+    $response = $this->actingAs(osUsuario('operator'))->get(relUrl($report, 'pdf', $query))->assertOk();
+
+    // A coluna estreita quebra o código da OS em duas linhas no PDF; série e serviço saem inteiros.
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(str_starts_with($response->getContent(), '%PDF'))->toBeTrue()
+        ->and(relPdfText($response->getContent()))->toContain('ABC12345')->toContain('Limpeza geral')
+        ->toContain('gina 1 de 1')->not->toContain('Rubrica do armeiro');
+})->with(['historico-proprietario', 'historico-serie']);
+
 describe('livro em PDF: no máximo 31 dias', function () {
     it('recusa 32 dias no PDF com mensagem clara, sem gravar book.printed', function () {
         $this->actingAs($this->admin)->from('/admin/relatorios')

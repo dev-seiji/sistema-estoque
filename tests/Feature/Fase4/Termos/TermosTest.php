@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\Custody\RegisterFirearmExitAction;
 use App\Actions\Custody\ReverseFirearmMovementAction;
+use App\DTOs\RegisterFirearmExitData;
 use App\Enums\TransitDocType;
 use App\Models\User;
 use App\Filament\Resources\ServiceOrders\Pages\ViewServiceOrder;
@@ -93,6 +95,37 @@ describe('conteúdo', function () {
         $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
             ->assertSeeInOrder(['Porte de arma', 'Validade', 'sem vencimento', 'Guia retida / cópia do porte arquivada', 'não'])
             ->assertDontSee(['01/01/2030', '01/01/2027']);
+    });
+
+    it('termo de entrega sem guia de retorno: sai sem a linha da guia', function () {
+        $os = osEntrada($this->dono, $this->admin);
+        app(RegisterFirearmExitAction::class)->execute($os, new RegisterFirearmExitData(
+            servicePerformed: 'Troca de mola', deliveredToName: 'Quem Retira', deliveredToDocument: $os->owner_snapshot['document'],
+            deliveredToIdDoc: 'RG 99.888.777-6', returnTransitDocNumber: null, returnTransitDocValidUntil: null,
+        ), $this->admin);
+
+        // A view omite a linha quando não há guia (contrato: "guia de retorno se houver").
+        $this->actingAs($this->admin)->get(route('terms.delivery', $os))->assertOk()
+            ->assertSee(['Quem Retira', 'Troca de mola'])->assertDontSee(['Guia de retorno', 'RET66554433']);
+    });
+
+    it('cabeçalho traz o logo só quando configurado', function () {
+        $os = osEntrada($this->dono, $this->admin);
+        // O header resolve o logo por public_path(); o caminho relativo leva ao arquivo de teste fora de public/.
+        $logo = '../storage/framework/testing/logo-teste.png';
+        @mkdir(dirname(public_path($logo)), 0777, true);
+        file_put_contents(public_path($logo), base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+
+        try {
+            config(['company.logo_path' => $logo]);
+            $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
+                ->assertSee('<img src="'.asset($logo).'"', false);
+
+            config(['company.logo_path' => null]);
+            $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()->assertDontSee('<img', false);
+        } finally {
+            unlink(public_path($logo));
+        }
     });
 
     it('termo de entrega sem saída responde 404', function () {
@@ -205,5 +238,12 @@ describe('botões na tela da OS', function () {
             ->assertActionVisible('deliveryTerm')->assertActionHasUrl('deliveryTerm', route('terms.delivery.pdf', $os));
         Livewire::actingAs(osUsuario('viewer'))->test(ViewServiceOrder::class, ['record' => $os->id])
             ->assertActionHidden('receiptTerm')->assertActionHidden('deliveryTerm');
+    });
+
+    it('depois do estorno da saída o de entrega continua visível (o out original segue normal; termo sai marcado, F4-018)', function () {
+        $os = termoEstornar(osSaida(osEntrada($this->dono, $this->admin), $this->admin), 'Arma continua na oficina');
+
+        Livewire::actingAs($this->admin)->test(ViewServiceOrder::class, ['record' => $os->id])
+            ->assertActionVisible('deliveryTerm')->assertActionHasUrl('deliveryTerm', route('terms.delivery.pdf', $os));
     });
 });
