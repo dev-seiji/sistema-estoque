@@ -36,3 +36,6 @@ Thumbs.db
 *.dump
 *.backup
 *.zip
+
+# Log bruto da revisao do Codex (tem caminhos locais)
+/docs/revisao-fase-3/codex-log.txt
