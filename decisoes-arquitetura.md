@@ -485,23 +485,28 @@ As exceções de domínio viram `Notification::make()->danger()` no Filament, se
 - [ ] Criar as pastas da 6.2 (item 0). Depois, instalar nesta máquina, como administrador e com autorização do usuário: Visual C++ Redistributable x64, PostgreSQL 16, PHP 8.4 Thread Safe, Composer, Apache 2.4 (Apache Lounge) e Gpg4win, seguindo a seção 6.2. O Git já está instalado. O ambiente de desenvolvimento usa as mesmas versões e pastas do cliente.
 - [ ] Confirmar com o cliente os itens marcados **[confirmar com o cliente]** em `DECISOES.md` e `docs/lgpd.md`. Nenhum deles bloqueia a Fase 0.
 
-### Fase 0 — Fundação
+Estado em 09/12/2026: Fases 0, 1 e 2 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 planejada em `docs/fase-3-plano.md`, ainda não iniciada.
+
+### Fase 0 — Fundação (concluída em 07/12/2026, em ambiente portátil)
 - [ ] Criar o Laravel 13 e o repositório Git em `C:\apps\sistema-estoque` e copiar `decisoes-arquitetura.md`, `DECISOES.md` e `docs/` para dentro dele.
 - [ ] Instalar os pacotes da 7.2 e inicializar o Filament e o Pest. Configurar o `.env` e o `.env.example` (6.2, item 5), o `phpunit.xml` apontando para `estoque_test` e o `config/company.php`.
 - [ ] Só depois do projeto criado, configurar o Apache na porta `8080` (6.2, item 6), a conta `svc-estoque` e as permissões NTFS (6.3). Guardar os trechos em `deploy/windows/`.
 - [ ] Prova da fase: os serviços `Apache2.4` e `postgresql-x64-16` rodando, `php artisan --version` respondendo, `php artisan migrate` aplicado e a página do Laravel abrindo em `http://localhost:8080`.
 
-### Fase 1 — Banco, Enums e Models
-- [ ] Os 12 passos de migration com os CHECKs, índices, triggers e FKs `ON DELETE RESTRICT` de `docs/modelo-de-dados.md`.
-- [ ] Enums, DTOs, exceções, Models (`SoftDeletes`, `LogsActivity` com `logExcept` dos campos sensíveis, `canAccessPanel`), `FirearmMovementObserver` e seeders (3 papéis e o admin).
+### Fase 1 — Banco, Enums e Models (concluída em 07/12/2026)
+- [x] Os 12 passos de migration com os CHECKs, índices, triggers e FKs `ON DELETE RESTRICT` de `docs/modelo-de-dados.md`.
+- [x] Enums, DTOs, exceções, Models (`SoftDeletes`, `LogsActivity` com `logExcept` dos campos sensíveis, `canAccessPanel`), `FirearmMovementObserver` e seeders (3 papéis e o admin).
 
-### Fase 2 — Domínio e testes (Pest em PostgreSQL real)
-- [ ] Actions da 7.4 e o comando `firearms:reconcile` no `schedule` do Laravel (diário às 12:00), disparado pelo Agendador de Tarefas.
-- [ ] Testes: entrada e saída com sucesso; bloqueio de arma já presente (inclusive com duas entradas concorrentes); saída de arma ausente; retirada por CPF diferente do dono; dono CNPJ com CPF do responsável; série vazia bloqueada; movimento imutável inclusive por SQL direto (trigger); estorno de entrada e de saída, com o `delivery_snapshot` preservado; estorno de movimento que não é o último bloqueado; estorno duplicado e estorno de estorno bloqueados; soft delete de arma presente bloqueado; marcação de `dpa_base_fix_pending` no estorno de OS já lançada; divergência detectada na conciliação; `activity_log` sem nenhum campo da lista de `docs/lgpd.md`.
+### Fase 2 — Domínio e testes (Pest em PostgreSQL real) (concluída em 07/12/2026)
+- [x] Actions da 7.4 e o comando `firearms:reconcile` no `schedule` do Laravel (diário às 12:00), disparado pelo Agendador de Tarefas.
+- [x] Testes: entrada e saída com sucesso; bloqueio de arma já presente (inclusive com duas entradas concorrentes); saída de arma ausente; retirada por CPF diferente do dono; dono CNPJ com CPF do responsável; série vazia bloqueada; movimento imutável inclusive por SQL direto (trigger); estorno de entrada e de saída, com o `delivery_snapshot` preservado; estorno de movimento que não é o último bloqueado; estorno duplicado e estorno de estorno bloqueados; soft delete de arma presente bloqueado; marcação de `dpa_base_fix_pending` no estorno de OS já lançada; divergência detectada na conciliação; `activity_log` sem nenhum campo da lista de `docs/lgpd.md`.
 
 ### Fase 3 — Policies e painel Filament
 - [ ] Policies da matriz 4.1, Resources, mascaramento para `viewer`, ação "Lançado no DPA-BASE" e os 3 widgets.
-- [ ] Pendência: identidade visual (identidade visual do cliente).
+- [ ] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário (texto longo hoje vira erro 500).
+- [ ] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14).
+- [ ] **Pendência aberta:** identidade visual aguardando a identidade visual do cliente. Não bloqueia a fase.
+- Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 
 ### Fase 4 — Termos, livro e relatórios
 - [ ] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF).
