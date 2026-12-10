@@ -103,3 +103,33 @@ it('as páginas de erro saem em português, no visual escuro e sem "Laravel"', f
         ->assertSee('Página não encontrada')->assertSee('#0a0a0a', false)
         ->assertSee('Voltar ao painel')->assertDontSee('Laravel')->assertDontSee('Not Found');
 });
+
+// O .env local define APP_NAME; aqui os padrões são lidos com APP_NAME vazio (e sem MAIL_FROM_NAME/SESSION_COOKIE).
+it('sem APP_NAME no ambiente, os padrões não dizem "Laravel"', function () {
+    $nomes = ['APP_NAME' => '', 'MAIL_FROM_NAME' => '', 'SESSION_COOKIE' => null];
+    [$env, $server, $getenv] = [$_ENV, $_SERVER, []];
+    foreach ($nomes as $nome => $valor) {
+        $getenv[$nome] = getenv($nome);
+        unset($_ENV[$nome], $_SERVER[$nome]);
+        putenv($nome);
+        if ($valor !== null) {
+            $_ENV[$nome] = $_SERVER[$nome] = $valor;
+            putenv("{$nome}={$valor}");
+        }
+    }
+
+    try {
+        $app = require config_path('app.php');
+        $session = require config_path('session.php');
+        $mail = require config_path('mail.php');
+    } finally {
+        [$_ENV, $_SERVER] = [$env, $server];
+        foreach ($getenv as $nome => $valor) {
+            putenv($valor === false ? $nome : "{$nome}={$valor}");
+        }
+    }
+
+    expect($app['name'])->toBe('Sistema Estoque')
+        ->and($session['cookie'])->toBe('sistema-estoque-session')
+        ->and($mail['from']['name'])->toBe('Sistema Estoque');
+});

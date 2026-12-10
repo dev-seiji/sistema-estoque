@@ -57,12 +57,22 @@ it('as telas logadas abrem no visual preto fosco, sem erro de JavaScript', funct
         'os-nova' => '/admin/service-orders/create', 'armas' => '/admin/firearms', 'proprietarios' => '/admin/owners',
         'usuarios' => '/admin/users', 'usuario-editar' => "/admin/users/{$admin->id}/edit", 'auditoria' => '/admin/auditoria'];
 
+    // Widgets e gráfico carregam depois da página; o assertSee do plugin não espera, então a espera é em JS (até 5 s).
+    $carregou = [
+        'painel' => "document.body.innerText.includes('Armas na oficina') && document.body.innerText.includes('Backup')",
+        'movimentacao' => "document.body.innerText.includes('Entradas e saídas') && document.querySelectorAll('.fi-wi-stats-overview-stat').length === 3 && !!document.querySelector('.fi-wi-chart canvas')?.\$chartjs",
+    ];
+    // Cor de fundo do body convertida para RGB num canvas (o Filament usa oklch).
+    $fundo = "(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, 1, 1); return Array.from(c.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(','); })()";
+
     foreach ($telas as $nome => $url) {
         $tela = visit($url)->resize(1500, 950);
-        if (in_array($nome, ['painel', 'movimentacao'], true)) {
-            $tela->wait(2); // widgets e gráfico carregam depois da página
+        if (isset($carregou[$nome])) {
+            $tela->assertScript("async () => { for (let i = 0; i < 50; i++) { if ({$carregou[$nome]}) return true; await new Promise(r => setTimeout(r, 100)); } return false; }");
         }
         $tela->assertNoJavaScriptErrors()
+            ->assertScript("document.documentElement.classList.contains('dark')")
+            ->assertScript($fundo, '10,10,10') // #0a0a0a, o preto fosco do D24
             ->assertDontSee('Laravel')
             ->screenshot(filename: $nome);
     }

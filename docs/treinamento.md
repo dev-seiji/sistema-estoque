@@ -75,6 +75,8 @@ Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem Whats
 
 ## 7. Painel do admin
 
+- **Pedidos de acesso ("Faça aqui"):** chegam em **Usuários** como conta desativada e sem papel. Antes de liberar, **confirme a pessoa pessoalmente** (o pedido não prova quem pediu). Para liberar: editar, marcar "Ativo", escolher o papel e digitar uma senha; entregue a senha em mãos ou para um número que você já conhece. Pedido que não é de ninguém da oficina: **Arquivar**.
+- **Esqueceu a senha:** não há recuperação por e-mail. Em **Usuários**, edite a pessoa e digite uma senha nova.
 - **Último backup:** o quadro mostra a data do último backup. **Se ficar vermelho**, o backup falhou ou está atrasado: avise quem cuida do sistema no mesmo dia.
 - **Conciliação:** todo dia às 12:00 o sistema confere se as armas "na oficina" batem com o livro. Se apontar divergência, confira a bancada.
 - Pedidos de clientes sobre os próprios dados (o canal do cartaz) chegam ao admin (`docs/lgpd.md`):

@@ -33,7 +33,7 @@ Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase 
 No caminho:
 
 - seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 5 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `php artisan test`: 706 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
+- toda mudança passa pelo `php artisan test`: 794 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
 - cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D25), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
@@ -65,6 +65,8 @@ instalador: rode a partir do código (veja Como começar).
 - **Um painel administrativo em Filament.** Widgets de armas presentes na oficina, lançamentos pendentes no DPA-BASE, alertas de conciliação e, para o administrador, o estado do backup.
 - **Três papéis de acesso.** Administrador, operador e consulta, com cada ação do painel checada por uma Policy.
 - **Um registro de atividades.** Quem fez o quê e quando, consultável pelo administrador.
+- **Página Movimentação.** Entradas e saídas em 7 dias, 30 dias ou 12 meses, com cartões dos últimos 30 dias.
+- **Pedido de acesso.** O "Não tem login? Faça aqui" do login cria uma conta desativada e sem papel; o administrador libera e define a senha em Usuários. Não há recuperação de senha por e-mail: quem esquece pede ao administrador.
 - **A cara da oficina.** Nome, logo e cor principal vêm do `.env`, com um tema neutro quando estão vazios.
 
 ### Backup
@@ -134,7 +136,7 @@ instalador: rode a partir do código (veja Como começar).
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: 706 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: 794 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e

@@ -15,6 +15,7 @@ use App\Models\ServiceOrder;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -62,6 +63,14 @@ function movGrafico(User $quem, string $filtro = '30d'): array
     return ['labels' => $data['labels'], 'in' => $data['datasets'][0]['data'], 'out' => $data['datasets'][1]['data']];
 }
 
+/** @return list<array{string, string, string}> rótulo, valor e descrição de cada cartão, na ordem */
+function movCartoes(User $quem): array
+{
+    $stats = Livewire::actingAs($quem)->test(MovementsStatsWidget::class)->invade()->getStats();
+
+    return array_map(fn (Stat $s) => [$s->getLabel(), (string) $s->getValue(), $s->getDescription()], $stats);
+}
+
 describe('acesso', function () {
     it('abre para os 3 papéis, com os dois widgets; sem papel não; sem login vai para o login', function () {
         foreach (['admin', 'operador', 'viewer'] as $quem) {
@@ -70,6 +79,8 @@ describe('acesso', function () {
                 ->assertSeeLivewire(MovementsStatsWidget::class)->assertSeeLivewire(MovementsChartWidget::class);
         }
         $this->actingAs($this->semPapel)->get('/admin/movimentacao')->assertRedirect('/admin/login'); // sem papel nem entra no painel (D22)
+        $this->actingAs($this->semPapel);
+        expect(MovementsChartWidget::canView())->toBeFalse()->and(MovementsStatsWidget::canView())->toBeFalse();
         auth()->logout();
         $this->get('/admin/movimentacao')->assertRedirect('/admin/login');
         expect(MovementsChartWidget::canView())->toBeFalse()->and(MovementsStatsWidget::canView())->toBeFalse();
@@ -84,7 +95,7 @@ describe('acesso', function () {
         $html = $this->actingAs($this->admin)->get('/admin')->assertOk()->getContent();
         preg_match_all('/fi-sidebar-item-label[^>]*>\s*([^<]+?)\s*</', $html, $m);
 
-        expect(array_slice($m[1], 1, 2))->toBe(['Movimentação', 'Relatórios']);
+        expect(array_slice($m[1], 0, 3))->toBe(['Painel de Controle', 'Movimentação', 'Relatórios']);
     });
 });
 
@@ -148,7 +159,7 @@ describe('gráfico', function () {
 
 describe('cartões', function () {
     it('mostram a variação contra os 30 dias anteriores e o dia com mais movimento', function () {
-        // Período anterior (11/10 a 10/11): 2 entradas, 1 saída.
+        // Período anterior (12/10 a 10/11): 2 entradas, 1 saída.
         movEm('2026-10-20 10:00');
         $x = movEntrada('ANT00001', $this->operador);
         movEntrada('ANT00002', $this->operador);
@@ -162,15 +173,41 @@ describe('cartões', function () {
         movSaida($y, $this->operador);
         movEm('2026-12-10 15:00');
 
-        Livewire::actingAs($this->viewer)->test(MovementsStatsWidget::class)
-            ->assertSee(['Entradas no período', '+50% vs 30 dias anteriores'])
-            ->assertSee(['Saídas no período', 'Igual aos 30 dias anteriores'])
-            ->assertSee(['Dia com mais movimento', '05/12/2026', '3 movimento(s): 2 entrada(s), 1 saída(s)']);
+        expect(movCartoes($this->viewer))->toBe([
+            ['Entradas no período', '3', '+50% vs 30 dias anteriores'],
+            ['Saídas no período', '1', 'Igual aos 30 dias anteriores'],
+            ['Dia com mais movimento', '05/12/2026', '3 movimento(s): 2 entrada(s), 1 saída(s)'],
+        ]);
     });
 
+    it('as bordas das janelas seguem o dia de São Paulo: atual de 11/11 a hoje, anterior de 12/10 a 10/11', function () {
+        $bordas = ['2026-10-11 23:59:59', // fora das duas
+            '2026-10-12 00:00:00', '2026-11-10 23:59:59', // anterior: primeiro e último instante
+            '2026-11-11 00:00:00', '2026-12-10 00:00:00', '2026-12-10 23:59:59']; // atual: primeiro instante, hoje e último instante de hoje
+        foreach ($bordas as $i => $quando) {
+            movEm($quando);
+            movEntrada("BORDA00{$i}", $this->operador);
+        }
+
+        expect(movCartoes($this->viewer))->toBe([
+            ['Entradas no período', '3', '+50% vs 30 dias anteriores'],
+            ['Saídas no período', '0', 'Igual aos 30 dias anteriores'],
+            ['Dia com mais movimento', '10/12/2026', '2 movimento(s): 2 entrada(s), 0 saída(s)'],
+        ]);
+    });
+
+    it('a variação dá +N quando antes era zero e ±<1% quando arredonda para zero', function (int $agora, int $antes, string $texto) {
+        $stat = (new ReflectionMethod(MovementsStatsWidget::class, 'compare'))->invoke(new MovementsStatsWidget, 'Entradas no período', $agora, $antes);
+
+        expect($stat->getDescription())->toBe("{$texto} vs 30 dias anteriores");
+    })->with([
+        'antes zero' => [3, 0, '+3'],
+        'alta de 0,1%' => [1001, 1000, '+<1%'],
+        'queda de 0,1%' => [1000, 1001, '-<1%'],
+    ]);
+
     it('queda fica negativa e sem movimento não quebra', function () {
-        Livewire::actingAs($this->admin)->test(MovementsStatsWidget::class)
-            ->assertSee('Nenhum movimento no período');
+        expect(movCartoes($this->admin)[2])->toBe(['Dia com mais movimento', '—', 'Nenhum movimento no período']);
 
         movEm('2026-11-01 10:00');
         movEntrada('ANT00001', $this->operador);
@@ -179,6 +216,6 @@ describe('cartões', function () {
         movEntrada('ATU00001', $this->operador);
         movEm('2026-12-10 15:00');
 
-        Livewire::actingAs($this->admin)->test(MovementsStatsWidget::class)->assertSee('-50% vs 30 dias anteriores');
+        expect(movCartoes($this->admin)[0])->toBe(['Entradas no período', '1', '-50% vs 30 dias anteriores']);
     });
 });

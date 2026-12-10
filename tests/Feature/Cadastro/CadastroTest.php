@@ -42,6 +42,7 @@ it('a tela de login mostra "Não tem login? Faça aqui" e não tem "Esqueceu sua
         ->assertSee('Não tem login?')->assertSee('Faça aqui')->assertDontSee('Esqueceu sua senha?')
         ->assertSee(Filament::getRegistrationUrl(), false);
     $this->get(Filament::getRegistrationUrl())->assertOk()->assertSee('Pedir acesso')
+        ->assertSee('Usamos seu nome e e-mail só para o administrador liberar o seu acesso.')
         ->assertDontSee('Confirmar senha');
 });
 

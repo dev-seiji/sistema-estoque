@@ -86,6 +86,8 @@ class Register extends BaseRegister
             ->notRegex('/[<>]/')
             ->required()
             ->maxLength(255)
+            // Para que servem os dados (LGPD, art. 9), dito na própria tela.
+            ->helperText('Usamos seu nome e e-mail só para o administrador liberar o seu acesso.')
             ->dehydrateStateUsing(fn (string $state) => mb_strtolower($state));
     }
 

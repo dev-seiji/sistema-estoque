@@ -1,6 +1,6 @@
 # Revisão: "Esqueci a senha" e seção Movimentação (10/12/2026, D21)
 
-> **O "Esqueci a senha" foi retirado depois (D23):** sem conta de e-mail para enviar, o admin troca as senhas em Usuários. O que segue fica como registro da revisão; o código está no commit `fc48ecd`.
+> **O "Esqueci a senha" foi retirado depois (D23):** sem conta de e-mail para enviar, o admin troca as senhas em Usuários. O que segue fica como registro da revisão; o código está no commit `5dce72c`.
 
 Revisado por um subagente Claude (só leitura) e pelo agy em duas rodadas. Cada achado foi conferido no código e no `vendor/` antes de corrigir; toda correção tem teste.
 
@@ -37,4 +37,4 @@ Revisado por um subagente Claude (só leitura) e pelo agy em duas rodadas. Cada 
 | Clique duplo dava erro 500 (índice único) | Conflito tratado, resposta igual |
 | Limite de 2 por minuto permitia milhares de pedidos por dia; faltava a trava de chamada dupla | 5 pedidos por hora por IP e a trava do Filament de volta |
 | Espaços no nome e no e-mail; `not_regex` sem tradução | `trim()` nos dois campos; mensagem em português |
-| Testes fracos | Campos extras pelo Livewire, e-mail pendente repetido, limite por hora, fluxo completo até a senha pelo link |
+| Testes fracos | Campos extras pelo Livewire, e-mail pendente repetido, limite por hora, fluxo completo até o login com a senha definida pelo admin |

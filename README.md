@@ -33,7 +33,7 @@ I described what the workshop needed in plain language, checked every phase and 
 Along the way:
 
 - six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 5 are done, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `php artisan test`: 706 automated tests against a real PostgreSQL database (the immutable ledger,
+- every change goes through `php artisan test`: 794 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
 - every rule written down with its reason in `DECISOES.md` (decisions D1 to D25), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
@@ -65,6 +65,8 @@ no installer yet: run it from source (see Get started).
 - **A Filament admin panel.** Widgets for firearms currently in the workshop, entries pending in DPA-BASE, reconciliation alerts and, for administrators, the backup status.
 - **Three access roles.** Administrator, operator and read-only, with every panel action checked by a Policy.
 - **An activity log.** Who did what and when, viewable by administrators.
+- **A movement page.** Intakes and releases over 7 days, 30 days or 12 months, with 30-day cards.
+- **Access requests.** "Don't have a login?" on the sign-in screen creates a disabled account with no role; an administrator turns it on and sets the password in Users. There is no email password reset: the administrator changes passwords.
 - **The workshop's own look.** Name, logo and main color come from `.env`, with a neutral theme when they're empty.
 
 ### Backups
@@ -134,7 +136,7 @@ no installer yet: run it from source (see Get started).
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
 
-To check everything after a change, run `php artisan test`: 706 tests in a separate `estoque_test` database, also owned by `estoque_user`.
+To check everything after a change, run `php artisan test`: 794 tests in a separate `estoque_test` database, also owned by `estoque_user`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and

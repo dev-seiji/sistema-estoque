@@ -622,6 +622,8 @@ Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (
 
 No painel, como `admin`: **Usuários > Novo usuário**, um para cada pessoa, com o papel combinado (`admin`, `operator` ou `viewer`). Login individual, nunca compartilhado (o DPA-BASE também exige). A própria pessoa digita a senha.
 
+Quem usar o **"Não tem login? Faça aqui"** do login chega em Usuários como conta **desativada e sem papel** (D22): o admin confirma a pessoa, marca "Ativo", escolhe o papel e define a senha. Não há "Esqueci a senha" (D23): quem esquecer pede ao admin, que troca a senha em Usuários.
+
 **Pronto:** cada pessoa entra com o próprio login (o mascaramento do `viewer` se confere no passo 14.2, quando já há dados).
 
 ### 14.2. Armas que já estão na bancada (F5-063, decisão 10)
