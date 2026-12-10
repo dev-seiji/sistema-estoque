@@ -166,11 +166,12 @@ Para conferir tudo depois de uma mudança, rode `php artisan test`: 706 testes n
 
 ## Paleta
 
-Tons de cinza-azulado com um detalhe em latão, a cor do estojo de um cartucho.
+O banner e os selos do README usam tons de cinza-azulado com um detalhe em latão, a cor do estojo de um cartucho. O painel em si é preto fosco (D24).
 
 | Papel | Onde | Hex |
 |---|---|---|
-| Principal | Tema do painel (`COMPANY_PRIMARY_COLOR`, Neutral quando vazio), selos | `#334155` |
+| Painel | Fundo, cartões e botão principal (`public/css/painel.css`) | `#0A0A0A`, `#171717`, `#FAFAFA` |
+| Cinza-azulado | Selos | `#334155` |
 | Azul-marinho | Fundo do banner, rótulo dos selos | `#0F172A` |
 | Latão, detalhes | Subtítulo e setas do ícone no banner, selo do Claude Code | `#C99A1E` |
 | Texto no escuro | Nome no banner | `#FFFFFF` |

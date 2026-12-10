@@ -97,3 +97,9 @@ it('a regra do botão principal branco fica na camada utilities', function () {
 
     expect($css)->toMatch('/@layer utilities\s*\{\s*\.fi-btn\.fi-color-primary:not\(\.fi-outlined\)\s*\{[^}]*--dark-bg:\s*#fafafa/');
 });
+
+it('as páginas de erro saem em português, no visual escuro e sem "Laravel"', function () {
+    $this->get('/pagina-que-nao-existe')->assertNotFound()
+        ->assertSee('Página não encontrada')->assertSee('#0a0a0a', false)
+        ->assertSee('Voltar ao painel')->assertDontSee('Laravel')->assertDontSee('Not Found');
+});

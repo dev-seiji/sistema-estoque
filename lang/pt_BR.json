@@ -1,0 +1,11 @@
+{
+    "Forbidden": "Acesso negado",
+    "Not Found": "Página não encontrada",
+    "Page Expired": "A página expirou. Recarregue e tente de novo",
+    "Payment Required": "Pagamento necessário",
+    "Server Error": "Erro no servidor",
+    "Service Unavailable": "Sistema em manutenção",
+    "This action is unauthorized.": "Você não tem permissão para isso.",
+    "Too Many Requests": "Muitas tentativas. Aguarde um pouco",
+    "Unauthorized": "Não autorizado"
+}

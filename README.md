@@ -166,11 +166,12 @@ To check everything after a change, run `php artisan test`: 706 tests in a separ
 
 ## Palette
 
-Slate grays with a brass highlight, the color of a cartridge case.
+The README banner and badges use slate grays with a brass highlight, the color of a cartridge case. The panel itself is matte black (D24).
 
 | Role | Where | Hex |
 |---|---|---|
-| Primary | Panel theme (`COMPANY_PRIMARY_COLOR`, Neutral when empty), badges | `#334155` |
+| Panel | Background, cards and main button (`public/css/painel.css`) | `#0A0A0A`, `#171717`, `#FAFAFA` |
+| Slate | Badges | `#334155` |
 | Navy | Banner background, badge labels | `#0F172A` |
 | Brass, details | Banner subtitle and icon arrows, Claude Code badge | `#C99A1E` |
 | Text on dark | Banner name | `#FFFFFF` |
