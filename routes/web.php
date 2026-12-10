@@ -4,9 +4,8 @@ use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\TermController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// O sistema é só o painel: o endereço puro (http://<IP>:8080) leva direto a ele.
+Route::redirect('/', '/admin');
 
 // Documentos fora do painel (decisoes-arquitetura.md 5.1 e 5.4). Permissão: Gates em AppServiceProvider.
 Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
