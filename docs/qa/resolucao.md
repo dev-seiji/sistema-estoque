@@ -84,7 +84,7 @@ Os testes não usam `RefreshDatabase` (o outro processo precisa ver os dados), e
 
 ## Revisões finais (10/12/2026)
 
-Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revisão de qualidade (ponytail-review), três de segurança (custódia e banco; telas e permissões; relatórios e implantação) e as 18 skills de LGPD em três partes. A varredura do plugin Claude Security não rodou: ela exige a ferramenta Workflow, que esta sessão não tinha.
+Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revisão de qualidade (ponytail-review), três de segurança (custódia e banco; telas e permissões; relatórios e implantação) e as 18 skills de LGPD em três partes. Depois, com a ferramenta Workflow ligada (`enableWorkflows` nas configurações deste PC), rodou a varredura do plugin Claude Security sobre as mudanças da `qa` contra a `fase-5` (6 commits, 46 arquivos, até o commit `5944bd1`, esforço médio): **0 achados**, status `verified`, 3 de 3 pesquisadores voltaram. O relatório fica fora do repositório, na pasta do projeto (`CLAUDE-SECURITY-20261210-044821/`). A primeira tentativa, numa sessão sem interface (`claude -p`), parou antes de analisar: um comando da varredura pedia aprovação e esse modo não tem como pedir.
 
 - **Segurança:** nenhuma falha no código. Corrigido: a busca de Usuários também ia para a URL (`ListUsers`).
 - **Qualidade:** a edição da arma recusava qualquer mudança numa ficha com par arquivado; agora só recusa quando a marca ou a série mudam. O aviso de busca do viewer ficou certo por tabela (série em Armas e OS; CPF/CNPJ em Proprietários).
