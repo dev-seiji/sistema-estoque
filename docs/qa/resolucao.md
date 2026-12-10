@@ -1,6 +1,6 @@
 # QA geral — resolução (09/12/2026)
 
-Branch `qa`, a partir da `fase-5`. Antes: 706 testes passando. Depois do QA: 725. Depois da revisão em duas camadas: **751 passando** (2.982 asserções).
+Branch `qa`, a partir da `fase-5`. Antes: 706 testes passando. Depois do QA: 725. Depois da revisão em duas camadas: 751. Com os testes de concorrência: **754 passando** (3.007 asserções).
 
 ## Como o QA rodou
 
@@ -72,6 +72,15 @@ Os achados foram conferidos no código antes de qualquer correção; cada corre�
 | 2ª revisão, novo 1: o Laravel só repete a transação no deadlock em inglês | confirmado no `vendor` | O SQLSTATE `40P01` também conta, em qualquer idioma do PostgreSQL |
 | 2ª revisão, novo 2: troca de dono na entrada | sem falha | Nada a fazer |
 | 2ª revisão, novo 3: o trigger barra também `TRUNCATE ... CASCADE` e pode ser desligado pelo dono das tabelas | confirmado (baixa) | Escrito no `modelo-de-dados.md`; o teste cobre o `CASCADE` |
+
+## Concorrência real (grupo `concorrencia`)
+
+Os locks da revisão foram provados com dois processos PHP e duas conexões PostgreSQL ao mesmo tempo, em `tests/Feature/QA/Concorrencia/` (rodam na suíte normal; sozinhos com `--group=concorrencia`):
+
+- **Duas entradas de armas novas do mesmo dono:** as duas param depois de criar a arma, até a outra também criar, e só então leem o dono. Sem deadlock no `pg_stat_database` e sem repetição da transação. Com o `FOR UPDATE` antigo, o PostgreSQL registra 1 deadlock e uma das entradas é repetida (o `attempts: 3` escondia o problema).
+- **Estorno de saída × arquivamento do dono, nas duas ordens:** o segundo processo fica bloqueado em `Lock` (conferido no `pg_stat_activity`) e é recusado depois do commit do primeiro. Nenhum dono arquivado fica com OS aberta. Sem o `FOR SHARE`, os dois testes falham (no estorno primeiro, o dono fica arquivado com a OS aberta).
+
+Os testes não usam `RefreshDatabase` (o outro processo precisa ver os dados), então rodam `migrate:fresh` antes e depois.
 
 ## Riscos aceitos (aprovados pelo usuário em 09/12/2026, D20)
 
