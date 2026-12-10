@@ -2,6 +2,18 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## QA pass (2026-12-09)
+
+- A full review of custody, permissions, screens, documents and operations: 15 issues fixed, each with a test (751 tests in all), decisions in D20.
+- Highlights: serial numbers need at least one letter or digit, archived records no longer block a new intake, the ledger can't be emptied with `TRUNCATE`, and read-only users search only by the full value of masked fields.
+
+## Phase 5: backups and deployment (2026-12-09)
+
+- Encrypted daily backup script with GFS retention (7 business days, 4 weeks, 3 months, yearly) and an automated retention test.
+- Restore test script that restores a backup into a throwaway database.
+- Backup status card in the panel, for administrators only.
+- Deployment guide for the workshop's PC, training script, privacy poster and the client's Apache and `php.ini` templates.
+
 ## Phase 4: forms, ledger and reports (2026-12-09)
 
 - Receipt and delivery forms for each work order, on screen or as a PDF, with the workshop's legal header.

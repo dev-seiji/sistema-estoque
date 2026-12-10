@@ -39,7 +39,7 @@ Um teste da Fase 3 mudou junto com a B1: o viewer buscava `abc 123` (parcial); a
 ## Revisão em duas camadas
 
 1. **agy**, em duas partes seguidas (`agy-a.md`: custódia, banco e busca do viewer; `agy-b.md`: o resto e os riscos aceitos): 24 achados.
-2. **Codex: não rodou.** A conta bateu o limite de uso até 19/12/2026, 9h33 ("You've hit your usage limit"). No lugar, como nas Fases 3 e 4, um subagente Claude (Opus) fez a segunda camada com o mesmo pedido (`segunda-revisao.md`): julgou os achados do agy em custódia e banco e achou 3 pontos novos. **O Codex continua pendente.**
+2. **Codex: não rodou.** A conta bateu o limite de uso até 19/12/2026, 9h33 ("You've hit your usage limit"). No lugar, como nas Fases 3 e 4, um subagente Claude (Opus) fez a segunda camada com o mesmo pedido (`segunda-revisao.md`): julgou os achados do agy em custódia e banco e achou 3 pontos novos. O usuário aceitou o subagente como segunda camada no lugar do Codex (09/12/2026). **O Codex continua pendente** (ver abaixo).
 
 Os achados foram conferidos no código antes de qualquer correção; cada correção tem teste em `tests/Feature/QA/Revisao/` ou no teste que ela reforça.
 
@@ -80,7 +80,7 @@ Os achados foram conferidos no código antes de qualquer correção; cada corre�
 
 ## Pendências antes da implantação
 
-- **Codex (sem cota até 19/12/2026):** depois dessa data, rodar a segunda camada com o mesmo pedido (foco em custódia e na migration) sobre o commit desta branch e aplicar o que ele confirmar.
+- **Codex (sem cota até 19/12/2026):** a partir de 19/12/2026, rodar o Codex sobre o commit final da `qa`, com foco em custódia e nas duas migrations (`2026_12_09_000001` e `000002`), e aplicar o que ele confirmar.
 - **CNPJ alfanumérico [confirmar com o cliente]:** a Receita emite desde jul/2026, e o cadastro só aceita 14 dígitos (CHECK em `owners.document`, `Documents::isValidCnpj`, `CpfCnpj`). Não muda até o cliente confirmar se atende pessoa jurídica com CNPJ novo.
 - **Memória do livro em PDF:** 31 dias com 300 movimentos levou 3,9 s e uns 84 MB a mais no pico. O limite continua 128M; o roteiro ganhou o passo 14.3, que mede com o volume real e sobe para 256M se precisar.
 - **CSV com série só de números:** o Excel corta zero à esquerda. Orientar a usar o XLSX.

@@ -20,9 +20,9 @@ sistema-estoque is a web system, built with Laravel and Filament, that tracks cu
 It records only what comes in and goes out: no parts inventory, no prices, no quantities.
 
 > [!NOTE]
-> Vibe coded with Claude Code and built in phases: there's no installer yet. Run it from source (see [Get started](#get-started)). The interface and most project documents are in Brazilian Portuguese, since it follows Brazilian rules.
+> Vibe coded with Claude Code and built in phases: there's no installer yet. Run it from source (see [Get started](#get-started)); to install it on the workshop's PC, follow the deployment guide in [`docs/implantacao.md`](docs/implantacao.md). The interface and most project documents are in Brazilian Portuguese, since it follows Brazilian rules.
 
-**Current stage: Phase 4 done, installation at the workshop next** — full notes in [CHANGELOG.md](CHANGELOG.md).
+**Current stage: Phase 5 done (backups, restore test and deployment guide), plus a full QA pass; installation at the workshop next** — full notes in [CHANGELOG.md](CHANGELOG.md).
 
 The name is Portuguese for "inventory system": each firearm is either *present* in the workshop or not.
 
@@ -32,10 +32,10 @@ sistema-estoque is a project for a gunsmith workshop, vibe coded with Claude ([C
 I described what the workshop needed in plain language, checked every phase and approved each change; Claude wrote the code.
 Along the way:
 
-- six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 4 are done, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `php artisan test`: 675 automated tests against a real PostgreSQL database (the immutable ledger,
+- six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 5 are done, see [CHANGELOG.md](CHANGELOG.md));
+- every change goes through `php artisan test`: 751 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
-- every rule written down with its reason in `DECISOES.md` (decisions D1 to D19), before any code;
+- every rule written down with its reason in `DECISOES.md` (decisions D1 to D20), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
 
 It's open source under the MIT license and runs on free software: PHP, PostgreSQL and Apache, natively on Windows. There is
@@ -62,10 +62,16 @@ no installer yet: run it from source (see Get started).
 
 ### The panel
 
-- **A Filament admin panel.** Widgets for firearms currently in the workshop, entries pending in DPA-BASE and reconciliation alerts.
+- **A Filament admin panel.** Widgets for firearms currently in the workshop, entries pending in DPA-BASE, reconciliation alerts and, for administrators, the backup status.
 - **Three access roles.** Administrator, operator and read-only, with every panel action checked by a Policy.
 - **An activity log.** Who did what and when, viewable by administrators.
 - **The workshop's own look.** Name, logo and main color come from `.env`, with a neutral theme when they're empty.
+
+### Backups
+
+- **Encrypted daily backups.** `scripts/backup-db.ps1`, run by the Windows Task Scheduler, packs the database dump, `.env` and `storage/app`, encrypts them with GPG and keeps 7 business days, 4 weeks, 3 months and one copy per year. A copy can go to a synced folder such as OneDrive.
+- **A restore test.** `scripts/restore-test.ps1` restores a backup into a throwaway database and checks it, so a backup is only trusted once it has been restored.
+- **A warning in the panel.** Administrators see a red card when the last backup failed, is late or the log is missing.
 
 ### Roles side by side
 
@@ -128,7 +134,7 @@ no installer yet: run it from source (see Get started).
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
 
-To check everything after a change, run `php artisan test`: 675 tests in a separate `estoque_test` database, also owned by `estoque_user`.
+To check everything after a change, run `php artisan test`: 751 tests in a separate `estoque_test` database, also owned by `estoque_user`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and
@@ -154,8 +160,9 @@ To check everything after a change, run `php artisan test`: 675 tests in a separ
 | `database/migrations/` | Tables, CHECK constraints, partial indexes and triggers |
 | `database/seeders/` | Roles, permissions and the first administrator |
 | `tests/Feature/` | Automated tests (Pest), run by `php artisan test` |
+| `scripts/` | Backup and restore test (Windows PowerShell 5.1) |
 | `deploy/windows/` | Example Apache and `php.ini` settings |
-| `docs/` | Data model and LGPD notes |
+| `docs/` | Data model, LGPD notes, deployment guide and training |
 
 ## Palette
 

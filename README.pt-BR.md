@@ -20,9 +20,9 @@ O sistema-estoque é um sistema web, feito com Laravel e Filament, que controla 
 Ele registra só o que entra e o que sai: sem estoque de peças, sem preços, sem quantidades.
 
 > [!NOTE]
-> Feito com vibe coding junto com o Claude Code e construído por fases: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)).
+> Feito com vibe coding junto com o Claude Code e construído por fases: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)); para instalar no PC da oficina, siga o roteiro de implantação em [`docs/implantacao.md`](docs/implantacao.md).
 
-**Estágio atual: Fase 4 concluída, a próxima é a instalação na oficina** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
+**Estágio atual: Fase 5 concluída (backup, teste de restauração e roteiro de implantação), mais um QA geral; a próxima é a instalação na oficina** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
@@ -32,10 +32,10 @@ O sistema-estoque é um projeto para uma oficina de armeiro, feito com vibe codi
 Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase e aprovava cada mudança; o Claude escrevia o código.
 No caminho:
 
-- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 4 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `php artisan test`: 675 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
+- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 5 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
+- toda mudança passa pelo `php artisan test`: 751 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
-- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D19), antes de qualquer código;
+- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D20), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
 
 É código aberto, sob a licença MIT, e roda com software livre: PHP, PostgreSQL e Apache, direto no Windows. Ainda não há
@@ -62,10 +62,16 @@ instalador: rode a partir do código (veja Como começar).
 
 ### O painel
 
-- **Um painel administrativo em Filament.** Widgets de armas presentes na oficina, lançamentos pendentes no DPA-BASE e alertas de conciliação.
+- **Um painel administrativo em Filament.** Widgets de armas presentes na oficina, lançamentos pendentes no DPA-BASE, alertas de conciliação e, para o administrador, o estado do backup.
 - **Três papéis de acesso.** Administrador, operador e consulta, com cada ação do painel checada por uma Policy.
 - **Um registro de atividades.** Quem fez o quê e quando, consultável pelo administrador.
 - **A cara da oficina.** Nome, logo e cor principal vêm do `.env`, com um tema neutro quando estão vazios.
+
+### Backup
+
+- **Backup diário cifrado.** O `scripts/backup-db.ps1`, rodado pelo Agendador de Tarefas do Windows, empacota o dump do banco, o `.env` e o `storage/app`, cifra tudo com GPG e guarda 7 dias úteis, 4 semanas, 3 meses e uma cópia por ano. Uma cópia pode ir para uma pasta sincronizada, como o OneDrive.
+- **Teste de restauração.** O `scripts/restore-test.ps1` restaura um backup num banco descartável e confere, porque backup só vale depois de restaurado.
+- **Aviso no painel.** O administrador vê um cartão vermelho quando o último backup falhou, está atrasado ou o log sumiu.
 
 ### Papéis lado a lado
 
@@ -128,7 +134,7 @@ instalador: rode a partir do código (veja Como começar).
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: 675 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: 751 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e
@@ -154,8 +160,9 @@ Para conferir tudo depois de uma mudança, rode `php artisan test`: 675 testes n
 | `database/migrations/` | Tabelas, CHECKs, índices parciais e triggers |
 | `database/seeders/` | Papéis, permissões e o primeiro administrador |
 | `tests/Feature/` | Testes automáticos (Pest), rodados pelo `php artisan test` |
+| `scripts/` | Backup e teste de restauração (Windows PowerShell 5.1) |
 | `deploy/windows/` | Exemplos de configuração do Apache e do `php.ini` |
-| `docs/` | Modelo de dados e notas de LGPD |
+| `docs/` | Modelo de dados, notas de LGPD, roteiro de implantação e treinamento |
 
 ## Paleta
 
