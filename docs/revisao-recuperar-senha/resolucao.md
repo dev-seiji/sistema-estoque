@@ -25,3 +25,14 @@ Revisado por um subagente Claude (só leitura) e pelo agy em duas rodadas. Cada 
 - Sessões abertas caem no próximo clique pelo `AuthenticateSession`, não no instante da troca.
 - Esquema do link (`http`/`https`) segue o do pedido: só importa quando houver HTTPS (D7).
 - Item "Movimentação" fica antes de "Relatórios" no menu (empate de ordem do Filament).
+
+## "Não tem login? Faça aqui" (D22), revisão do agy
+
+| Achado | Correção |
+|---|---|
+| Pré-cadastro: alguém pedia acesso antes com o e-mail de um futuro funcionário e a própria senha | O pedido não tem senha; depois de liberada, a pessoa cria a senha pelo link do e-mail (ou o admin define) |
+| Conta ativada sem papel entrava no painel | `canAccessPanel` = `Roles::any` (ativa, não arquivada e com papel) |
+| Clique duplo dava erro 500 (índice único) | Conflito tratado, resposta igual |
+| Limite de 2 por minuto permitia milhares de pedidos por dia; faltava a trava de chamada dupla | 5 pedidos por hora por IP e a trava do Filament de volta |
+| Espaços no nome e no e-mail; `not_regex` sem tradução | `trim()` nos dois campos; mensagem em português |
+| Testes fracos | Campos extras pelo Livewire, e-mail pendente repetido, limite por hora, fluxo completo até a senha pelo link |

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Register;
 use App\Filament\Auth\RequestPasswordReset;
 use App\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -30,6 +31,8 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             // Token com hash, uso único e validade em config/auth.php; resposta neutra na página própria.
             ->passwordReset(RequestPasswordReset::class)
+            // Conta nova nasce desativada e sem papel; o admin libera em Usuários (D22).
+            ->registration(Register::class)
             ->strictAuthorization()
             ->globalSearch(false)
             // Tema neutro (DECISOES.md D14): identidade só em config/company.php, nunca env() aqui (F3-067).

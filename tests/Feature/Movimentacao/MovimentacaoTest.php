@@ -69,7 +69,7 @@ describe('acesso', function () {
                 ->assertSee('Movimentação')
                 ->assertSeeLivewire(MovementsStatsWidget::class)->assertSeeLivewire(MovementsChartWidget::class);
         }
-        $this->actingAs($this->semPapel)->get('/admin/movimentacao')->assertForbidden();
+        $this->actingAs($this->semPapel)->get('/admin/movimentacao')->assertRedirect('/admin/login'); // sem papel nem entra no painel (D22)
         auth()->logout();
         $this->get('/admin/movimentacao')->assertRedirect('/admin/login');
         expect(MovementsChartWidget::canView())->toBeFalse()->and(MovementsStatsWidget::canView())->toBeFalse();

@@ -49,6 +49,7 @@ return [
         'symbols' => 'O campo :attribute precisa ter pelo menos um símbolo.',
         'uncompromised' => 'Esta senha apareceu num vazamento de dados. Escolha outra.',
     ],
+    'not_regex' => 'O formato do campo :attribute é inválido.',
     'regex' => 'O formato do campo :attribute é inválido.',
     'required' => 'O campo :attribute é obrigatório.',
     'required_if' => 'O campo :attribute é obrigatório quando :other é :value.',

@@ -5,6 +5,7 @@ sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`
 ## Password reset and movement chart (2026-12-10)
 
 - "Forgot your password?" on the login screen: a single-use link valid for 30 minutes, sent by email to the app's own address, with the same answer whether or not the email exists. An optional WhatsApp link to the administrator, set in `.env`. Decisions in D21.
+- "Don't have a login? Sign up here" on the login screen asks only for name and email. The new account starts disabled, without a role and without a known password; an administrator turns it on in Users, and the person then sets a password through "Forgot your password?". Decision D22.
 - New "Movimentação" page: intakes and releases over 7 days, 30 days or 12 months, plus 30-day cards compared with the previous 30 days. Reversals and the moves they undo are left out.
 
 ## QA pass (2026-12-09)
