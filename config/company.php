@@ -9,7 +9,7 @@ return [
     'gunsmith_name' => env('COMPANY_GUNSMITH_NAME'),
     'gunsmith_pf_license' => env('COMPANY_GUNSMITH_PF_LICENSE'),
     'privacy_contact' => env('COMPANY_PRIVACY_CONTACT'),
-    // WhatsApp do administrador na tela "Esqueceu sua senha?" (só números, com DDI e DDD); vazio = sem o link.
+    // WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link.
     'support_whatsapp' => env('COMPANY_SUPPORT_WHATSAPP'),
     'logo_path' => env('COMPANY_LOGO_PATH'),
     'primary_color' => env('COMPANY_PRIMARY_COLOR'),

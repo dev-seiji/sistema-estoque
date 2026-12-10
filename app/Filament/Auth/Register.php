@@ -17,9 +17,9 @@ use Illuminate\Support\Timebox;
 
 /**
  * "Não tem login? Faça aqui" (D22): pede só nome e e-mail. A conta nasce desativada, sem papel e com senha
- * aleatória; depois que o admin libera em Usuários, a pessoa cria a senha pelo "Esqueceu sua senha?" (o link
- * prova que o e-mail é dela) ou recebe uma do admin. Sem senha no pedido, ninguém deixa uma conta "plantada"
- * com o e-mail de outro. A resposta é a mesma exista o e-mail ou não, e ninguém é logado aqui.
+ * aleatória; o admin libera em Usuários (ativa, escolhe o papel e define a senha) e passa a senha à pessoa.
+ * Sem senha no pedido, ninguém deixa uma conta "plantada" com o e-mail de outro. A resposta é a mesma
+ * exista o e-mail ou não, e ninguém é logado aqui.
  */
 class Register extends BaseRegister
 {
@@ -91,7 +91,7 @@ class Register extends BaseRegister
 
     private function getAvisoAoAdmin(): string
     {
-        $texto = 'Quando o administrador liberar, crie sua senha em "Esqueceu sua senha?" na tela de login.';
+        $texto = 'O administrador vai liberar seu acesso e te passar a senha.';
         $whatsapp = preg_replace('/\D/', '', (string) config('company.support_whatsapp'));
 
         return $whatsapp === '' ? $texto : $texto.' <a href="https://wa.me/'.$whatsapp.'?text='

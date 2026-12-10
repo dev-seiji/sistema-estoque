@@ -1,18 +1,15 @@
 <?php
 
 use App\Filament\Auth\Register;
-use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
-use Filament\Auth\Notifications\ResetPassword as ResetPasswordEmail;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification as Avisos;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -21,7 +18,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolesAndPermissionsSeeder::class);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
-    config(['auth.register_timebox' => 0, 'auth.password_reset_timebox' => 0]); // tempos fixos só atrasariam a suíte
+    config(['auth.register_timebox' => 0]); // o tempo fixo de 1 s só atrasaria a suíte
 });
 
 function caPedir(string $email, string $nome = 'Fulano de Tal')
@@ -40,9 +37,9 @@ function caAvisos(): string
     return $caixa->notifications->map(fn ($n) => $n->getTitle().' | '.$n->getBody())->implode("\n");
 }
 
-it('a tela de login mostra "Não tem login? Faça aqui" e mantém "Esqueceu sua senha?"', function () {
+it('a tela de login mostra "Não tem login? Faça aqui" e não tem "Esqueceu sua senha?" (D23)', function () {
     $this->get('/admin/login')->assertOk()
-        ->assertSee('Não tem login?')->assertSee('Faça aqui')->assertSee('Esqueceu sua senha?')
+        ->assertSee('Não tem login?')->assertSee('Faça aqui')->assertDontSee('Esqueceu sua senha?')
         ->assertSee(Filament::getRegistrationUrl(), false);
     $this->get(Filament::getRegistrationUrl())->assertOk()->assertSee('Pedir acesso')
         ->assertDontSee('Confirmar senha');
@@ -59,7 +56,7 @@ it('o pedido cria a conta desativada, sem papel, sem autor e com senha que ningu
         ->and($user->is_active)->toBeFalse()
         ->and($user->roles)->toBeEmpty()
         ->and($user->created_by)->toBeNull()
-        ->and(caAvisos())->toContain('Pedido de acesso recebido')->toContain('Esqueceu sua senha?')->not->toContain('wa.me');
+        ->and(caAvisos())->toContain('Pedido de acesso recebido')->toContain('te passar a senha')->not->toContain('wa.me');
     $this->assertGuest();
 });
 
@@ -101,23 +98,20 @@ it('conta ativada sem papel não entra; com papel entra', function () {
     $this->assertAuthenticatedAs($user);
 });
 
-it('fluxo completo: pede acesso, o admin libera em Usuários e a pessoa cria a senha pelo link do e-mail', function () {
-    Avisos::fake();
+it('fluxo completo: pede acesso, o admin libera em Usuários com uma senha e a pessoa entra com ela', function () {
     caPedir('novo@example.test');
     $novo = User::sole();
 
-    // Pendente: o "Esqueceu sua senha?" não manda nada.
-    Livewire::test(RequestPasswordReset::class)->fillForm(['email' => 'novo@example.test'])->call('request');
-    Avisos::assertNothingSent();
-
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     Livewire::test(EditUser::class, ['record' => $novo->id])
-        ->fillForm(['role' => 'operator', 'is_active' => true])->call('save')->assertHasNoFormErrors();
+        ->fillForm(['role' => 'operator', 'is_active' => true, 'password' => 'Senha-Do-Admin-1'])
+        ->call('save')->assertHasNoFormErrors();
     auth()->logout();
 
-    Livewire::test(RequestPasswordReset::class)->fillForm(['email' => 'novo@example.test'])->call('request');
-    Avisos::assertSentTo($novo, ResetPasswordEmail::class);
-    expect($novo->fresh()->is_active)->toBeTrue()->and($novo->fresh()->hasRole('operator'))->toBeTrue();
+    Livewire::test(Login::class)->fillForm(['email' => 'novo@example.test', 'password' => 'Senha-Do-Admin-1'])
+        ->call('authenticate')->assertHasNoFormErrors();
+    $this->assertAuthenticatedAs($novo);
+    expect($novo->fresh()->hasRole('operator'))->toBeTrue();
 });
 
 it('o aviso traz o link do WhatsApp do admin quando COMPANY_SUPPORT_WHATSAPP está preenchido', function () {

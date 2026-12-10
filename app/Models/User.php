@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Traits\HasRoles;
@@ -41,18 +40,6 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        // Link de "Esqueci a senha" pendente deixa de valer quando a conta muda de e-mail ou senha, sai do ar ou é arquivada.
-        $apagarTokens = fn (array $emails) => DB::table(config('auth.passwords.users.table'))->whereIn('email', $emails)->delete();
-        static::updated(function (User $user) use ($apagarTokens) {
-            if ($user->wasChanged(['email', 'password', 'is_active'])) {
-                $apagarTokens([$user->getOriginal('email'), $user->email]);
-            }
-        });
-        static::deleted(fn (User $user) => $apagarTokens([$user->email]));
     }
 
     public function canAccessPanel(Panel $panel): bool

@@ -96,7 +96,7 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 30, // validade curta do link de redefinição (minutos)
+            'expire' => 60,
             'throttle' => 60,
         ],
     ],
@@ -113,8 +113,5 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
-
-    // Tempo mínimo do login (padrão do Laravel). O "Esqueci a senha" usa password_reset_timebox (3 s) só no pedido.
-    'timebox_duration' => 200_000,
 
 ];

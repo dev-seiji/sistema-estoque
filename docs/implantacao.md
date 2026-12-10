@@ -274,14 +274,6 @@ SESSION_LIFETIME=120
 CACHE_STORE=database
 QUEUE_CONNECTION=sync
 
-# "Esqueci a senha": o link vai por e-mail e aponta para o APP_URL. Com MAIL_MAILER=log ele só cai no log.
-MAIL_MAILER=smtp
-MAIL_HOST=<servidor SMTP da oficina>
-MAIL_PORT=587
-MAIL_USERNAME=<conta de e-mail>
-MAIL_PASSWORD=<digitada aqui, no Bloco de Notas>
-MAIL_FROM_ADDRESS=<conta de e-mail>
-
 BACKUP_LOG_PATH=C:\ProgramData\SistemaEstoque\logs\backup.log
 
 COMPANY_NAME="<nome da oficina>"
@@ -291,7 +283,7 @@ COMPANY_PHONE=<só números>
 COMPANY_GUNSMITH_NAME="<armeiro responsável>"
 COMPANY_GUNSMITH_PF_LICENSE=<nº do credenciamento na PF>
 COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
-# WhatsApp do administrador na tela "Esqueceu sua senha?" (só números, com DDI e DDD); vazio = sem o link
+# WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link
 COMPANY_SUPPORT_WHATSAPP=<55DDDnúmero>
 COMPANY_LOGO_PATH=
 COMPANY_PRIMARY_COLOR="#1e293b"

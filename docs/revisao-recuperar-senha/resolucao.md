@@ -1,5 +1,7 @@
 # Revisão: "Esqueci a senha" e seção Movimentação (10/12/2026, D21)
 
+> **O "Esqueci a senha" foi retirado depois (D23):** sem conta de e-mail para enviar, o admin troca as senhas em Usuários. O que segue fica como registro da revisão; o código está no commit `fc48ecd`.
+
 Revisado por um subagente Claude (só leitura) e pelo agy em duas rodadas. Cada achado foi conferido no código e no `vendor/` antes de corrigir; toda correção tem teste.
 
 ## Corrigidos
@@ -30,7 +32,7 @@ Revisado por um subagente Claude (só leitura) e pelo agy em duas rodadas. Cada 
 
 | Achado | Correção |
 |---|---|
-| Pré-cadastro: alguém pedia acesso antes com o e-mail de um futuro funcionário e a própria senha | O pedido não tem senha; depois de liberada, a pessoa cria a senha pelo link do e-mail (ou o admin define) |
+| Pré-cadastro: alguém pedia acesso antes com o e-mail de um futuro funcionário e a própria senha | O pedido não tem senha; quem define a senha ao liberar é o admin |
 | Conta ativada sem papel entrava no painel | `canAccessPanel` = `Roles::any` (ativa, não arquivada e com papel) |
 | Clique duplo dava erro 500 (índice único) | Conflito tratado, resposta igual |
 | Limite de 2 por minuto permitia milhares de pedidos por dia; faltava a trava de chamada dupla | 5 pedidos por hora por IP e a trava do Filament de volta |
