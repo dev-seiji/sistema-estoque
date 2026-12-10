@@ -103,4 +103,13 @@
         --dark-text: #0a0a0a;
         --dark-hover-text: #0a0a0a;
     }
+
+    /* Chave ligada branca com a bolinha preta: em cinza ela parecia desligada. */
+    .fi-toggle.fi-toggle-on.fi-color-primary {
+        --dark-bg: #fafafa;
+    }
+
+    .fi-toggle.fi-toggle-on.fi-color-primary > :first-child {
+        background-color: #0a0a0a;
+    }
 }
