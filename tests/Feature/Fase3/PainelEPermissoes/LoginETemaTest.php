@@ -144,10 +144,10 @@ describe('login (arquitetura 4.4)', function () {
 describe('tema neutro (D14, F3-067)', function () {
     $painel = fn () => (new AdminPanelProvider(app()))->panel(Panel::make());
 
-    it('cor vazia cai em Slate', function (?string $cor) use ($painel) {
+    it('cor vazia cai em Neutral (D24)', function (?string $cor) use ($painel) {
         config(['company.primary_color' => $cor]);
 
-        expect($painel()->getColors()['primary'])->toBe(Color::Slate);
+        expect($painel()->getColors()['primary'])->toBe(Color::Neutral);
     })->with(['vazia' => '', 'nula' => null]);
 
     it('cor, nome e logo vêm de config(company.*)', function () use ($painel) {

@@ -35,7 +35,7 @@ Along the way:
 - six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 5 are done, see [CHANGELOG.md](CHANGELOG.md));
 - every change goes through `php artisan test`: 706 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
-- every rule written down with its reason in `DECISOES.md` (decisions D1 to D20), before any code;
+- every rule written down with its reason in `DECISOES.md` (decisions D1 to D24), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
 
 It's open source under the MIT license and runs on free software: PHP, PostgreSQL and Apache, natively on Windows. There is
@@ -121,7 +121,7 @@ no installer yet: run it from source (see Get started).
    php artisan db:seed
    ```
 
-4. Optional: fill in the `COMPANY_*` variables in `.env`, read in [`config/company.php`](config/company.php). The panel uses the name, logo and color, and the forms and reports carry the legal header and the privacy contact.
+4. Optional: fill in the `COMPANY_*` variables in `.env`, read in [`config/company.php`](config/company.php). The panel uses the name, logo and color, and the forms and reports carry the legal header and the privacy contact. The panel is always dark and its main button is always white; `COMPANY_PRIMARY_COLOR` (optional, in quotes) only tints focus rings, links, the dot on "open" badges and the band on the PDFs. Empty means neutral gray.
 5. Start the server and open `http://localhost:8080/admin`:
 
    ```bash
@@ -129,7 +129,7 @@ no installer yet: run it from source (see Get started).
    ```
 
 > [!TIP]
-> The panel lives at `/admin`: the root address only shows Laravel's welcome page. Sign in with the administrator the seeder created.
+> The panel lives at `/admin`, and the root address redirects there. Sign in with the administrator the seeder created.
 
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
@@ -170,7 +170,7 @@ Slate grays with a brass highlight, the color of a cartridge case.
 
 | Role | Where | Hex |
 |---|---|---|
-| Primary | Panel theme (`COMPANY_PRIMARY_COLOR`, Slate when empty), badges | `#334155` |
+| Primary | Panel theme (`COMPANY_PRIMARY_COLOR`, Neutral when empty), badges | `#334155` |
 | Navy | Banner background, badge labels | `#0F172A` |
 | Brass, details | Banner subtitle and icon arrows, Claude Code badge | `#C99A1E` |
 | Text on dark | Banner name | `#FFFFFF` |

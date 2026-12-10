@@ -50,8 +50,8 @@ class MovementsChartWidget extends ChartWidget
 
         return [
             'datasets' => [
-                $this->dataset('Entradas', array_column($series, 'in'), '34, 197, 94'),   // verde (success)
-                $this->dataset('Saídas', array_column($series, 'out'), '239, 68, 68'),    // vermelho (danger)
+                $this->dataset('Entradas', array_column($series, 'in'), '250, 250, 250', fill: true),  // branca (D24)
+                $this->dataset('Saídas', array_column($series, 'out'), '138, 138, 138', fill: false),  // cinza
             ],
             'labels' => array_map(fn (array $p) => $this->filter === '12m'
                 ? ucfirst($p['date']->locale('pt_BR')->translatedFormat('M/y'))
@@ -60,14 +60,14 @@ class MovementsChartWidget extends ChartWidget
     }
 
     /** @param list<int> $data */
-    private function dataset(string $label, array $data, string $rgb): array
+    private function dataset(string $label, array $data, string $rgb, bool $fill): array
     {
         return [
             'label' => $label,
             'data' => $data,
             'borderColor' => "rgb({$rgb})",
-            'backgroundColor' => "rgba({$rgb}, 0.15)",
-            'fill' => true,
+            'backgroundColor' => "rgba({$rgb}, 0.08)",
+            'fill' => $fill,
             'tension' => 0.3,
         ];
     }
@@ -76,7 +76,10 @@ class MovementsChartWidget extends ChartWidget
     {
         return [
             'interaction' => ['mode' => 'index', 'intersect' => false],
-            'scales' => ['y' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]]],
+            'scales' => [
+                'x' => ['grid' => ['color' => '#242424'], 'ticks' => ['color' => '#8f8f8f']],
+                'y' => ['beginAtZero' => true, 'grid' => ['color' => '#242424'], 'ticks' => ['precision' => 0, 'color' => '#8f8f8f']],
+            ],
         ];
     }
 }

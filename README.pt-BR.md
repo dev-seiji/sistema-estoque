@@ -35,7 +35,7 @@ No caminho:
 - seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 5 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
 - toda mudança passa pelo `php artisan test`: 706 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
-- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D20), antes de qualquer código;
+- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D24), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
 
 É código aberto, sob a licença MIT, e roda com software livre: PHP, PostgreSQL e Apache, direto no Windows. Ainda não há
@@ -121,7 +121,7 @@ instalador: rode a partir do código (veja Como começar).
    php artisan db:seed
    ```
 
-4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel usa o nome, o logo e a cor, e os termos e relatórios levam o cabeçalho legal e o contato de privacidade.
+4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel usa o nome, o logo e a cor, e os termos e relatórios levam o cabeçalho legal e o contato de privacidade. O painel é sempre escuro e o botão principal é sempre branco; a `COMPANY_PRIMARY_COLOR` (opcional, entre aspas) só tinge o foco, os links, a bolinha da etiqueta "aberta" e a faixa dos PDFs. Vazia, fica o cinza neutro.
 5. Suba o servidor e abra `http://localhost:8080/admin`:
 
    ```bash
@@ -129,7 +129,7 @@ instalador: rode a partir do código (veja Como começar).
    ```
 
 > [!TIP]
-> O painel fica em `/admin`: o endereço raiz só mostra a página de boas-vindas do Laravel. Entre com o administrador que o seed criou.
+> O painel fica em `/admin`, e o endereço raiz leva até ele. Entre com o administrador que o seed criou.
 
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
@@ -170,7 +170,7 @@ Tons de cinza-azulado com um detalhe em latão, a cor do estojo de um cartucho.
 
 | Papel | Onde | Hex |
 |---|---|---|
-| Principal | Tema do painel (`COMPANY_PRIMARY_COLOR`, Slate quando vazio), selos | `#334155` |
+| Principal | Tema do painel (`COMPANY_PRIMARY_COLOR`, Neutral quando vazio), selos | `#334155` |
 | Azul-marinho | Fundo do banner, rótulo dos selos | `#0F172A` |
 | Latão, detalhes | Subtítulo e setas do ícone no banner, selo do Claude Code | `#C99A1E` |
 | Texto no escuro | Nome no banner | `#FFFFFF` |

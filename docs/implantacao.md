@@ -286,8 +286,10 @@ COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
 # WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link
 COMPANY_SUPPORT_WHATSAPP=<55DDDnúmero>
 COMPANY_LOGO_PATH=
-COMPANY_PRIMARY_COLOR="#1e293b"
+COMPANY_PRIMARY_COLOR=
 ```
+
+`COMPANY_PRIMARY_COLOR` vazia deixa o cinza neutro do visual preto fosco (D24). Uma cor, entre aspas, só tinge o foco, os links, a bolinha da etiqueta "aberta" e a faixa dos PDFs: o botão principal é sempre branco.
 
 Regras de aspas (GERAL-1):
 - valor **com espaço** vai entre aspas duplas (`APP_NAME`, `COMPANY_NAME`, `COMPANY_ADDRESS`...), senão o app não sobe (`unexpected whitespace`);
@@ -317,7 +319,7 @@ php artisan optimize
 - O `DatabaseSeeder` chama só `RolesAndPermissionsSeeder` e `AdminUserSeeder` (sem factory: o Faker não vem com `--no-dev`). O admin (nome, e-mail, senha de 12+ caracteres) é **o dono ou quem ele indicar**, e ele mesmo digita a senha.
 - `php artisan optimize` **só no cliente** (nunca no desenvolvimento). **Toda mudança no `.env` exige `php artisan optimize` de novo**, senão o Laravel segue com a configuração em cache.
 
-**Pronto:** `php artisan about` mostra `Environment: production`, `Debug Mode: OFF`, `URL: <IP-FIXO>:8080`, `Timezone: America/Sao_Paulo`, `Locale: pt_BR` e `Config: CACHED`; `php artisan migrate:status` mostra todas como `Ran`; `php artisan config:show backup` mostra o `log_path` do `.env`; `php artisan config:show company` mostra todos os dados da oficina preenchidos e `primary_color` igual a `#1e293b` (ou à cor combinada), não vazio.
+**Pronto:** `php artisan about` mostra `Environment: production`, `Debug Mode: OFF`, `URL: <IP-FIXO>:8080`, `Timezone: America/Sao_Paulo`, `Locale: pt_BR` e `Config: CACHED`; `php artisan migrate:status` mostra todas como `Ran`; `php artisan config:show backup` mostra o `log_path` do `.env`; `php artisan config:show company` mostra todos os dados da oficina preenchidos e `primary_color` vazio (cinza neutro) ou igual à cor combinada.
 
 ---
 

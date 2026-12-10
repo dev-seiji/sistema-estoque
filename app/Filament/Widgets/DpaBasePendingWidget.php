@@ -33,7 +33,7 @@ class DpaBasePendingWidget extends TableWidget
             ->emptyStateHeading('Nada pendente no DPA-BASE')
             ->columns([
                 TextColumn::make('code')->label('OS'),
-                TextColumn::make('pendencia')->label('Pendência')->badge()->state(fn (ServiceOrder $record) => self::pendencias($record)),
+                TextColumn::make('pendencia')->label('Pendência')->badge()->color('warning')->state(fn (ServiceOrder $record) => self::pendencias($record)),
                 TextColumn::make('received_at')->label('Entrada')->dateTime('d/m/Y H:i'),
                 TextColumn::make('delivered_at')->label('Saída')->dateTime('d/m/Y H:i'),
                 TextColumn::make('dono')->label('Dono')->state(fn (ServiceOrder $record) => $record->owner_snapshot['name'] ?? null),
