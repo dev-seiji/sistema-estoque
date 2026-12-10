@@ -41,7 +41,7 @@ Um teste da Fase 3 mudou junto com a B1: o viewer buscava `abc 123` (parcial); a
 1. **agy**, em duas partes seguidas (`agy-a.md`: custódia, banco e busca do viewer; `agy-b.md`: o resto e os riscos aceitos): 24 achados.
 2. **Codex: não rodou.** A conta bateu o limite de uso até 19/12/2026, 9h33 ("You've hit your usage limit"). No lugar, como nas Fases 3 e 4, um subagente Claude (Opus) fez a segunda camada com o mesmo pedido (`segunda-revisao.md`): julgou os achados do agy em custódia e banco e achou 3 pontos novos. O usuário aceitou o subagente como segunda camada no lugar do Codex (09/12/2026). **O Codex continua pendente** (ver abaixo).
 
-Os achados foram conferidos no código antes de qualquer correção; cada correção tem teste em `tests/Feature/QA/Revisao/` ou no teste que ela reforça.
+Os achados foram conferidos no código antes de qualquer correção; cada correção tem teste em `tests/Feature/QA/` ou no teste que ela reforça. No Git ficam só os de custódia e de busca do viewer (`QA/Custodia/`, `QA/Permissoes/` e `QA/Revisao/RevisaoCustodiaTest.php`); os outros ficam só no PC de desenvolvimento (`.gitignore`).
 
 | Achado | Veredito | O que foi feito |
 |---|---|---|
@@ -75,7 +75,7 @@ Os achados foram conferidos no código antes de qualquer correção; cada corre�
 
 ## Concorrência real (grupo `concorrencia`)
 
-Os locks da revisão foram provados com dois processos PHP e duas conexões PostgreSQL ao mesmo tempo, em `tests/Feature/QA/Concorrencia/` (rodam na suíte normal; sozinhos com `--group=concorrencia`):
+Os locks da revisão foram provados com dois processos PHP e duas conexões PostgreSQL ao mesmo tempo, em `tests/Feature/QA/Concorrencia/` (fora do Git, só no PC de desenvolvimento; rodam na suíte normal e sozinhos com `--group=concorrencia`):
 
 - **Duas entradas de armas novas do mesmo dono:** as duas param depois de criar a arma, até a outra também criar, e só então leem o dono. Sem deadlock no `pg_stat_database` e sem repetição da transação. Com o `FOR UPDATE` antigo, o PostgreSQL registra 1 deadlock e uma das entradas é repetida (o `attempts: 3` escondia o problema).
 - **Estorno de saída × arquivamento do dono, nas duas ordens:** o segundo processo fica bloqueado em `Lock` (conferido no `pg_stat_activity`) e é recusado depois do commit do primeiro. Nenhum dono arquivado fica com OS aberta. Sem o `FOR SHARE`, os dois testes falham (no estorno primeiro, o dono fica arquivado com a OS aberta).
@@ -89,7 +89,12 @@ Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revis
 - **Segurança:** nenhuma falha no código. Corrigido: a busca de Usuários também ia para a URL (`ListUsers`).
 - **Qualidade:** a edição da arma recusava qualquer mudança numa ficha com par arquivado; agora só recusa quando a marca ou a série mudam. O aviso de busca do viewer ficou certo por tabela (série em Armas e OS; CPF/CNPJ em Proprietários).
 - **LGPD:** a exportação dos relatórios 1, 3 e 4 passa a ser registrada (`report.exported`, sem série nem documento). Documentos completados: mapa de dados, roteiro de incidente (prazo, conteúdo, provas antes de restaurar), restauração e apagamentos, treinamento e cartaz.
-- **Para o usuário decidir:** ver a lista no fim da conversa e a D20.
+- **Decisões do usuário (10/12/2026):**
+  1. Os testes de custódia e de busca do viewer voltam ao Git; os de concorrência ficam fora.
+  2. A série do relatório 4 continua na URL, como risco aceito (D16). Sem mudança.
+  3. Próxima revisão: o Codex, a partir de 19/12/2026 (ver Pendências).
+  4. **Travas do banco: risco aceito por ora.** O `activity_log` é imutável só pela aplicação (sem trigger), e o usuário do sistema (`estoque_user`) é dono das tabelas, então quem tem a senha do `.env` consegue desligar os triggers do livro. Para o futuro: uma migration com triggers `BEFORE UPDATE OR DELETE OR TRUNCATE` no `activity_log` e um usuário dono das tabelas separado do usuário da aplicação (que fica só com SELECT, INSERT e UPDATE).
+- **Dependem do cliente ou do advogado (não bloqueiam o fechamento):** termo de sigilo do desenvolvedor; canal do titular; responsável pelo incidente e por quem faz a rotina mensal; backup em conta pessoal de nuvem; prazos de guarda (livro, backups anuais, contato depois da entrega, logs); encarregado e porte; validar com advogado o prazo do incidente, o cartaz e as portarias da PF; acesso do contador; aprovar o ROPA e a análise de legítimo interesse dos logs (rascunhos fora do repositório); CNPJ alfanumérico.
 
 ## Riscos aceitos (aprovados pelo usuário em 09/12/2026, D20)
 

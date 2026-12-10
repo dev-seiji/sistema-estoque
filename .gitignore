@@ -71,5 +71,11 @@ AGENTS.local.md
 *.swo
 /.claude/
 
-# Testes do QA geral: ficam só no PC de desenvolvimento
-/tests/Feature/QA/
+# Testes do QA geral: ficam só no PC de desenvolvimento, menos os de custódia e de busca do viewer,
+# que protegem as correções e voltam ao Git (decisão do usuário, 10/12/2026). Os de concorrência ficam fora.
+/tests/Feature/QA/*
+!/tests/Feature/QA/Custodia/
+!/tests/Feature/QA/Permissoes/
+!/tests/Feature/QA/Revisao/
+/tests/Feature/QA/Revisao/*
+!/tests/Feature/QA/Revisao/RevisaoCustodiaTest.php
