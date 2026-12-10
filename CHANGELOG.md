@@ -7,6 +7,8 @@ sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`
 - The panel is always dark, with no theme switch, neutral grays and white primary buttons. The styles live in a plain `public/css/painel.css`, with no Vite or npm build. Decision D24.
 - Status badges are a gray pill with a colored dot: open in white, delivered in gray, reversed in red, pending DPA-BASE entries in yellow. The movement chart follows the same colors.
 - "Laravel" no longer shows anywhere: the default `APP_NAME` is now "Sistema Estoque", and the workshop name comes from `COMPANY_NAME`.
+- Browser tests (Pest Browser + Playwright, development only) open every logged-in screen and save screenshots; run them with `php artisan test tests/Browser`. Decision D25.
+- On a service order, secondary actions are gray and "Reverse" is outlined in red, so "Register exit" stands out.
 - Error pages (404, 403, 500 and others) are in Portuguese, in the same dark look, with the workshop name and a button back to the panel.
 
 ## Access requests and movement chart (2026-12-10)

@@ -79,3 +79,6 @@ AGENTS.local.md
 !/tests/Feature/QA/Revisao/
 /tests/Feature/QA/Revisao/*
 !/tests/Feature/QA/Revisao/RevisaoCustodiaTest.php
+
+# Fotos dos testes de navegador (Pest)
+/tests/Browser/Screenshots

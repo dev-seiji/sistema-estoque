@@ -38,6 +38,7 @@ class ViewServiceOrder extends ViewRecord
             $this->reverseAction(duplicate: true),
             Action::make('editReferenceNotes')
                 ->label('Editar observações')
+                ->color('gray')
                 ->authorize('update')
                 ->fillForm(fn (ServiceOrder $record) => ['reference_notes' => $record->reference_notes])
                 ->schema([Textarea::make('reference_notes')->label('Observações')->maxLength(5000)])
@@ -47,15 +48,18 @@ class ViewServiceOrder extends ViewRecord
                 }),
             Action::make('newForSameOwner')
                 ->label('Nova OS para o mesmo dono')
+                ->color('gray')
                 ->visible(fn () => ServiceOrderResource::canCreate())
                 ->url(fn (ServiceOrder $record) => ServiceOrderResource::getUrl('create', ['dono' => $record->owner_id])),
             // Termos em PDF (arquitetura 5.1): só quem imprime documentos legais; o de entrega exige uma saída normal (F4-017).
             Action::make('receiptTerm')
                 ->label('Termo de recebimento')
+                ->color('gray')
                 ->visible(fn () => auth()->user()->can('print-documents'))
                 ->url(fn (ServiceOrder $record) => route('terms.receipt.pdf', $record), shouldOpenInNewTab: true),
             Action::make('deliveryTerm')
                 ->label('Termo de entrega')
+                ->color('gray')
                 ->visible(fn (ServiceOrder $record) => auth()->user()->can('print-documents')
                     && $record->movements()->where('direction', MovementDirection::Out)->where('is_reversal', false)->exists())
                 ->url(fn (ServiceOrder $record) => route('terms.delivery.pdf', $record), shouldOpenInNewTab: true),
@@ -99,6 +103,7 @@ class ViewServiceOrder extends ViewRecord
 
         return Action::make($ability)
             ->label($direction === 'in' ? 'Lançado no DPA-BASE (entrada)' : 'Lançado no DPA-BASE (saída)')
+            ->color('gray')
             ->authorize($ability)
             ->schema([TextInput::make('protocol')->label('Protocolo (opcional)')->maxLength(60)])
             ->action(function (array $data, ServiceOrder $record, Action $action) use ($prefix, $direction, $ability) {
@@ -122,6 +127,7 @@ class ViewServiceOrder extends ViewRecord
     {
         return Action::make('markDpaBaseFixed')
             ->label('Corrigido no DPA-BASE')
+            ->color('gray')
             ->authorize('markDpaBaseFixed')
             ->requiresConfirmation()
             ->action(function (ServiceOrder $record, Action $action) {
@@ -160,6 +166,7 @@ class ViewServiceOrder extends ViewRecord
         return Action::make($duplicate ? 'reverseAndDuplicate' : 'reverse')
             ->label($duplicate ? 'Estornar e Duplicar' : 'Estornar')
             ->color('danger')
+            ->outlined()
             ->authorize('reverse')
             // Só quando o último movimento da arma é desta OS e não é estorno (F3-060); duplicar, só na entrada errada (OS aberta).
             ->visible(fn (ServiceOrder $record) => (! $duplicate || $record->status === ServiceOrderStatus::Open)

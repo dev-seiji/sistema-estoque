@@ -1,11 +1,11 @@
 # Instruções do projeto — Sistema Estoque
 
-Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D24), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
+Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D25), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
 
 ## Stack (DECISOES.md D10)
 
 - **PHP 8.4 Thread Safe** (não 8.5), Laravel 13, Filament 5, PostgreSQL 16, Apache 2.4 (Apache Lounge) com o PHP como módulo.
-- Testes com **Pest 4** contra o PostgreSQL real, no banco `estoque_test` (nunca SQLite).
+- Testes com **Pest 4** contra o PostgreSQL real, no banco `estoque_test` (nunca SQLite). Testes de navegador (Pest Browser + Playwright, D25) ficam em `tests/Browser`, fora da suíte padrão: `php artisan test tests/Browser`, depois do `ativar.ps1`.
 - **Não instalar Laravel Boost** nem outro pacote, ferramenta ou versão de PHP sem autorização explícita do usuário. Trocar versão da stack exige nova decisão em `DECISOES.md`.
 
 ## Ambiente de desenvolvimento portátil (DECISOES.md D11)
