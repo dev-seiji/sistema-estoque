@@ -82,6 +82,15 @@ Os locks da revisão foram provados com dois processos PHP e duas conexões Post
 
 Os testes não usam `RefreshDatabase` (o outro processo precisa ver os dados), então rodam `migrate:fresh` antes e depois.
 
+## Revisões finais (10/12/2026)
+
+Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revisão de qualidade (ponytail-review), três de segurança (custódia e banco; telas e permissões; relatórios e implantação) e as 18 skills de LGPD em três partes. A varredura do plugin Claude Security não rodou: ela exige a ferramenta Workflow, que esta sessão não tinha.
+
+- **Segurança:** nenhuma falha no código. Corrigido: a busca de Usuários também ia para a URL (`ListUsers`).
+- **Qualidade:** a edição da arma recusava qualquer mudança numa ficha com par arquivado; agora só recusa quando a marca ou a série mudam. O aviso de busca do viewer ficou certo por tabela (série em Armas e OS; CPF/CNPJ em Proprietários).
+- **LGPD:** a exportação dos relatórios 1, 3 e 4 passa a ser registrada (`report.exported`, sem série nem documento). Documentos completados: mapa de dados, roteiro de incidente (prazo, conteúdo, provas antes de restaurar), restauração e apagamentos, treinamento e cartaz.
+- **Para o usuário decidir:** ver a lista no fim da conversa e a D20.
+
 ## Riscos aceitos (aprovados pelo usuário em 09/12/2026, D20)
 
 - **D2:** PDF dos relatórios em Helvetica troca letras fora do Windows-1252 por "?" (o português sai certo). A DejaVu resolve, mas pesa na memória do livro e o texto do PDF deixa de ser conferível nos testes.

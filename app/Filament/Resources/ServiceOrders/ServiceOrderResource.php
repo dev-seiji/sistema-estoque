@@ -288,7 +288,7 @@ class ServiceOrderResource extends Resource
     {
         return $table
             // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
-            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série e CPF/CNPJ: digite inteiros)' : null)
+            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série: digite inteira)' : null)
             ->defaultSort('received_at', 'desc')
             // Termo inteiro: a série normalizada tira os espaços (busca "abc 123" acha "ABC123"; o viewer só acha a série inteira).
             ->splitSearchTerms(false)

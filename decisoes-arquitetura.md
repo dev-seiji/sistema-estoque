@@ -148,7 +148,7 @@ Como toda Action trava a arma antes da OS, duas operações não conseguem trava
   - `forceDelete()` fica bloqueado quando há histórico: OS para dono e arma; autoria de qualquer registro para usuário.
   - **Soft delete também fica bloqueado** para arma presente (`open_service_order_id` preenchido) e para dono com OS aberta.
   - Relatórios históricos e a conciliação usam `withTrashed()`.
-- **Sem exclusão:** `service_orders` (editada só pelas ações da seção 3.4: saída, estorno, DPA-BASE e `reference_notes`). **Imutáveis e sem exclusão:** `firearm_movements`, `activity_log`, `firearm_reconciliations`.
+- **Sem exclusão:** `service_orders` (editada só pelas ações da seção 3.4: saída, estorno, DPA-BASE e `reference_notes`). **Imutáveis e sem exclusão:** `firearm_movements`, `firearm_reconciliations` e o `activity_log`, este imutável pela aplicação (sem trigger no banco).
 - **Nada é apagado automaticamente na v1** (prazo mínimo de 5 anos após a devolução; ver `docs/lgpd.md`).
 
 ### 4.4. Endurecimento

@@ -138,7 +138,7 @@ class OwnerResource extends Resource
     {
         return $table
             // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
-            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série e CPF/CNPJ: digite inteiros)' : null)
+            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (CPF/CNPJ: digite inteiro)' : null)
             ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('name')->label('Nome')->sortable()

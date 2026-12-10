@@ -39,7 +39,9 @@ class EditFirearm extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         // D13: arma arquivada não ganha segunda ficha; o índice único só olha as ativas (revisão do QA).
-        if (Firearm::onlyTrashed()->where('brand', $data['brand'])->where('serial_number', $data['serial_number'])->whereKeyNot($record->getKey())->exists()) {
+        // Só quando a marca ou a série mudam: uma ficha que já tem par arquivado continua editável.
+        $mudouChave = $record->brand !== $data['brand'] || $record->serial_number !== $data['serial_number'];
+        if ($mudouChave && Firearm::onlyTrashed()->where('brand', $data['brand'])->where('serial_number', $data['serial_number'])->whereKeyNot($record->getKey())->exists()) {
             throw ValidationException::withMessages([
                 'data.serial_number' => 'Esta marca e série são de uma arma com cadastro arquivado. Peça ao administrador para restaurar aquele cadastro.',
             ]);

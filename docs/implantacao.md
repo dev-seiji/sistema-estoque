@@ -664,6 +664,10 @@ Este primeiro ensaio é obrigatório antes de confiar nos backups: prova que a p
 
 **Pronto:** o script termina com código 0, mostra a contagem de `owners`, `firearms`, `service_orders` e `firearm_movements` igual à do banco de produção e a conciliação **sem divergências**; `Get-ChildItem $env:TEMP -Directory -Filter 'restore-estoque*'` volta vazio; `& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -h 127.0.0.1 -U postgres -l` não lista `estoque_teste_restore`.
 
+**Restauração de verdade** (incidente ou perda do banco), dois passos a mais:
+- **Antes**, em caso de incidente: copiar `C:\apps\sistema-estoque\storage\logs`, o `C:\Apache24\logs\access.log` e uma cópia do banco atual para um pendrive, como prova (`docs/lgpd.md`, Incidente). Restaurar apaga o rastro.
+- **Depois:** reaplicar os apagamentos de contato do registro de pedidos dos titulares, que fica fora do sistema (`docs/lgpd.md`, Direitos do titular).
+
 ### 15.2. Falha de backup provocada (F5-009)
 
 Com o banco parado o painel não abre (sessão e cache ficam no PostgreSQL), então são três etapas:

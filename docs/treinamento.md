@@ -1,6 +1,6 @@
 # Treinamento da oficina
 
-Roteiro curto para ensinar cada pessoa, no próprio sistema, no dia da implantação (`docs/implantacao.md`, passo 16). Cada um entra com o **próprio login**: nunca usar o login de outra pessoa nem deixar a tela aberta ao sair do balcão.
+Roteiro curto para ensinar cada pessoa, no próprio sistema, no dia da implantação (`docs/implantacao.md`, passo 16). Cada um entra com o **próprio login**: nunca usar o login de outra pessoa nem deixar a tela aberta ao sair do balcão. O sistema registra o login, o IP e as ações de cada um, para auditoria.
 
 O sistema é o controle interno da oficina. **O livro físico e o DPA-BASE da Polícia Federal continuam obrigatórios.**
 
@@ -28,7 +28,7 @@ O sistema é o controle interno da oficina. **O livro físico e o DPA-BASE da Po
    - **Arma sem número de série, ilegível ou raspado: o sistema não aceita.** A oficina recusa a arma e comunica a PF.
    - Se aparecer "peça ao administrador para restaurar o cadastro", a arma tem ficha arquivada: chame o admin.
 4. Guia ou porte: tipo, número, emissor, validade. Com guia, a oficina **fica com a guia**; com porte, **arquiva uma cópia**. Marque "Guia retida / cópia arquivada".
-5. Escreva o serviço pedido e salve.
+5. Escreva o serviço pedido e salve. Nos campos de texto livre (serviço, observações), não anote telefone, CPF nem endereço.
 6. Imprima o **Termo de recebimento**, colha a assinatura do cliente e assine. O cliente leva uma via (o aviso de privacidade está no rodapé).
 7. Lance a entrada no **DPA-BASE** (site da PF) e, de volta à OS, clique em **Lançado no DPA-BASE (entrada)** (protocolo, se tiver).
 8. Mais de uma arma do mesmo dono: uma OS por arma, com **Nova OS para o mesmo dono**.
@@ -65,7 +65,7 @@ Em **Relatórios**:
 3. **Histórico por proprietário**: todas as OS de um dono.
 4. **Histórico por número de série**: todas as passagens de uma arma.
 
-Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem WhatsApp, e apague do PC quando não precisar mais.
+Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem WhatsApp, e apague do PC quando não precisar mais. A planilha da consulta (viewer), mesmo com dados escondidos, também tem dados pessoais.
 
 ## 6. O que a consulta (viewer) vê
 

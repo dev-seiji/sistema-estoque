@@ -43,6 +43,13 @@ class ReportExportController extends Controller
             throw $e->redirectTo(Reports::getUrl());
         }
 
+        // Quem exportou o quê (LGPD art. 6º, X): só relatório, formato e dono; nunca a série. O livro já grava book.printed.
+        if ($report !== 'livro') {
+            activity()->causedBy($request->user())->event('report.exported')
+                ->withProperties(array_filter(['report' => $report, 'format' => $format, 'owner_id' => $request->integer('owner') ?: null]))
+                ->log('Relatório exportado');
+        }
+
         return $format === 'pdf'
             ? $this->pdf($export, $report === 'livro', "{$report}.pdf")
             : $this->sheet($export, $format, "{$report}.{$format}");

@@ -77,6 +77,7 @@ class ActivityLogResource extends Resource
         'user.role_changed' => 'Papel alterado',
         'term.printed' => 'Termo impresso',
         'book.printed' => 'Livro impresso',
+        'report.exported' => 'Relatório exportado',
         'auth.login' => 'Login',
         'auth.failed' => 'Login recusado',
     ];
