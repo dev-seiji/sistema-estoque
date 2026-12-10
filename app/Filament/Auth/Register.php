@@ -87,7 +87,7 @@ class Register extends BaseRegister
             ->required()
             ->maxLength(255)
             // Para que servem os dados (LGPD, art. 9), dito na própria tela.
-            ->helperText('Usamos seu nome e e-mail só para o administrador liberar o seu acesso.')
+            ->helperText('Usamos seu nome e e-mail para o administrador liberar o seu acesso e no registro de segurança do sistema.')
             ->dehydrateStateUsing(fn (string $state) => mb_strtolower($state));
     }
 

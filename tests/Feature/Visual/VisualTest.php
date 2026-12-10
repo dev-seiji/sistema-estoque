@@ -96,7 +96,14 @@ it('as regras do botão principal e da chave ligada (brancos) ficam na camada ut
     $css = file_get_contents(public_path('css/painel.css'));
 
     expect($css)->toMatch('/@layer utilities\s*\{\s*\.fi-btn\.fi-color-primary:not\(\.fi-outlined\)\s*\{[^}]*--dark-bg:\s*#fafafa/');
-    expect($css)->toMatch('/@layer utilities\\s*\\{[^@]*\\.fi-toggle\\.fi-toggle-on\\.fi-color-primary\\s*\\{[^}]*--dark-bg:\\s*#fafafa/');
+    // O bloco utilities é o último do arquivo: as regras da chave ficam nele, antes do } que o fecha.
+    $utilities = substr($css, strpos($css, '@layer utilities'));
+    $fim = strrpos($utilities, '}');
+    $chave = strpos($utilities, '.fi-toggle.fi-toggle-on.fi-color-primary {');
+    $bolinha = strpos($utilities, '.fi-toggle.fi-toggle-on.fi-color-primary > :first-child {');
+    expect($chave)->toBeInt()->toBeLessThan($fim)
+        ->and($bolinha)->toBeInt()->toBeLessThan($fim)
+        ->and(trim(substr($utilities, $fim + 1)))->toBe('');
 });
 
 it('as páginas de erro saem em português, no visual escuro e sem "Laravel"', function () {
