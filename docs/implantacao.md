@@ -285,9 +285,11 @@ COMPANY_GUNSMITH_PF_LICENSE=<nº do credenciamento na PF>
 COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
 # WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link
 COMPANY_SUPPORT_WHATSAPP=<55DDDnúmero>
-COMPANY_LOGO_PATH=
+COMPANY_LOGO_PATH=images/logo.png
 COMPANY_PRIMARY_COLOR=
 ```
+
+A logo fica fora do Git (D26): copie a logo tratada da pasta `UI ideias` para `C:\apps\sistema-estoque\public\images\logo.png`. Sem o arquivo, deixe `COMPANY_LOGO_PATH` vazio e aparece só o nome.
 
 `COMPANY_PRIMARY_COLOR` vazia deixa o cinza neutro do visual preto fosco (D24). Uma cor, entre aspas, só tinge o foco, os links, a bolinha da etiqueta "aberta" e a faixa dos PDFs: o botão principal é sempre branco.
 

@@ -19,6 +19,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -36,7 +37,12 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             // Tema neutro (DECISOES.md D14): identidade só em config/company.php, nunca env() aqui (F3-067).
             ->brandName(config('company.name') ?: config('app.name'))
-            ->brandLogo(config('company.logo_path') ? asset(config('company.logo_path')) : null)
+            // Logo com o nome ao lado (D26); sem logo, o Filament mostra só o nome.
+            ->brandLogo(config('company.logo_path') ? new HtmlString(
+                '<img src="'.e(asset(config('company.logo_path'))).'" alt="" class="painel-marca-logo">'
+                .'<span class="painel-marca-nome">'.e(config('company.name') ?: config('app.name')).'</span>'
+            ) : null)
+            ->brandLogoHeight('2.5rem')
             ->favicon(config('company.logo_path') ? asset(config('company.logo_path')) : null)
             // Visual modelo A, preto fosco (D24): só modo escuro, sem botão de troca.
             ->darkMode(true, isForced: true)

@@ -156,7 +156,8 @@ describe('tema neutro (D14, F3-067)', function () {
         $p = $painel();
         expect($p->getColors()['primary'])->toBe('#1e293b')
             ->and($p->getBrandName())->toBe('Oficina Teste')
-            ->and($p->getBrandLogo())->toBe(asset('images/logo.png'));
+            ->and((string) $p->getBrandLogo())->toContain('src="'.asset('images/logo.png').'"')->toContain('>Oficina Teste<')
+            ->and($p->getFavicon())->toBe(asset('images/logo.png'));
     });
 
     it('sem nome da oficina usa o APP_NAME e sem logo fica sem logo', function () use ($painel) {

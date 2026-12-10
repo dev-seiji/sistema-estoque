@@ -82,3 +82,6 @@ AGENTS.local.md
 
 # Fotos dos testes de navegador (Pest)
 /tests/Browser/Screenshots
+
+# Logo da oficina: identidade de cada instalação, fora do Git como o .env (D26)
+/public/images/logo.png

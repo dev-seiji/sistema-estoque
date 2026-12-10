@@ -16,7 +16,33 @@
         box-shadow: none;
     }
 
-    /* Área de conteúdo separada do menu. */
+    /* Marca: logo com o nome ao lado (D26); no login, logo grande com o nome embaixo. */
+    .fi-logo:has(.painel-marca-logo) {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .painel-marca-logo {
+        height: 100%;
+        width: auto;
+        border-radius: 22%;
+    }
+
+    .fi-simple-header .fi-logo:has(.painel-marca-logo) {
+        height: auto !important; /* o Filament põe a altura inline */
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .fi-simple-header .painel-marca-logo {
+        height: 6rem;
+    }
+
+        /* Área de conteúdo separada do menu. */
     .fi-main-ctn {
         background-color: #111111;
         border-radius: 22px;

@@ -4,6 +4,8 @@ sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`
 
 ## Matte black look (2026-12-10)
 
+- The workshop logo, retouched for the black background, shows next to the name in the menu, large on the sign-in screen and as the tab icon. The file lives outside Git, like `.env`. Decision D26.
+
 - The panel is always dark, with no theme switch, neutral grays and white primary buttons. The styles live in a plain `public/css/painel.css`, with no Vite or npm build. Decision D24.
 - Status badges are a gray pill with a colored dot: open in white, delivered in gray, reversed in red, pending DPA-BASE entries in yellow. The movement chart follows the same colors.
 - "Laravel" no longer shows anywhere: the default `APP_NAME` is now "Sistema Estoque", and the workshop name comes from `COMPANY_NAME`.
