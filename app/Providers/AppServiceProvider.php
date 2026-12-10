@@ -9,10 +9,14 @@ use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector as ConcurrencyErrorDetectorContract;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Activitylog\Models\Activity;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,7 +25,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // O Laravel só reconhece o deadlock pela frase em inglês; com o PostgreSQL em português o attempts: 3
+        // das Actions não repetiria nada. O SQLSTATE 40P01 vale em qualquer idioma (revisão do QA).
+        $this->app->bind(ConcurrencyErrorDetectorContract::class, fn () => new class extends ConcurrencyErrorDetector
+        {
+            public function causedByConcurrencyError(Throwable $e): bool
+            {
+                return parent::causedByConcurrencyError($e) || ($e instanceof QueryException && $e->getCode() === '40P01');
+            }
+        });
     }
 
     /**

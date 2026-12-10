@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Firearms\Pages;
 
 use App\Filament\Resources\Firearms\FirearmResource;
+use App\Models\Firearm;
 use App\Support\Documents;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -37,6 +38,13 @@ class EditFirearm extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        // D13: arma arquivada não ganha segunda ficha; o índice único só olha as ativas (revisão do QA).
+        if (Firearm::onlyTrashed()->where('brand', $data['brand'])->where('serial_number', $data['serial_number'])->whereKeyNot($record->getKey())->exists()) {
+            throw ValidationException::withMessages([
+                'data.serial_number' => 'Esta marca e série são de uma arma com cadastro arquivado. Peça ao administrador para restaurar aquele cadastro.',
+            ]);
+        }
+
         try {
             // Transação: no PostgreSQL o erro 23505 não pode abortar a transação de fora.
             return DB::transaction(fn () => parent::handleRecordUpdate($record, $data));

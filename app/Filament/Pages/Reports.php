@@ -4,12 +4,15 @@ namespace App\Filament\Pages;
 
 use App\Models\Owner;
 use App\Policies\Roles;
+use App\Support\Documents;
+use App\Support\Mask;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
@@ -41,6 +44,11 @@ class Reports extends Page
     public function mount(): void
     {
         $this->form->fill();
+
+        // Erro de validação devolvido pelo ReportExportController (redirect com a sessão): mostra ao usuário (QA D3).
+        if ($error = session('errors')?->first()) {
+            Notification::make()->title($error)->danger()->send();
+        }
     }
 
     public function form(Schema $schema): Schema
@@ -50,12 +58,14 @@ class Reports extends Page
             ->columns(4)
             ->components([
                 // O período só serve ao livro: quem não pode baixá-lo (viewer) não vê os campos.
-                DatePicker::make('de')->label('Período: de')->live()->visible(fn () => auth()->user()->can('export-report', ['livro', 'csv'])),
-                DatePicker::make('ate')->label('até')->live()->visible(fn () => auth()->user()->can('export-report', ['livro', 'csv']))
+                DatePicker::make('de')->label('Período: de')->minDate('2000-01-01')->maxDate('2100-12-31')->live()->visible(fn () => auth()->user()->can('export-report', ['livro', 'csv'])),
+                DatePicker::make('ate')->label('até')->minDate('2000-01-01')->maxDate('2100-12-31')->live()->visible(fn () => auth()->user()->can('export-report', ['livro', 'csv']))
                     ->helperText('O livro em PDF aceita no máximo 31 dias; em CSV e XLSX não há limite.'),
                 // Históricos incluem donos arquivados (4.3).
                 Select::make('owner')->label('Proprietário')->searchable()->live()
-                    ->options(fn () => Owner::withTrashed()->orderBy('name')->pluck('name', 'id')),
+                    // Nome com o documento (mascarado para o viewer): homônimos ficam distinguíveis (QA C4).
+                    ->options(fn () => Owner::withTrashed()->orderBy('name')->get(['id', 'name', 'document'])
+                        ->mapWithKeys(fn (Owner $o) => [$o->id => $o->name.' ('.(Mask::active() ? Mask::document($o->document) : Documents::formatDocument($o->document)).')'])),
                 TextInput::make('serie')->label('Número de série')->maxLength(60)->live(onBlur: true),
             ]);
     }
@@ -104,6 +114,7 @@ class Reports extends Page
         return match (true) {
             $de === null || $ate === null => 'Data inválida: corrija o período.',
             $ate->lt($de) => 'A data final (até) é anterior à inicial: corrija o período.',
+            $de->year < 2000 || $ate->year > 2100 => 'Use um período entre 2000 e 2100.',
             $pdf && $de->diffInDays($ate) > 30 => 'Período acima de 31 dias: o livro em PDF fica desabilitado; baixe em CSV ou XLSX.',
             default => null,
         };

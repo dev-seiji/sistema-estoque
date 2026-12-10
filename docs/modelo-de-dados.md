@@ -52,7 +52,7 @@ Colunas da v1: `name`, `email`, `password`, `is_active BOOLEAN NOT NULL DEFAULT 
 | brand | VARCHAR(60) | nao | gravada em MAIUSCULAS e sem espacos nas pontas; CHECK `brand = upper(btrim(brand)) AND brand <> ''` |
 | model | VARCHAR(60) | nao | |
 | caliber | VARCHAR(30) | nao | |
-| serial_number | VARCHAR(40) | nao | maiusculas, sem espacos; CHECK `serial_number ~ '^[A-Z0-9./-]+$'` (nao aceita vazio) |
+| serial_number | VARCHAR(40) | nao | maiusculas, sem espacos; CHECK `serial_number ~ '^[A-Z0-9./-]+$' AND serial_number ~ '[A-Z0-9]'` (nao aceita vazio nem so pontuacao, D20) |
 | registry_system | VARCHAR(6) | nao | CHECK `IN ('sinarm','sigma')` |
 | registry_number | VARCHAR(40) | nao | **n° do registro permanente da arma** no SINARM/SIGMA (diferente do numero do CRAF, que e renovavel e fica na OS) |
 | open_service_order_id | BIGINT FK service_orders | sim | nulo = ausente; alterado so pelas Actions |
@@ -137,6 +137,7 @@ Indices:
 
 Triggers (PostgreSQL, alem do `FirearmMovementObserver`):
 - `trg_firearm_movements_immutable`: `BEFORE UPDATE OR DELETE` gera excecao. Vale tambem para SQL direto e mass update.
+- `trg_firearm_movements_no_truncate`: `BEFORE TRUNCATE` (por comando) gera a mesma excecao; barra tambem o `TRUNCATE ... CASCADE` de `users`, `owners`, `firearms` e `service_orders`. Protege contra engano: o dono das tabelas (`estoque_user`) ainda pode `DISABLE TRIGGER`.
 - `trg_firearm_movements_reversal_target`: `BEFORE INSERT` de um estorno gera excecao se o movimento apontado em `reverses_movement_id` tiver `is_reversal = true`, `firearm_id` ou `service_order_id` diferentes, ou a **mesma** `direction`.
 
 ### document_sequences
@@ -183,6 +184,8 @@ RETURNING last_number;
 | 10 | create_firearm_movements_table | + os 2 triggers |
 | 11 | add_open_service_order_fk_to_firearms | fecha a FK circular |
 | 12 | create_firearm_reconciliations_table | |
+| 13 | block_truncate_on_firearm_movements | trigger `BEFORE TRUNCATE` no livro (QA, D20) |
+| 14 | require_alnum_in_firearm_serial | CHECK da serie exige uma letra ou digito (QA, D20) |
 
 ## Actions, locks e excecoes
 Regras completas em `decisoes-arquitetura.md` secao 3. Resumo:
@@ -194,6 +197,6 @@ Regras completas em `decisoes-arquitetura.md` secao 3. Resumo:
 | `ReverseFirearmMovementAction` | so `admin`; estorna o **ultimo** movimento da arma |
 | `ReconcileFirearmsAction` | compara `open_service_order_id` com o ultimo movimento; aceita `--dry-run` |
 
-**Ordem unica de locks** em todas as Actions: 1) `firearms` -> 2) `service_orders` -> 3) `document_sequences` (por ultimo).
+**Ordem unica de locks** em todas as Actions: 1) `firearms` -> 2) `service_orders` -> 3) `document_sequences` (por ultimo). O dono (`owners`) entra so com `FOR SHARE` (entrada e estorno de saida), que nao conflita entre Actions nem com o `FOR KEY SHARE` das FKs; so o arquivamento trava o dono de forma exclusiva, e ele nao trava mais nada (D20).
 
 Excecoes: `FirearmAlreadyPresentException`, `FirearmNotPresentException`, `WithdrawerNotOwnerException`, `ReversalNotAllowedException`, `ImmutableRecordException`.

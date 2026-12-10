@@ -97,7 +97,7 @@ Como toda Action trava a arma antes da OS, duas operações não conseguem trava
 4. Grava o movimento `out` com o **`delivery_snapshot`** (cópia imutável dos dados da entrega), fecha a OS (`status = delivered`, `delivered_*`) e limpa `open_service_order_id`.
 
 ### 3.4. Imutabilidade e estorno (`ReverseFirearmMovementAction`)
-- O livro é imutável em duas camadas: o `FirearmMovementObserver` (`ImmutableRecordException`) e o trigger `BEFORE UPDATE OR DELETE` no PostgreSQL, que barra até SQL direto. Outro trigger impede estornar um estorno. Não existe `DeleteAction` para OS nem para movimentos.
+- O livro é imutável em duas camadas: o `FirearmMovementObserver` (`ImmutableRecordException`) e os triggers `BEFORE UPDATE OR DELETE` e `BEFORE TRUNCATE` no PostgreSQL, que barram até SQL direto. Outro trigger impede estornar um estorno. Não existe `DeleteAction` para OS nem para movimentos.
 - O estorno é feito só pelo `admin`, com motivo de no mínimo 10 caracteres. Cada movimento só pode ser estornado uma vez (`uq_firearm_movements_single_reversal`).
 - **Só se estorna o último movimento da arma** (o de maior `id`). Assim nunca se reabre uma passagem antiga depois que a arma já voltou e saiu de novo.
 - **Estornar entrada** (registrada por engano): exige que a OS ainda seja a OS aberta da arma. Grava um `out` de estorno, a OS passa a `status = reversed` e `open_service_order_id` é limpo.
@@ -177,6 +177,7 @@ Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcr
 ### 5.3. Filtros no Filament
 - **Armas:** busca por série (normalizada), marca, modelo e dono. Filtro "na oficina agora".
 - **Proprietários:** busca por nome, telefone e CPF/CNPJ, com ou sem máscara.
+- **viewer (D15, D20):** série e CPF/CNPJ só pelo valor inteiro; telefone, nunca. O termo buscado não vai para a URL.
 - **OS:** busca por código, série e dono. Filtros por período, status, operador e "pendente no DPA-BASE".
 
 ### 5.4. Os 4 relatórios (CSV/XLSX com `openspout/openspout` em streaming + PDF)

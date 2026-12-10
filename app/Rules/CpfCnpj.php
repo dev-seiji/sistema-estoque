@@ -20,7 +20,7 @@ final class CpfCnpj implements ValidationRule
             };
 
         if (! $valid) {
-            $fail('O campo :attribute não é um CPF ou CNPJ válido.');
+            $fail('O campo :attribute não é válido.');
         }
     }
 }

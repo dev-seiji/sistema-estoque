@@ -71,7 +71,7 @@ class ViewServiceOrder extends ViewRecord
                 Textarea::make('service_performed')->label('Serviço realizado')->required()->maxLength(5000),
                 TextInput::make('delivered_to_name')->label('Nome de quem retira')->required()->maxLength(160),
                 // CPF com máscara cabe em 14; grava só os 11 dígitos.
-                TextInput::make('delivered_to_document')->label('CPF de quem retira')->required()->maxLength(14),
+                TextInput::make('delivered_to_document')->label('CPF de quem retira')->validationAttribute('CPF de quem retira')->required()->maxLength(14),
                 TextInput::make('delivered_to_id_doc')->label('Documento de identidade (tipo e número)')->required()->maxLength(60),
                 TextInput::make('return_transit_doc_number')->label('Guia de retorno (se houver)')->maxLength(40),
                 DatePicker::make('return_transit_doc_valid_until')->label('Validade da guia de retorno'),

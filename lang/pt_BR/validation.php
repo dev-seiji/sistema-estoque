@@ -1,0 +1,72 @@
+<?php
+
+// Mensagens de validação em português (QA C1). Regra que não estiver aqui cai no inglês do fallback_locale.
+return [
+    'accepted' => 'O campo :attribute precisa ser aceito.',
+    'after' => 'O campo :attribute precisa ser uma data depois de :date.',
+    'after_or_equal' => 'O campo :attribute precisa ser uma data igual ou depois de :date.',
+    'alpha_dash' => 'O campo :attribute só pode ter letras, números, hífen e sublinhado.',
+    'array' => 'O campo :attribute precisa ser uma lista.',
+    'before' => 'O campo :attribute precisa ser uma data antes de :date.',
+    'before_or_equal' => 'O campo :attribute precisa ser uma data igual ou antes de :date.',
+    'between' => [
+        'array' => 'O campo :attribute precisa ter entre :min e :max itens.',
+        'file' => 'O arquivo :attribute precisa ter entre :min e :max kilobytes.',
+        'numeric' => 'O campo :attribute precisa estar entre :min e :max.',
+        'string' => 'O campo :attribute precisa ter entre :min e :max caracteres.',
+    ],
+    'boolean' => 'O campo :attribute precisa ser sim ou não.',
+    'confirmed' => 'A confirmação do campo :attribute não confere.',
+    'current_password' => 'A senha está incorreta.',
+    'date' => 'O campo :attribute precisa ser uma data válida.',
+    'date_format' => 'O campo :attribute precisa estar no formato :format.',
+    'different' => 'Os campos :attribute e :other precisam ser diferentes.',
+    'digits' => 'O campo :attribute precisa ter :digits dígitos.',
+    'enum' => 'O :attribute selecionado é inválido.',
+    'email' => 'O campo :attribute precisa ser um e-mail válido.',
+    'exists' => 'O :attribute selecionado é inválido.',
+    'in' => 'O :attribute selecionado é inválido.',
+    'integer' => 'O campo :attribute precisa ser um número inteiro.',
+    'max' => [
+        'array' => 'O campo :attribute pode ter no máximo :max itens.',
+        'file' => 'O arquivo :attribute pode ter no máximo :max kilobytes.',
+        'numeric' => 'O campo :attribute pode ser no máximo :max.',
+        'string' => 'O campo :attribute pode ter no máximo :max caracteres.',
+    ],
+    'min' => [
+        'array' => 'O campo :attribute precisa ter pelo menos :min itens.',
+        'file' => 'O arquivo :attribute precisa ter pelo menos :min kilobytes.',
+        'numeric' => 'O campo :attribute precisa ser pelo menos :min.',
+        'string' => 'O campo :attribute precisa ter pelo menos :min caracteres.',
+    ],
+    'not_in' => 'O :attribute selecionado é inválido.',
+    'numeric' => 'O campo :attribute precisa ser um número.',
+    'prohibited' => 'O campo :attribute não é permitido.',
+    'password' => [
+        'letters' => 'O campo :attribute precisa ter pelo menos uma letra.',
+        'mixed' => 'O campo :attribute precisa ter letras maiúsculas e minúsculas.',
+        'numbers' => 'O campo :attribute precisa ter pelo menos um número.',
+        'symbols' => 'O campo :attribute precisa ter pelo menos um símbolo.',
+        'uncompromised' => 'Esta senha apareceu num vazamento de dados. Escolha outra.',
+    ],
+    'regex' => 'O formato do campo :attribute é inválido.',
+    'required' => 'O campo :attribute é obrigatório.',
+    'required_if' => 'O campo :attribute é obrigatório quando :other é :value.',
+    'same' => 'Os campos :attribute e :other precisam ser iguais.',
+    'size' => [
+        'array' => 'O campo :attribute precisa ter :size itens.',
+        'file' => 'O arquivo :attribute precisa ter :size kilobytes.',
+        'numeric' => 'O campo :attribute precisa ser :size.',
+        'string' => 'O campo :attribute precisa ter :size caracteres.',
+    ],
+    'string' => 'O campo :attribute precisa ser um texto.',
+    'unique' => 'Já existe um cadastro com este :attribute.',
+
+    // Campos validados fora do Filament (ReportExportController).
+    'attributes' => [
+        'de' => 'data inicial',
+        'ate' => 'data final',
+        'owner' => 'proprietário',
+        'serie' => 'número de série',
+    ],
+];

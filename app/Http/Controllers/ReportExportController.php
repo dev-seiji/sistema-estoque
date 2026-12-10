@@ -7,6 +7,7 @@ use App\Exports\FirearmHistoryExport;
 use App\Exports\FirearmsPresentExport;
 use App\Exports\OwnerHistoryExport;
 use App\Exports\ReportExport;
+use App\Filament\Pages\Reports;
 use App\Support\Documents;
 use App\Support\Mask;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -28,14 +29,19 @@ class ReportExportController extends Controller
         Gate::authorize('export-report', [$report, $format]);
         $mask = Mask::active();
 
-        $export = match ($report) {
-            'armas-presentes' => new FirearmsPresentExport($mask),
-            'livro' => $this->book($request, $mask, $format === 'pdf'),
-            'historico-proprietario' => new OwnerHistoryExport(
-                (int) $request->validate(['owner' => ['bail', 'required', 'integer', 'exists:owners,id']])['owner'], $mask),
-            'historico-serie' => new FirearmHistoryExport(
-                Documents::normalizeSerial($request->validate(['serie' => ['required', 'string', 'max:60']])['serie']), $mask),
-        };
+        try {
+            $export = match ($report) {
+                'armas-presentes' => new FirearmsPresentExport($mask),
+                'livro' => $this->book($request, $mask, $format === 'pdf'),
+                'historico-proprietario' => new OwnerHistoryExport(
+                    (int) $request->validate(['owner' => ['bail', 'required', 'integer', 'exists:owners,id']])['owner'], $mask),
+                'historico-serie' => new FirearmHistoryExport(
+                    Documents::normalizeSerial($request->validate(['serie' => ['required', 'string', 'max:60']])['serie']), $mask),
+            };
+        } catch (ValidationException $e) {
+            // Sempre de volta à página Relatórios, que mostra o erro; o "previous" pode ser outra aba ou nada (QA, agy b6).
+            throw $e->redirectTo(Reports::getUrl());
+        }
 
         return $format === 'pdf'
             ? $this->pdf($export, $report === 'livro', "{$report}.pdf")
@@ -46,8 +52,9 @@ class ReportExportController extends Controller
     private function book(Request $request, bool $mask, bool $pdf): CustodyBookExport
     {
         $period = $request->validate([
-            'de' => ['bail', 'required', 'date_format:Y-m-d'],
-            'ate' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:de'],
+            // Período entre 2000 e 2100: o PostgreSQL não tem ano 0000, e 9999 vira ano de 5 dígitos no dia seguinte (QA D1, agy b9).
+            'de' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
+            'ate' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:de', 'before_or_equal:2100-12-31'],
         ]);
         // O PDF é montado inteiro na memória: período longo estoura memory_limit/max_execution_time (revisão da Fase 4, item 2).
         if ($pdf && CarbonImmutable::parse($period['de'])->diffInDays(CarbonImmutable::parse($period['ate'])) > 30) {

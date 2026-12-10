@@ -58,7 +58,7 @@ class OwnerResource extends Resource
                 Section::make('Identificação')->columns(2)->schema([
                     Select::make('document_type')->label('Tipo')->options(OwnerDocumentType::class)->required()->live(),
                     // Aceita máscara colada; salva só os dígitos. O maxlength do HTML cabe a máscara; o maxLength valida os dígitos.
-                    TextInput::make('document')->label('CPF/CNPJ (só números)')->required()->maxLength(14)->extraInputAttributes(['maxlength' => 18])
+                    TextInput::make('document')->label('CPF/CNPJ (só números)')->validationAttribute('CPF/CNPJ')->required()->maxLength(14)->extraInputAttributes(['maxlength' => 18])
                         ->stripCharacters(['.', '/', '-', ' '])
                         ->rule(new CpfCnpj)
                         ->rule(fn (Get $get) => 'size:'.($isCnpj($get) ? 14 : 11))
@@ -66,7 +66,7 @@ class OwnerResource extends Resource
                     TextInput::make('name')->label('Nome ou razão social')->trim()->required()->maxLength(160)->columnSpanFull(),
                     TextInput::make('responsible_name')->label('Nome do responsável')->trim()->maxLength(160)
                         ->visible($isCnpj)->required($isCnpj),
-                    TextInput::make('responsible_cpf')->label('CPF do responsável (só números)')->maxLength(11)->extraInputAttributes(['maxlength' => 14])
+                    TextInput::make('responsible_cpf')->label('CPF do responsável (só números)')->validationAttribute('CPF do responsável')->maxLength(11)->extraInputAttributes(['maxlength' => 14])
                         ->stripCharacters(['.', '-', ' '])->rule(new CpfCnpj)->rule('size:11')
                         ->visible($isCnpj)->required($isCnpj),
                 ]),
@@ -79,9 +79,9 @@ class OwnerResource extends Resource
                     TextInput::make('address_complement')->label('Complemento')->trim()->maxLength(100),
                     TextInput::make('address_district')->label('Bairro')->trim()->maxLength(100),
                     TextInput::make('address_city')->label('Cidade')->trim()->maxLength(100),
-                    TextInput::make('address_state')->label('UF')->trim()->maxLength(2)->rule('regex:/^[A-Za-z]{2}$/')
+                    TextInput::make('address_state')->label('UF')->validationAttribute('UF')->trim()->maxLength(2)->rule('regex:/^[A-Za-z]{2}$/')
                         ->dehydrateStateUsing(fn (?string $state) => filled($state) ? mb_strtoupper($state) : null),
-                    TextInput::make('zip_code')->label('CEP (só números)')->maxLength(8)->extraInputAttributes(['maxlength' => 10])
+                    TextInput::make('zip_code')->label('CEP (só números)')->validationAttribute('CEP')->maxLength(8)->extraInputAttributes(['maxlength' => 10])
                         ->stripCharacters(['.', '-', ' '])->rule('digits:8')
                         ->dehydrateStateUsing(fn (?string $state) => filled($state) ? $state : null),
                 ]),
@@ -137,6 +137,8 @@ class OwnerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
+            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série e CPF/CNPJ: digite inteiros)' : null)
             ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('name')->label('Nome')->sortable()
@@ -166,7 +168,12 @@ class OwnerResource extends Resource
     {
         $digits = Documents::digits($search);
 
-        return $digits === '' ? $query->whereRaw('false') : $query->where($column, 'like', "%{$digits}%");
+        if ($digits === '') {
+            return $query->whereRaw('false');
+        }
+
+        // viewer: só o documento inteiro, senão a busca parcial reconstrói o CPF mascarado (QA B1).
+        return Mask::active() ? $query->where($column, $digits) : $query->where($column, 'like', "%{$digits}%");
     }
 
     public static function getPages(): array

@@ -106,7 +106,7 @@ describe('busca e filtros', function () {
 
         Livewire::test(ListFirearms::class)->searchTable($busca)
             ->assertCanSeeTableRecords([$this->arma])->assertCanNotSeeTableRecords([$this->outra]);
-    })->with(['abc 123', ' abc12345 ', 'glock', 'g17', 'fulano']);
+    })->with(['abc 12345', ' abc12345 ', 'glock', 'g17', 'fulano']); // viewer: série só inteira (QA B1)
 
     it('filtra as armas na oficina agora e as arquivadas', function () {
         cadastrosAbrirOs($this->dono, $this->operator, 'ABC12345', 'GLOCK');
@@ -191,7 +191,7 @@ describe('correções da revisão da Fase 3', function () {
     });
 
     it('% e _ na busca valem literais (achado 16)', function (string $busca) {
-        $this->actingAs($this->viewer);
+        $this->actingAs($this->operator); // o viewer só busca pelo valor inteiro (D20): o LIKE se testa com o operator
 
         Livewire::test(ListFirearms::class)->searchTable($busca)->assertCanNotSeeTableRecords([$this->arma, $this->outra]);
     })->with(['%', 'ABC_2345', 'G_7', 'Fulano_Atirador']);

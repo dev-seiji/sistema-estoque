@@ -262,6 +262,9 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=http://<IP-FIXO>:8080
 APP_LOCALE=pt_BR
+# Log com rotação e sem mensagens de depuração (QA E3)
+LOG_STACK=daily
+LOG_LEVEL=warning
 
 DB_PORT=5432
 DB_PASSWORD=<digitada aqui, no Bloco de Notas>
@@ -291,7 +294,7 @@ Regras de aspas (GERAL-1):
 - a senha, sem aspas se seguir a regra do passo 3.2; se tiver outro caractere especial, entre aspas simples (e sem `'`);
 - `APP_KEY` fica vazio: o passo 5 preenche.
 
-**Pronto:** `Select-String -Path C:\apps\sistema-estoque\.env -Pattern '^(APP_ENV|APP_DEBUG|APP_URL|BACKUP_LOG_PATH)='` mostra `production`, `false`, o `<IP-FIXO>` e o caminho sem aspas (a conferência completa é no passo 5).
+**Pronto:** `Select-String -Path C:\apps\sistema-estoque\.env -Pattern '^(APP_ENV|APP_DEBUG|APP_URL|BACKUP_LOG_PATH|LOG_STACK|LOG_LEVEL)='` mostra `production`, `false`, o `<IP-FIXO>`, o caminho sem aspas, `daily` e `warning`, uma linha de cada (a conferência completa é no passo 5).
 
 ---
 
@@ -399,7 +402,8 @@ Start-Service Apache2.4
 - `sc.exe qfailure Apache2.4` e `sc.exe qfailure postgresql-x64-16` mostram `REINICIAR` (`RESTART` no Windows em inglês);
 - `(Invoke-WebRequest http://localhost:8080/admin/login -UseBasicParsing).StatusCode` é `200`, e o login do admin funciona no navegador, com o tema carregado;
 - extensões **no Apache**: `Set-Content C:\apps\sistema-estoque\public\info-temp.php '<?php phpinfo();'`, abrir `http://localhost:8080/info-temp.php`, conferir `pdo_pgsql`, `intl`, `mbstring` e `Thread Safety enabled`, e **apagar logo**: `Remove-Item C:\apps\sistema-estoque\public\info-temp.php`;
-- `C:\Apache24\logs\error.log` sem erros de permissão ou de DLL.
+- `C:\Apache24\logs\error.log` sem erros de permissão ou de DLL;
+- `curl.exe -s -o NUL -w "%{http_code}" -X TRACE http://localhost:8080/` mostra `405` (`TraceEnable Off`).
 
 ---
 
@@ -622,6 +626,17 @@ Para cada arma: **Registrar entrada** normal, com "**Em custódia desde DD/MM/AA
 
 **Pronto:** o relatório 1 ("Armas presentes agora") tem o mesmo número de armas que a bancada; o widget de pendências do DPA-BASE lista só as que ainda não foram lançadas na PF; se houver `viewer`, ele entra e vê CPF e série mascarados nessas armas e donos.
 
+### 14.3. Memória do livro em PDF (QA, 09/12/2026)
+
+O livro em PDF é montado inteiro na memória. No teste, 31 dias com 300 movimentos levaram 3,9 s e uns 84 MB a mais no pico; o `memory_limit` padrão do `php.ini-production` é 128M.
+
+1. Perguntar ao dono quantas armas entram e saem num mês cheio. Cada arma conta 2 movimentos (entrada e saída).
+2. Em **Relatórios**, gerar o livro em PDF do período mais longo que já tenha movimento (até 31 dias).
+3. Se o mês cheio passar de **300 movimentos**, ou se o PDF do passo 2 der página branca ou erro: no PowerShell **como administrador**, no `C:\php84\php.ini`, trocar a linha por `memory_limit = 256M`, reiniciar o serviço do Apache (`Restart-Service Apache2.4`) e gerar o PDF de novo.
+4. Na primeira virada de mês com o volume real, gerar o livro do mês inteiro e repetir o passo 3 se falhar.
+
+**Pronto:** o livro em PDF de 31 dias abre sem erro; o valor do `memory_limit` usado fica anotado em `docs/atualizacoes.md` (passo 17), junto com a data da implantação.
+
 ---
 
 ## 15. Ensaio de restauração e falha provocada
@@ -643,7 +658,7 @@ $ultimo = (Get-ChildItem C:\Backups\SistemaEstoque\diario\*.tar.gpg | Sort-Objec
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\restore-test.ps1 -Arquivo $ultimo -ChavePrivada E:\chave-backup-privada.asc
 ```
 
-O dono digita a senha da chave privada (pinentry) e a do `postgres` quando pedidas. Depois, **retirar o pendrive** e guardá-lo no cofre.
+O dono digita a senha da chave privada (pinentry) e a do `postgres` quando pedidas (a do `postgres` é pedida uma vez por comando do ensaio, até cinco vezes; digite com calma, QA E4). Depois, **retirar o pendrive** e guardá-lo no cofre.
 
 Este primeiro ensaio é obrigatório antes de confiar nos backups: prova que a privada exportada no passo 0.3 decifra de verdade.
 
@@ -714,7 +729,7 @@ Resumo; o detalhe está na arquitetura 6.4 e 6.5.
 | Apache 2.4.x (RT-028) | Antes, instalar o Visual C++ v14 x64 mais recente. Mesmo rito de pastas, preservando `conf\httpd.conf` e `conf\extra\sistema-estoque.conf`; `C:\Apache24\bin\httpd.exe -t` | Reaplicar `icacls C:\Apache24 ...` e o Modificar em `logs\` (passo 6.2) |
 | PostgreSQL 16.x | Instalador EDB novo por cima | Versão principal (17) fica fora da v1. Suporte do 16 até nov/2028 |
 
-**Depois (RT-036 a RT-039):** `Enable-ScheduledTask` nas duas tarefas; **reiniciar o Windows**; conferir que a próxima execução do `schedule` está no máximo 1 minuto à frente e testar o login; registrar data e versões em `docs/atualizacoes.md` (no PC de desenvolvimento).
+**Depois (RT-036 a RT-039):** `Enable-ScheduledTask` nas duas tarefas; **reiniciar o Windows**; conferir que a próxima execução do `schedule` está no máximo 1 minuto à frente e testar o login; registrar data e versões em `docs/atualizacoes.md` (no PC de desenvolvimento; criar o arquivo na primeira atualização).
 
 ---
 
