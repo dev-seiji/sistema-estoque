@@ -64,7 +64,8 @@ final class Documents
     public static function isValidSerial(string $serial): bool
     {
         // Exige ao menos uma letra ou dígito: "-", "." ou "/" sozinhos equivalem a série ausente (QA A1).
-        return preg_match('/^(?=.*[A-Z0-9])[A-Z0-9.\/-]+\z/', $serial) === 1;
+        // Até 40, o tamanho da coluna: o mb_strtoupper pode crescer o texto ("ß" vira "SS") depois do max:40 do formulário.
+        return preg_match('/^(?=.*[A-Z0-9])[A-Z0-9.\/-]{1,40}\z/', $serial) === 1;
     }
 
     /** Escapa \\, % e _ para o termo de busca valer literal num LIKE/ILIKE (achado 16 da revisão da Fase 3). */

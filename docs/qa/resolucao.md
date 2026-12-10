@@ -39,7 +39,7 @@ Um teste da Fase 3 mudou junto com a B1: o viewer buscava `abc 123` (parcial); a
 ## Revisão em duas camadas
 
 1. **agy**, em duas partes seguidas (`agy-a.md`: custódia, banco e busca do viewer; `agy-b.md`: o resto e os riscos aceitos): 24 achados.
-2. **Codex: não rodou.** A conta bateu o limite de uso até 19/12/2026, 9h33 ("You've hit your usage limit"). No lugar, como nas Fases 3 e 4, um subagente Claude (Opus) fez a segunda camada com o mesmo pedido (`segunda-revisao.md`): julgou os achados do agy em custódia e banco e achou 3 pontos novos. O usuário aceitou o subagente como segunda camada no lugar do Codex (09/12/2026). **O Codex continua pendente** (ver abaixo).
+2. **Codex: não rodou.** A conta bateu o limite de uso até 19/12/2026, 9h33 ("You've hit your usage limit"). No lugar, como nas Fases 3 e 4, um subagente Claude (Opus) fez a segunda camada com o mesmo pedido (`segunda-revisao.md`): julgou os achados do agy em custódia e banco e achou 3 pontos novos. O usuário aceitou o subagente como segunda camada no lugar do Codex (09/12/2026). Em 10/12/2026 o usuário dispensou o Codex (ver "Revisão no lugar do Codex").
 
 Os achados foram conferidos no código antes de qualquer correção; cada correção tem teste em `tests/Feature/QA/` ou no teste que ela reforça. No Git ficam só os de custódia e de busca do viewer (`QA/Custodia/`, `QA/Permissoes/` e `QA/Revisao/RevisaoCustodiaTest.php`); os outros ficam só no PC de desenvolvimento (`.gitignore`).
 
@@ -92,9 +92,21 @@ Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revis
 - **Decisões do usuário (10/12/2026):**
   1. Os testes de custódia e de busca do viewer voltam ao Git; os de concorrência ficam fora.
   2. A série do relatório 4 continua na URL, como risco aceito (D16). Sem mudança.
-  3. Próxima revisão: o Codex, a partir de 19/12/2026 (ver Pendências).
+  3. O Codex foi dispensado; a revisão de custódia e migrations foi feita por agentes Claude.
   4. **Travas do banco: risco aceito por ora.** O `activity_log` é imutável só pela aplicação (sem trigger), e o usuário do sistema (`estoque_user`) é dono das tabelas, então quem tem a senha do `.env` consegue desligar os triggers do livro. Para o futuro: uma migration com triggers `BEFORE UPDATE OR DELETE OR TRUNCATE` no `activity_log` e um usuário dono das tabelas separado do usuário da aplicação (que fica só com SELECT, INSERT e UPDATE).
 - **Dependem do cliente ou do advogado (não bloqueiam o fechamento):** termo de sigilo do desenvolvedor; canal do titular; responsável pelo incidente e por quem faz a rotina mensal; backup em conta pessoal de nuvem; prazos de guarda (livro, backups anuais, contato depois da entrega, logs); encarregado e porte; validar com advogado o prazo do incidente, o cartaz e as portarias da PF; acesso do contador; aprovar o ROPA e a análise de legítimo interesse dos logs (rascunhos fora do repositório); CNPJ alfanumérico.
+
+## Revisão no lugar do Codex (10/12/2026)
+
+O usuário dispensou o Codex e pediu a revisão por agentes Claude. Dois subagentes revisaram o commit `a592cab`, só leitura: um a custódia, outro as duas migrations e o banco. Cada achado foi corrigido com teste, e cada teste foi visto falhando sem a correção.
+
+| Achado | O que foi feito |
+|---|---|
+| Série que cresce ao normalizar (`ß` vira `SS`) passava de 40 caracteres e dava erro 500 (SQLSTATE 22001) | `Documents::isValidSerial` limita a 40; a entrada e a edição recusam com a mensagem de validação |
+| Corrida da edição com o arquivamento: a checagem de ficha arquivada rodava fora da transação e sem lock, e podia criar a segunda ficha (D13) | A checagem roda dentro da transação da edição, com `withTrashed` e `FOR UPDATE` |
+| O estorno de uma entrada não desfazia a troca de dono feita por ela; a ficha ficava num dono que nunca teve a arma, sem como corrigir pela tela | O estorno devolve a ficha ao dono da última OS não estornada da arma; se a ficha nasceu nessa entrada, nada muda |
+
+As duas migrations foram conferidas e estão corretas: `up` e `down` repetíveis, rodam em transação, o CHECK é equivalente ao `isValidSerial` e o trigger não atrapalha `migrate:fresh` nem `pg_dump`/`pg_restore`.
 
 ## Riscos aceitos (aprovados pelo usuário em 09/12/2026, D20)
 
@@ -103,7 +115,7 @@ Feitas por subagentes Claude, só leitura, sobre o diff `fase-5...qa`: uma revis
 
 ## Pendências antes da implantação
 
-- **Codex (sem cota até 19/12/2026):** a partir de 19/12/2026, rodar o Codex sobre o commit final da `qa`, com foco em custódia e nas duas migrations (`2026_12_09_000001` e `000002`), e aplicar o que ele confirmar.
+- **Codex:** dispensado pelo usuário em 10/12/2026; a revisão de custódia e migrations foi feita por agentes Claude (seção acima).
 - **CNPJ alfanumérico [confirmar com o cliente]:** a Receita emite desde jul/2026, e o cadastro só aceita 14 dígitos (CHECK em `owners.document`, `Documents::isValidCnpj`, `CpfCnpj`). Não muda até o cliente confirmar se atende pessoa jurídica com CNPJ novo.
 - **Memória do livro em PDF:** 31 dias com 300 movimentos levou 3,9 s e uns 84 MB a mais no pico. O limite continua 128M; o roteiro ganhou o passo 14.3, que mede com o volume real e sobe para 256M se precisar.
 - **CSV com série só de números:** o Excel corta zero à esquerda. Orientar a usar o XLSX.

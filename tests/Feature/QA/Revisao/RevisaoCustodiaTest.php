@@ -79,6 +79,18 @@ it('a4: a ficha que já tem par arquivado continua editável quando marca e sér
     expect($ativa->fresh()->model)->toBe('G19 GEN5');
 });
 
+it('a4: a edição trava as fichas da mesma marca e série (FOR UPDATE), para esperar um arquivamento em curso', function () {
+    $outra = Firearm::factory()->create(['brand' => 'GLOCK', 'serial_number' => 'X2']);
+    $this->actingAs($this->admin);
+    DB::enableQueryLog();
+
+    Livewire::test(EditFirearm::class, ['record' => $outra->id])->fillForm(['serial_number' => 'x3'])->call('save')->assertHasNoErrors();
+
+    $sql = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($sql->contains(fn ($q) => str_contains($q, 'from "firearms"') && str_ends_with($q, 'for update')))->toBeTrue();
+});
+
 it('a5: o CHECK do banco recusa série só com pontuação', function (string $serie) {
     $arma = Firearm::factory()->create();
 
@@ -101,6 +113,13 @@ it('a8: a mensagem da série diz que precisa de ao menos uma letra ou número', 
     }
 
     expect($msg)->toContain('ao menos uma letra ou número');
+});
+
+it('série que cresce ao normalizar ("ß" vira "SS") é recusada na validação, não no banco', function () {
+    expect(fn () => osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => str_repeat('ß', 21)]))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('serial_number'));
+
+    expect(Firearm::withTrashed()->count())->toBe(0);
 });
 
 it('a10: o schema tem os 3 triggers do livro, inclusive o de TRUNCATE', function () {

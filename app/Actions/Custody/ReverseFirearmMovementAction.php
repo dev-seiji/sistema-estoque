@@ -60,6 +60,12 @@ final readonly class ReverseFirearmMovementAction
                     }
                     $order->save();
 
+                    // A entrada estornada pode ter trocado o dono por engano: a ficha volta ao dono da passagem anterior (revisão final do QA).
+                    $donoAnterior = ServiceOrder::where('firearm_id', $firearm->id)->where('status', '!=', ServiceOrderStatus::Reversed)->latest('id')->value('owner_id');
+                    if ($donoAnterior !== null) {
+                        $firearm->owner_id = $donoAnterior;
+                    }
+
                     $reversal = $this->applyMovement->handle($firearm, $order, MovementDirection::Out, $actor, $movement, $reason);
                 } else {
                     // FOR SHARE: serializa com o arquivamento do dono, que faz UPDATE na mesma linha (revisão do QA).
