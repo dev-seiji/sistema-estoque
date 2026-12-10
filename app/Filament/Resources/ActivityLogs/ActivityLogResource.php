@@ -80,6 +80,7 @@ class ActivityLogResource extends Resource
         'report.exported' => 'Relatório exportado',
         'auth.login' => 'Login',
         'auth.failed' => 'Login recusado',
+        'auth.password_reset' => 'Senha redefinida',
     ];
 
     private static function eventLabel(?string $event): ?string

@@ -2,6 +2,11 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Password reset and movement chart (2026-12-10)
+
+- "Forgot your password?" on the login screen: a single-use link valid for 30 minutes, sent by email to the app's own address, with the same answer whether or not the email exists. An optional WhatsApp link to the administrator, set in `.env`. Decisions in D21.
+- New "Movimentação" page: intakes and releases over 7 days, 30 days or 12 months, plus 30-day cards compared with the previous 30 days. Reversals and the moves they undo are left out.
+
 ## QA pass (2026-12-09)
 
 - A full review of custody, permissions, screens, documents and operations: 15 issues fixed, decisions in D20.

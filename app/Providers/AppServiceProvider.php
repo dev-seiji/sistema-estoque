@@ -9,6 +9,7 @@ use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector as ConcurrencyErrorDetectorContract;
 use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\QueryException;
@@ -64,6 +65,11 @@ class AppServiceProvider extends ServiceProvider
             activity()->causedByAnonymous()->event('auth.failed')
                 ->withProperties(['user_id' => $event->user?->getAuthIdentifier(), 'ip' => request()->ip()])
                 ->log('Falha de login');
+        });
+        Event::listen(function (PasswordReset $event) {
+            activity()->causedByAnonymous()->performedOn($event->user)->event('auth.password_reset')
+                ->withProperties(['user_id' => $event->user->getAuthIdentifier(), 'ip' => request()->ip()])
+                ->log('Senha redefinida pelo link do e-mail');
         });
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\RequestPasswordReset;
 use App\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,6 +28,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // Token com hash, uso único e validade em config/auth.php; resposta neutra na página própria.
+            ->passwordReset(RequestPasswordReset::class)
             ->strictAuthorization()
             ->globalSearch(false)
             // Tema neutro (DECISOES.md D14): identidade só em config/company.php, nunca env() aqui (F3-067).
