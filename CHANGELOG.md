@@ -4,7 +4,7 @@ sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`
 
 ## QA pass (2026-12-09)
 
-- A full review of custody, permissions, screens, documents and operations: 15 issues fixed, each with a test (751 tests in all), decisions in D20.
+- A full review of custody, permissions, screens, documents and operations: 15 issues fixed, decisions in D20.
 - Highlights: serial numbers need at least one letter or digit, archived records no longer block a new intake, the ledger can't be emptied with `TRUNCATE`, and read-only users search only by the full value of masked fields.
 
 ## Phase 5: backups and deployment (2026-12-09)

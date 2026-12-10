@@ -33,7 +33,7 @@ I described what the workshop needed in plain language, checked every phase and 
 Along the way:
 
 - six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 5 are done, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `php artisan test`: 751 automated tests against a real PostgreSQL database (the immutable ledger,
+- every change goes through `php artisan test`: 706 automated tests against a real PostgreSQL database (the immutable ledger,
   reconciliation, the permission matrix for every role, data masking…);
 - every rule written down with its reason in `DECISOES.md` (decisions D1 to D20), before any code;
 - integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
@@ -134,7 +134,7 @@ no installer yet: run it from source (see Get started).
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
 
-To check everything after a change, run `php artisan test`: 751 tests in a separate `estoque_test` database, also owned by `estoque_user`.
+To check everything after a change, run `php artisan test`: 706 tests in a separate `estoque_test` database, also owned by `estoque_user`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and

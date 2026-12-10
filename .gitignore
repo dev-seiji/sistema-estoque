@@ -70,3 +70,6 @@ AGENTS.local.md
 *.swp
 *.swo
 /.claude/
+
+# Testes do QA geral: ficam só no PC de desenvolvimento
+/tests/Feature/QA/

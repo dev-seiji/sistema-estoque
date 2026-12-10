@@ -33,7 +33,7 @@ Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase 
 No caminho:
 
 - seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 5 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `php artisan test`: 751 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
+- toda mudança passa pelo `php artisan test`: 706 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
   conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
 - cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D20), antes de qualquer código;
 - integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
@@ -134,7 +134,7 @@ instalador: rode a partir do código (veja Como começar).
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: 751 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: 706 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e
