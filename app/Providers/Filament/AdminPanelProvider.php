@@ -60,6 +60,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => is_file(public_path('css/painel.css'))
                 ? '<link rel="stylesheet" href="'.e(asset('css/painel.css')).'?v='.filemtime(public_path('css/painel.css')).'">'
                 : '')
+            // Tela de abertura logo depois do login; pull para não repetir na navegação nem na recarga.
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => session()->pull('painel.abertura')
+                ? view('painel.abertura')->render()
+                : '')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

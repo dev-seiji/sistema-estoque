@@ -12,5 +12,7 @@ return [
     // WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link.
     'support_whatsapp' => env('COMPANY_SUPPORT_WHATSAPP'),
     'logo_path' => env('COMPANY_LOGO_PATH'),
+    // Animação da tela de abertura após o login (relativa a public/); vazio = logo com animação em CSS.
+    'loading_path' => env('COMPANY_LOADING_PATH'),
     'primary_color' => env('COMPANY_PRIMARY_COLOR'),
 ];

@@ -56,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user instanceof FilamentUser && ! $event->user->canAccessPanel(Filament::getDefaultPanel())) {
                 return;
             }
+            // Tela de abertura: o painel consome o flag na primeira página (BODY_START), então aparece uma vez por login.
+            session()->put('painel.abertura', true);
             activity()->causedBy($event->user)->event('auth.login')
                 ->withProperties(['user_id' => $event->user->getAuthIdentifier(), 'ip' => request()->ip()])
                 ->log('Login');
