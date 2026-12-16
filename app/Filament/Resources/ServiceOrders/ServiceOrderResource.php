@@ -321,8 +321,15 @@ class ServiceOrderResource extends Resource
                         ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '<=', $date))),
                 SelectFilter::make('status')->label('Situação')->options(ServiceOrderStatus::class),
-                // Operador arquivado continua na lista: a relação creator já usa withTrashed().
-                SelectFilter::make('created_by')->label('Operador')->relationship('creator', 'name'),
+                // Só usuários que criaram ao menos uma OS (evita expor admins, contas sem OS e pedidos de acesso);
+                // a relação creator já usa withTrashed(), mantendo ex-operadores arquivados no histórico.
+                SelectFilter::make('created_by')
+                    ->label('Operador')
+                    ->relationship(
+                        'creator',
+                        'name',
+                        modifyQueryUsing: fn (Builder $query) => $query->whereIn('users.id', ServiceOrder::select('created_by')),
+                    ),
                 // As 3 regras da arquitetura 5.2 (mesmo predicado do idx_service_orders_dpa_pending).
                 Filter::make('dpa_base_pending')->label('Pendente no DPA-BASE')->toggle()
                     ->query(fn (Builder $query) => $query->where(fn (Builder $q) => $q
