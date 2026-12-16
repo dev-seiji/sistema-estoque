@@ -48,13 +48,16 @@ class UserResource extends Resource
     {
         // O admin não muda o próprio papel nem se desativa: nunca fica sem admin (EditUser confere no servidor).
         $isSelf = fn (?User $record): bool => $record?->is(auth()->user()) ?? false;
+        // Normaliza antes da validação e da gravação: o índice único do PostgreSQL diferencia maiúsculas.
+        $normalizeEmail = fn (?string $state): ?string => $state === null ? null : mb_strtolower(trim($state));
 
         return $schema
             ->columns(2)
             ->components([
                 TextInput::make('name')->label('Nome')->trim()->required()->maxLength(255),
                 TextInput::make('email')->label('E-mail')->trim()->email()->required()->maxLength(255)
-                    ->dehydrateStateUsing(fn (?string $state) => $state === null ? null : mb_strtolower($state))
+                    ->mutateStateForValidationUsing($normalizeEmail)
+                    ->dehydrateStateUsing($normalizeEmail)
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->whereNull('deleted_at')),
                 // Só ao criar ou quando preenchida; o cast 'hashed' do model faz o hash.
                 TextInput::make('password')->label('Senha')->password()->maxLength(255)->minLength(12)

@@ -138,3 +138,17 @@ it('a auditoria do pedido não guarda senha', function () {
     $log = Activity::where('event', 'created')->where('subject_type', User::class)->sole();
     expect($log->toJson())->not->toContain('password')->not->toContain(User::sole()->password);
 });
+
+it('o aviso de "Pedir acesso" informa arquivamento e só mostra o contato de privacidade quando configurado', function () {
+    config(['company.privacy_contact' => 'privacidade@oficina.test']);
+
+    $this->get(Filament::getRegistrationUrl())->assertOk()
+        ->assertSee('Pedidos não aprovados são arquivados.')
+        ->assertSee('Dúvidas sobre os seus dados: privacidade@oficina.test.');
+
+    config(['company.privacy_contact' => '']);
+
+    $this->get(Filament::getRegistrationUrl())->assertOk()
+        ->assertSee('Pedidos não aprovados são arquivados.')
+        ->assertDontSee('Dúvidas sobre os seus dados:');
+});

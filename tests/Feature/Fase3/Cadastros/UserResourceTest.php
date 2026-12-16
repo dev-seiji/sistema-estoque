@@ -178,4 +178,31 @@ describe('correções da revisão da Fase 3', function () {
             ->call('create')->assertHasFormErrors(['email']);
         expect(User::where('name', 'Outro')->exists())->toBeFalse();
     });
+
+    it('grava o e-mail em minúsculas ao criar usuário e a regra unique barra duplicata em outra caixa', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Fulano',
+                'email' => 'Fulano@Exemplo.test',
+                'password' => 'senha-forte-123',
+                'role' => 'viewer',
+                'is_active' => true,
+            ])
+            ->call('create')->assertHasNoFormErrors();
+
+        expect(User::where('email', 'fulano@exemplo.test')->exists())->toBeTrue()
+            ->and(User::where('email', 'Fulano@Exemplo.test')->exists())->toBeFalse();
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Outro Fulano',
+                'email' => 'FULANO@EXEMPLO.TEST',
+                'password' => 'senha-forte-123',
+                'role' => 'viewer',
+                'is_active' => true,
+            ])
+            ->call('create')->assertHasFormErrors(['email' => 'unique']);
+    });
 });

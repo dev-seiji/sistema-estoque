@@ -86,9 +86,17 @@ class Register extends BaseRegister
             ->notRegex('/[<>]/')
             ->required()
             ->maxLength(255)
-            // Para que servem os dados (LGPD, art. 9), dito na própria tela.
-            ->helperText('Usamos seu nome e e-mail para o administrador liberar o seu acesso e no registro de segurança do sistema.')
+            // Para que servem os dados, arquivamento e canal de privacidade (LGPD, art. 9º, II, IV e VII).
+            ->helperText($this->getAvisoPrivacidade())
             ->dehydrateStateUsing(fn (string $state) => mb_strtolower($state));
+    }
+
+    private function getAvisoPrivacidade(): string
+    {
+        $texto = 'Usamos seu nome e e-mail para o administrador liberar o seu acesso e no registro de segurança do sistema. Pedidos não aprovados são arquivados.';
+        $canal = trim((string) config('company.privacy_contact'));
+
+        return $canal === '' ? $texto : $texto." Dúvidas sobre os seus dados: {$canal}.";
     }
 
     private function getAvisoAoAdmin(): string
