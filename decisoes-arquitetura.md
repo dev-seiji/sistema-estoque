@@ -284,14 +284,15 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    | Pasta | `svc-estoque` | Outras contas (`Usuários`) |
    |---|---|---|
    | `C:\apps\sistema-estoque` | Leitura e execução `(OI)(CI)` | nenhum acesso |
-   | `storage\` e `bootstrap\cache\` | Modificar `(OI)(CI)` | nenhum acesso |
+   | `storage\` | Modificar `(OI)(CI)` | nenhum acesso |
+   | `bootstrap\cache\` | só Leitura e execução (herdada; o administrador gera os caches com `composer install` e `artisan optimize`, e quem escrevesse ali executaria código como administrador) | nenhum acesso |
    | `.env` | Leitura | nenhum acesso |
    | `C:\php84` e `C:\Apache24` | Leitura e execução `(OI)(CI)` (via `Usuários`) | Leitura e execução `(OI)(CI)` (ninguém altera o PHP nem o Apache) |
    | `C:\Apache24\logs\` | Modificar `(OI)(CI)` (sem isso, o Apache não inicia nem grava `error.log`, `access.log` e `httpd.pid`) | nenhum acesso (`/inheritance:r`) |
    | `C:\ProgramData\SistemaEstoque\` | Modificar `(OI)(CI)` | nenhum acesso (sem herança, porque `C:\ProgramData` dá Leitura a `Usuários`) |
    | `C:\Backups\SistemaEstoque\` | Modificar `(OI)(CI)` | Leitura `(OI)(CI)`, para o Google Drive ou o OneDrive da conta do balcão enviar os arquivos, que estão cifrados |
 
-   Quem roda `composer`, `artisan migrate` ou faz deploy é o administrador. Depois, conferir que os arquivos novos em `storage\` e `bootstrap\cache\` herdaram as permissões.
+   Quem roda `composer`, `artisan migrate` ou faz deploy é o administrador. Depois, conferir que os arquivos novos em `storage\` herdaram as permissões e que `bootstrap\cache\` segue sem Modificar para a `svc-estoque`.
 3. **Contas de uso diário:**
    - quem usa o PC no balcão entra com uma **conta Padrão**, não Administrador. No Windows Home, o primeiro usuário é administrador por padrão, e um administrador lê o `.env`, o `pgpass.conf` e o `tmp\` mesmo com as permissões acima;
    - ligar a **Criptografia do dispositivo** (Configurações > Privacidade e segurança), se o hardware suportar. Se não suportar, o risco de "PC roubado" fica registrado em `docs/lgpd.md`.
@@ -406,7 +407,7 @@ Conferir uma vez por mês, junto com o teste de restauração, se há versão no
 - **Laravel e pacotes:**
   - `composer update` só no ambiente de desenvolvimento, com os testes passando;
   - no PC do cliente: `git pull`, `composer install --no-dev`, `php artisan migrate --force` e `php artisan optimize`;
-  - depois, conferir as permissões de `storage\` e `bootstrap\cache\`.
+  - depois, conferir as permissões de `storage\` (Modificar) e `bootstrap\cache\` (só leitura para a `svc-estoque`).
 - Registrar cada atualização (data, de qual versão para qual) em `docs/atualizacoes.md` do repositório.
 
 ---

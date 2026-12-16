@@ -343,11 +343,12 @@ A senha é forte, digitada no prompt e guardada no cofre do dono (será pedida n
 `*S-1-5-32-544` = Administradores, `*S-1-5-18` = SYSTEM, `*S-1-5-32-545` = Usuários. Nunca usar "Negar" para `Usuários` (a `svc-estoque` está nesse grupo).
 
 ```powershell
-# Código: só administradores e SYSTEM; svc-estoque lê e executa, e modifica só storage e bootstrap\cache
+# Código: só administradores e SYSTEM; svc-estoque lê e executa, e modifica só storage (bootstrap\cache fica só leitura: F6/F10)
 icacls C:\apps /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
 icacls C:\apps\sistema-estoque /grant "svc-estoque:(OI)(CI)RX"
 icacls C:\apps\sistema-estoque\storage /grant "svc-estoque:(OI)(CI)M"
-icacls C:\apps\sistema-estoque\bootstrap\cache /grant "svc-estoque:(OI)(CI)M"
+# bootstrap\cache: sem Modificar. O administrador roda php artisan e composer, que carregam PHP dali; se a svc-estoque
+# (o Apache) escrevesse lá, um invasor dela viraria administrador. Em PC já implantado: icacls C:\apps\sistema-estoque\bootstrap\cache /remove:g svc-estoque
 
 # PHP e Apache: ninguém altera; Usuários (e com ele a svc-estoque) só lê e executa
 icacls C:\php84 /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
@@ -365,7 +366,7 @@ icacls C:\Backups\SistemaEstoque /grant "svc-estoque:(OI)(CI)M" "*S-1-5-32-545:(
 
 **Pronto** (conferir a saída de cada `icacls <pasta>`):
 - `icacls C:\apps\sistema-estoque\.env`: Administradores e SYSTEM `(F)`, `svc-estoque` `(RX)` herdado, e **nenhum** `Usuários autenticados` nem `Usuários`;
-- `icacls C:\apps\sistema-estoque\storage\logs` e `icacls C:\apps\sistema-estoque\bootstrap\cache`: `svc-estoque` `(M)`;
+- `icacls C:\apps\sistema-estoque\storage\logs`: `svc-estoque` `(M)`; `icacls C:\apps\sistema-estoque\bootstrap\cache`: `svc-estoque` só `(RX)` herdado, **sem** `(M)` (o serviço não escreve ali em produção: `packages.php` e `services.php` saem do `composer install` e os caches de configuração, rotas e eventos do `php artisan optimize`, ambos rodados pelo administrador; se faltasse um arquivo, o Laravel tentaria gravar e o erro apareceria, sem abrir a pasta);
 - `icacls C:\php84` e `icacls C:\Apache24`: sem `Usuários autenticados`; `icacls C:\Apache24\logs`: só Administradores, SYSTEM e `svc-estoque` `(M)`, sem `Usuários`;
 - `icacls C:\ProgramData\SistemaEstoque\tmp`: só Administradores, SYSTEM e `svc-estoque`;
 - `icacls C:\Backups\SistemaEstoque\diario`: `svc-estoque` `(M)` e `Usuários` `(R)`.
@@ -381,9 +382,9 @@ Copy-Item C:\apps\sistema-estoque\deploy\windows\apache-sistema-estoque.cliente.
 notepad C:\Apache24\conf\httpd.conf
 ```
 
-No `httpd.conf`: comentar `Listen 80` (vira `#Listen 80`) e acrescentar no **fim** a linha `Include conf/extra/sistema-estoque.conf`. O modelo já traz `Listen 8080` (todas as interfaces, não `127.0.0.1`), `ServerName`, `mod_rewrite`, o módulo do PHP e o `ErrorLog` em `C:/Apache24/logs`; o `access.log` vem do `CustomLog "logs/access.log" common` que o `httpd.conf` já traz (o modelo não repete a diretiva, que é cumulativa e gravaria cada acesso duas vezes). Não descomentar o `LoadModule rewrite_module` do `httpd.conf` (ele já está no modelo).
+No `httpd.conf`: comentar `Listen 80` (vira `#Listen 80`) e acrescentar no **fim** a linha `Include conf/extra/sistema-estoque.conf`. O modelo já traz `Listen 8080` (todas as interfaces, não `127.0.0.1`), `ServerName`, `mod_rewrite`, `mod_headers` (cabeçalhos `X-Frame-Options`, `X-Content-Type-Options` e `Referrer-Policy`, e sem `X-Powered-By`), o módulo do PHP e o `ErrorLog` em `C:/Apache24/logs`; o `access.log` vem do `CustomLog "logs/access.log" common` que o `httpd.conf` já traz (o modelo não repete a diretiva, que é cumulativa e gravaria cada acesso duas vezes). Não descomentar o `LoadModule rewrite_module` nem o `LoadModule headers_module` do `httpd.conf` (já estão no modelo).
 
-**Pronto:** `C:\Apache24\bin\httpd.exe -t` mostra `Syntax OK`.
+**Pronto:** `C:\Apache24\bin\httpd.exe -t` mostra `Syntax OK`. Depois de subir o serviço (passo 8), `curl.exe -I http://localhost:8080/login` mostra os três cabeçalhos e não mostra `X-Powered-By`.
 
 ### 7.2. Serviço com a conta `svc-estoque`
 
@@ -454,14 +455,20 @@ Add-LocalGroupMember -SID S-1-5-32-545 -Member balcao
 
 ### 10.1. Chave pública no keyring do servidor (F5-032)
 
+O administrador **nunca roda `gpg` dentro de `C:\ProgramData\SistemaEstoque\gnupg`**: a `svc-estoque` escreve ali, e um `gpg.conf`, `common.conf` ou `gpg-agent.conf` plantado pode nomear programas que o `gpg` executaria como administrador. A importação é feita numa pasta só do administrador, e só os dois arquivos de dados são copiados:
+
 ```powershell
-& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --import E:\chave-backup-publica.asc
-& 'C:\Program Files\GnuPG\bin\gpgconf.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all
+$h = Join-Path $env:TEMP 'gnupg-importar'   # %TEMP% do administrador
+New-Item -ItemType Directory -Force $h, C:\ProgramData\SistemaEstoque\gnupg | Out-Null
+& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir $h --import E:\chave-backup-publica.asc
+& 'C:\Program Files\GnuPG\bin\gpgconf.exe' --homedir $h --kill all
+Copy-Item $h\pubring.kbx, $h\trustdb.gpg C:\ProgramData\SistemaEstoque\gnupg
+Remove-Item -Recurse -Force $h
 ```
 
-O `--kill all` não deixa processos e travas do gpg que impediriam a `svc-estoque` de usar o keyring.
+O `--kill all` (na pasta do administrador) não deixa processos e travas do gpg. Se `pubring.kbx` não existir em `$h` (Gpg4win com `keyboxd`), não copiar nada à mão: pedir ao dono para rodar a importação como `svc-estoque` (`runas`, ou uma tarefa única do Agendador), sem `gpg` do administrador na pasta.
 
-**Pronto (F5-006):** `& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --list-keys` mostra a `<IMPRESSAO-DIGITAL>`; `... --list-secret-keys` volta **vazio**; em seguida, `--kill all` de novo.
+**Pronto (F5-006):** conferir **sem rodar `gpg` na pasta do serviço**: `Get-ChildItem C:\ProgramData\SistemaEstoque\gnupg -Force -Filter *.conf` volta **vazio** (um `.conf` ali é suspeito: apagar e investigar); `(Get-ChildItem C:\ProgramData\SistemaEstoque\gnupg\private-keys-v1.d -File -ErrorAction SilentlyContinue).Count` é `0` (nenhuma chave privada); e, numa cópia só dos dois arquivos de dados: `$h = Join-Path $env:TEMP 'gnupg-conferir'; New-Item -ItemType Directory -Force $h | Out-Null; Copy-Item C:\ProgramData\SistemaEstoque\gnupg\pubring.kbx, C:\ProgramData\SistemaEstoque\gnupg\trustdb.gpg $h; & 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir $h --list-keys` mostra a `<IMPRESSAO-DIGITAL>` e `... --list-secret-keys` volta **vazio**; depois `gpgconf.exe --homedir $h --kill all` e `Remove-Item -Recurse -Force $h`.
 
 ### 10.2. `pgpass.conf` (F5-033)
 
@@ -568,7 +575,9 @@ New-Item -ItemType Directory "C:\Users\balcao\OneDrive\Backups-SistemaEstoque"
 icacls "C:\Users\balcao\OneDrive\Backups-SistemaEstoque" /grant "svc-estoque:(OI)(CI)M"
 ```
 
-e acrescentar `-OneDrive "C:\Users\balcao\OneDrive\Backups-SistemaEstoque"` aos argumentos da tarefa de backup (`taskschd.msc` > `SistemaEstoque - backup` > Ações > Editar; a senha da `svc-estoque` é pedida ao salvar). O script espelha a pasta de backups lá **depois da retenção** (`robocopy /MIR`), para a retenção valer também na nuvem. Exportar de novo o XML (11.1). Logo depois de salvar, testar: `Start-ScheduledTask -TaskName 'SistemaEstoque - backup'`.
+**Preferir o Google Drive** (acima), que lê direto `C:\Backups\SistemaEstoque` e não precisa de espelho. O OneDrive fica dentro do perfil do `balcao`, que pode trocar a pasta por uma junction; o script recusa destino que seja (ou esteja dentro de) link e usa `/XJ`, mas sobra uma janela entre a conferência e a cópia. Se o OneDrive for mesmo necessário, o ideal é o cliente aceitar a pasta dele **fora do perfil** do `balcao` (escolhida ao configurar o OneDrive, com `icacls` só para o `balcao` e a `svc-estoque`); nesse caso, usar essa pasta no `-OneDrive` em vez de `C:\Users\balcao\OneDrive\...`. Se o script recusar o destino por um link legítimo, o erro aparece no `backup.log`.
+
+e acrescentar `-OneDrive "C:\Users\balcao\OneDrive\Backups-SistemaEstoque"` aos argumentos da tarefa de backup (`taskschd.msc` > `SistemaEstoque - backup` > Ações > Editar; a senha da `svc-estoque` é pedida ao salvar). O script espelha a pasta de backups lá **depois da retenção** (`robocopy /MIR /XJ`), para a retenção valer também na nuvem. Exportar de novo o XML (11.1). Logo depois de salvar, testar: `Start-ScheduledTask -TaskName 'SistemaEstoque - backup'`.
 
 **Pronto:** `LastTaskResult` `0` e linha `OK` nova no `backup.log` (como no passo 10.4); o `.tar.gpg` está em `C:\Users\balcao\OneDrive\Backups-SistemaEstoque` (no OneDrive) e, com a conta do balcão logada, aparece no site do Google Drive ou do OneDrive, e na pasta da nuvem só existem arquivos `.tar.gpg`.
 
@@ -651,7 +660,7 @@ O livro em PDF é montado inteiro na memória. No teste, 31 dias com 300 movimen
 
 ### 15.1. Primeiro teste de restauração, com o dono (F5-008)
 
-`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente. Só `-Arquivo` (o backup) é obrigatório; `-ChavePrivada` tem o padrão `E:\chave-backup-privada.asc`, e os demais também: `-PgBin` (pasta `bin` do PostgreSQL), `-GpgBin` (a **pasta** `C:\Program Files\GnuPG\bin`, não o `gpg.exe` como no `-GpgExe` do `backup-db.ps1`), `-Php`, `-App`, `-PgUser postgres`, `-Porta 5432`, `-Banco estoque_teste_restore`, `-Temp`. Ele limpa no início as sobras de testes anteriores (pastas `%TEMP%\restore-estoque-*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária `restore-estoque-<aleatório>`, fora da pasta sincronizada, com keyring descartável, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
+`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente. Só `-Arquivo` (o backup) é obrigatório; `-ChavePrivada` tem o padrão `E:\chave-backup-privada.asc`, e os demais também: `-PgBin` (pasta `bin` do PostgreSQL), `-GpgBin` (a **pasta** `C:\Program Files\GnuPG\bin`, não o `gpg.exe` como no `-GpgExe` do `backup-db.ps1`), `-Php`, `-App`, `-PgUser postgres` (só `createdb`/`dropdb`), `-DonoBanco estoque_user` (o `pg_restore` e a contagem rodam como ele, nunca como `postgres`, porque o pacote é cifrado só com a chave pública e a `svc-estoque` pode gerar um pacote falso; **a senha do `postgres` e a do `estoque_user` são digitadas no prompt do PostgreSQL, nunca em comando nem em `pgpass.conf`**; o `psql` pede cada uma várias vezes), `-Porta 5432`, `-Banco estoque_teste_restore`, `-Temp`. Ele limpa no início as sobras de testes anteriores (pastas `%TEMP%\restore-estoque-*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária `restore-estoque-<aleatório>`, fora da pasta sincronizada, com keyring descartável, antes de extrair, lista o `tar` e recusa o pacote com link, dispositivo, caminho absoluto ou com `..`, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
 
 O último backup tem de ter as armas do passo 14.2 (o do passo 10.4 foi feito com o banco vazio). Primeiro, um backup novo **pelo Agendador**, esperando `LastTaskResult` `0` e uma linha `OK` **desta** execução no `backup.log` (como no passo 10.4):
 
@@ -736,7 +745,7 @@ Resumo; o detalhe está na arquitetura 6.4 e 6.5.
 
 | O quê | Como | Atenção |
 |---|---|---|
-| Código (Laravel e pacotes, RT-033, D18) | `composer update` só no desenvolvimento, com os testes passando e publicado na `main`. No cliente: `git -C C:\apps\sistema-estoque pull --ff-only`, depois, em `C:\apps\sistema-estoque`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force` e `php artisan optimize` | Conferir as permissões de `storage\` e `bootstrap\cache\` (passo 6.2). Nunca commitar no cliente |
+| Código (Laravel e pacotes, RT-033, D18) | `composer update` só no desenvolvimento, com os testes passando e publicado na `main`. No cliente: `git -C C:\apps\sistema-estoque pull --ff-only`, depois, em `C:\apps\sistema-estoque`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force` e `php artisan optimize` | Conferir as permissões de `storage\` (M) e `bootstrap\cache\` (só leitura para a `svc-estoque`; passo 6.2). Nunca commitar no cliente |
 | PHP 8.4.x (RT-024) | Antes, instalar o Visual C++ v14 x64 mais recente (RT-028). Apagar o `C:\php84-anterior` da atualização passada; renomear `C:\php84` para `C:\php84-anterior`; extrair o zip TS novo em `C:\php84`; copiar de volta o `php.ini`; `C:\php84\php.exe -m` | Reaplicar `icacls C:\php84 ...` do passo 6.2. Suporte do 8.4 até 31/12/2028 |
 | Apache 2.4.x (RT-028) | Antes, instalar o Visual C++ v14 x64 mais recente. Mesmo rito de pastas, preservando `conf\httpd.conf` e `conf\extra\sistema-estoque.conf`; `C:\Apache24\bin\httpd.exe -t` | Reaplicar `icacls C:\Apache24 ...` e o Modificar em `logs\` (passo 6.2) |
 | PostgreSQL 16.x | Instalador EDB novo por cima | Versão principal (17) fica fora da v1. Suporte do 16 até nov/2028 |
@@ -752,7 +761,7 @@ A Fase 5 termina quando **todas** estas verificações passam no PC do cliente (
 - [ ] **F5-003:** depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `http://<IP-FIXO>:8080/admin/login`.
 - [ ] **F5-004:** de outro PC, `Test-NetConnection <IP-FIXO> -Port 5432` falha.
 - [ ] **F5-005:** os backups das 12:30 e das 17:45 aparecem em `C:\Backups\SistemaEstoque\diario\`, cifrados (`.tar.gpg`), com linhas `OK` no `backup.log`, e chegam na nuvem.
-- [ ] **F5-006:** `& 'C:\Program Files\GnuPG\bin\gpg.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --list-secret-keys` volta vazio; logo depois, `& 'C:\Program Files\GnuPG\bin\gpgconf.exe' --homedir C:\ProgramData\SistemaEstoque\gnupg --kill all`.
+- [ ] **F5-006:** repetir a conferência do passo 10.1 (sem `gpg` do administrador na pasta do serviço): nenhum `*.conf` e nenhum arquivo em `private-keys-v1.d`; `--list-secret-keys` vazio na cópia dos dois arquivos de dados.
 - [ ] **F5-007:** o `firearms:reconcile` das 12:00 rodou: `$env:PGPASSFILE = 'C:\ProgramData\SistemaEstoque\pgpass.conf'; & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -w -h 127.0.0.1 -U estoque_user -d estoque -c "SELECT ran_at, status, discrepancies_found FROM firearm_reconciliations ORDER BY ran_at DESC LIMIT 1"; Remove-Item Env:PGPASSFILE` mostra uma linha de hoje, depois das 12:00.
 - [ ] **F5-008:** o primeiro teste de restauração passou sem divergências, feito junto com o dono (passo 15.1).
 - [ ] **F5-009:** a falha de backup provocada acendeu o aviso para o `admin`, e ele apagou depois do backup seguinte (passo 15.2).

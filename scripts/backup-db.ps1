@@ -118,7 +118,14 @@ try {
         $origem = $Backups.TrimEnd('\')
         $espelho = $OneDrive.TrimEnd('\')
         if ($origem -match '^[A-Za-z]:?$' -or $espelho -match '^[A-Za-z]:?$') { throw 'robocopy /MIR nao pode usar a raiz de uma unidade' }
-        & "$env:SystemRoot\System32\robocopy.exe" $origem $espelho /MIR /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null
+        # F5: o OneDrive fica no perfil do balcão, que pode trocar a pasta (ou um pai) por uma junction e fazer o /MIR apagar
+        # arquivos de outro lugar. Recusa reparse point no destino e em qualquer pasta acima; o /XJ cobre os de dentro.
+        for ($p = $espelho; $p; $p = Split-Path -Parent $p) {
+            if ((Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "destino do espelho passa por um link (reparse point): $p"
+            }
+        }
+        & "$env:SystemRoot\System32\robocopy.exe" $origem $espelho /MIR /XJ /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "robocopy saiu com codigo $LASTEXITCODE" }
     }
 
