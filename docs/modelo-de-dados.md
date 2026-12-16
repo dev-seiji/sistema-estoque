@@ -1,7 +1,6 @@
 # Modelo de Dados v2 — Custodia de Armas para Manutencao
 
-**Data:** 04/12/2026 (revisado apos review do agy)
-**Substitui:** Secao 2 (modelagem) e Secao 7.3 (migrations) de `docs/decisoes-arquitetura-v1.md`.
+**Data:** 04/12/2026
 **Decisoes de negocio:** `DECISOES.md`. **LGPD:** `docs/lgpd.md`. **Regras de fluxo:** `decisoes-arquitetura.md` secao 3.
 
 O sistema controla **somente armas de clientes que entram e saem da oficina**. Nao ha estoque de pecas, quantidades, precos ou categorias.

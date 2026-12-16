@@ -2,7 +2,7 @@
 
 **Data:** 04/12/2026 (v2)
 **Contexto do Projeto:** Sistema web para uma **oficina de armeiro** registrar as **armas de clientes que entram para manutenção e saem de volta ao dono**, com termo de recebimento, termo de entrega, livro de entrada e saída exigido pela Polícia Federal e relatórios para vistoria. Roda **nativo no Windows** (serviços do Windows, sem Linux, WSL ou Docker) no PC da oficina (Windows 11 Home, 16 GB de RAM), com acesso pela rede local.
-**Status:** Arquitetura v2. Substitui a v1 (estoque de produtos por quantidade), guardada em `docs/decisoes-arquitetura-v1.md`.
+**Status:** Arquitetura v2. Substitui a v1 (estoque de produtos por quantidade).
 **Stack Fechada:** PHP 8.4 + Laravel 13 + Filament 5 + PostgreSQL 16 + Apache 2.4 (Apache Lounge), nativo no Windows (`DECISOES.md` D9 e D10)
 **Documentos irmãos:** `DECISOES.md` (decisões de negócio e premissas), `docs/modelo-de-dados.md` (tabelas e migrations), `docs/lgpd.md` (dados pessoais).
 
@@ -31,7 +31,7 @@
 ## 1. Ponto 1: Base do Backend e Arquitetura
 
 - **Decisão:** igual à v1, com as versões atualizadas em 05/12/2026 (`DECISOES.md` D10): **PHP 8.4 + Laravel 13** monolítico, **Filament 5** para o painel (proprietários, armas, OS, usuários) e **Blade** para termos, livro e PDFs. Sem API na v1; Sanctum no futuro. Automações futuras (ex.: leitura de documentos) como **serviço Python separado** no mesmo PC, falando com o Laravel por HTTP local.
-**Motivo:** os motivos da seção 1.1 de `docs/decisoes-arquitetura-v1.md` continuam válidos: painel pronto, PHP previsível em execução contínua, pacotes maduros de permissão, auditoria, PDF e planilha.
+**Motivo:** painel pronto, PHP previsível em execução contínua, pacotes maduros de permissão, auditoria, PDF e planilha.
 
 ### 1.1. Camadas
 
@@ -190,7 +190,7 @@ Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcr
 
 ## 6. Ponto 6: Windows Nativo e Estratégia de Backup
 
-> **Mudou em 05/12/2026** (`DECISOES.md` D9): o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente. A versão com Docker e WSL2 está arquivada em [`docs/setup-docker-arquivado/`](docs/setup-docker-arquivado/README.md). Os nomes técnicos `sistema-estoque` e `estoque*` continuam (D4).
+> **Mudou em 05/12/2026** (`DECISOES.md` D9): o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente (a abordagem inicial com Docker e WSL2 foi descartada). Os nomes técnicos `sistema-estoque` e `estoque*` continuam (D4).
 
 - **Decisão:** **Apache 2.4 (Apache Lounge) + PHP 8.4 Thread Safe como módulo do Apache + PostgreSQL 16**, todos como **serviços do Windows** no PC da oficina (Windows 11 Home, 16 GB de RAM), na porta **`8080`**. O `schedule:run` do Laravel e o backup `pg_dump` rodam pelo **Agendador de Tarefas**, sem depender de login. O backup segue a retenção 7/4/3 + 1 anual sem expiração, cifrado antes de ir para a nuvem, com teste mensal de restauração.
 - **Motivo:** exigência do cliente. **Ganhos:**
@@ -436,7 +436,7 @@ sistema-estoque/
 ├── database/seeders/         RolesAndPermissionsSeeder, AdminUserSeeder
 ├── deploy/windows/           apache-sistema-estoque.{cliente,portatil}.conf (trecho do httpd.conf), php.ini-ajustes.{cliente,portatil}.ini (diferenças do
 │                             php.ini-production), tarefas do Agendador exportadas em XML
-├── docs/                     modelo-de-dados.md, lgpd.md, decisoes-arquitetura-v1.md, atualizacoes.md
+├── docs/                     modelo-de-dados.md, lgpd.md, implantacao.md, treinamento.md, cartaz-privacidade.md, img/
 ├── decisoes-arquitetura.md
 ├── DECISOES.md
 ├── resources/views/terms/    receipt-term, delivery-term
@@ -486,7 +486,7 @@ As exceções de domínio viram `Notification::make()->danger()` no Filament, se
 - [ ] Criar as pastas da 6.2 (item 0). Depois, instalar nesta máquina, como administrador e com autorização do usuário: Visual C++ Redistributable x64, PostgreSQL 16, PHP 8.4 Thread Safe, Composer, Apache 2.4 (Apache Lounge) e Gpg4win, seguindo a seção 6.2. O Git já está instalado. O ambiente de desenvolvimento usa as mesmas versões e pastas do cliente.
 - [ ] Confirmar com o cliente os itens marcados **[confirmar com o cliente]** em `DECISOES.md` e `docs/lgpd.md`. Nenhum deles bloqueia a Fase 0.
 
-Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes; revisão em `docs/revisao-fase-3/resolucao.md`).
+Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes).
 
 ### Fase 0 — Fundação (concluída em 07/12/2026, em ambiente portátil)
 - [ ] Criar o Laravel 13 e o repositório Git em `C:\apps\sistema-estoque` e copiar `decisoes-arquitetura.md`, `DECISOES.md` e `docs/` para dentro dele.
@@ -507,10 +507,9 @@ Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil
 - [x] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário.
 - [x] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14). Permissões por papel, nada apagado de vez e sem busca global (D15).
 - [ ] **Pendência aberta:** identidade visual aguardando a definição do cliente. Não bloqueia a fase.
-- Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 
 ### Fase 4 — Termos, livro e relatórios (concluída em 09/12/2026)
-- [x] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF). Livro em PDF de até 31 dias; CSV com `;`; série na URL do relatório 4 é risco aceito (D16). Revisão em `docs/revisao-fase-4/resolucao.md`.
+- [x] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF). Livro em PDF de até 31 dias; CSV com `;`; série na URL do relatório 4 é risco aceito (D16).
 
 ### Fase 5 — Backup e implantação
 - [ ] Aviso ao `admin` quando o backup falha (por exemplo, um widget no painel que lê o `backup.log` e acende quando o último backup tem mais de 1 dia útil).

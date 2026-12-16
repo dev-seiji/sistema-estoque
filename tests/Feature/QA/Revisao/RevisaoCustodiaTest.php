@@ -1,6 +1,6 @@
 <?php
 
-// Revisão do QA (agy parte A e segunda revisão, docs/qa/agy-a.md e docs/qa/segunda-revisao.md): custódia e banco.
+// Revisão do QA (DECISOES.md D20): custódia e banco.
 
 use App\Actions\Custody\ReverseFirearmMovementAction;
 use App\Filament\Resources\Firearms\Pages\EditFirearm;

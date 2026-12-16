@@ -1,4 +1,4 @@
-﻿# Backup cifrado do banco (decisoes-arquitetura 6.4; ajustes F5-011 a F5-019 de docs/revisao-guia/relatorio.md).
+﻿# Backup cifrado do banco (decisoes-arquitetura 6.4; ajustes F5-011 a F5-019).
 # Windows PowerShell 5.1 (o powershell.exe do Agendador), salvo em UTF-8 com BOM.
 # Agendador: powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\backup-db.ps1
 # No desenvolvimento, os caminhos de ..\ambiente\ vão como argumentos (ver scripts\testar-backup.ps1); não editar os padrões.

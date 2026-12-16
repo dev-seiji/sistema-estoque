@@ -1,6 +1,6 @@
 # Notas de LGPD
 
-**Data:** 04/12/2026. Checagem feita antes da Fase 0 com apoio do agy. Nao e parecer juridico. **[confirmar com o cliente]** com o contador ou advogado da oficina.
+**Data:** 04/12/2026. Levantamento inicial de conformidade. Nao e parecer juridico. **[confirmar com o cliente]** com o contador ou advogado da oficina.
 
 ## Papel da oficina
 A oficina e **controladora** dos dados. Por ser micro ou pequena empresa sem tratamento de alto risco, pode dispensar o encarregado (DPO), mas precisa ter um **canal para o titular** (Res. CD/ANPD 2/2022). Dados de pessoa juridica (CNPJ, razao social) nao sao dados pessoais; os do responsavel sao.

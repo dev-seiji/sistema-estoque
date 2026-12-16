@@ -1,6 +1,6 @@
 # Implantação no PC do cliente (Fase 5)
 
-Roteiro conferível, na ordem em que se executa. Fontes: `decisoes-arquitetura.md` (6.2 a 6.5 e Fase 5), `DECISOES.md` (D4, D9 a D11, D18) e os ajustes F5-023 a F5-066 e RT-xxx de `docs/revisao-guia/relatorio.md` (quando divergem da arquitetura, vale o ajuste). Contrato: `docs/fase-5-contrato.md`, Parte C.
+Roteiro conferível, na ordem em que se executa. Fontes: `decisoes-arquitetura.md` (6.2 a 6.5 e Fase 5), `DECISOES.md` (D4, D9 a D11, D18) e os ajustes F5-023 a F5-066 e RT-xxx da revisão técnica (quando divergem da arquitetura, vale o ajuste).
 
 **Regras de todo o roteiro**
 
@@ -289,7 +289,7 @@ COMPANY_LOGO_PATH=images/logo.png
 COMPANY_PRIMARY_COLOR=
 ```
 
-A logo fica fora do Git (D26): copie a logo tratada da pasta `UI ideias` para `C:\apps\sistema-estoque\public\images\logo.png`. Sem o arquivo, deixe `COMPANY_LOGO_PATH` vazio e aparece só o nome.
+A logo fica fora do Git (D26): copie o arquivo de logo da oficina para `C:\apps\sistema-estoque\public\images\logo.png`. Sem o arquivo, deixe `COMPANY_LOGO_PATH` vazio e aparece só o nome.
 
 `COMPANY_PRIMARY_COLOR` vazia deixa o cinza neutro do visual preto fosco (D24). Uma cor, entre aspas, só tinge o foco, os links, a bolinha da etiqueta "aberta" e a faixa dos PDFs: o botão principal é sempre branco.
 

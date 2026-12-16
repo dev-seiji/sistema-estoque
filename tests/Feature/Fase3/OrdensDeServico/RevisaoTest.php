@@ -1,6 +1,6 @@
 <?php
 
-/** Achados da revisão da Fase 3 (docs/revisao-fase-3/agy.md) na tela de OS. */
+/** Regressões da revisão da Fase 3 na tela de OS (DECISOES.md). */
 
 use App\Enums\ServiceOrderStatus;
 use App\Filament\Resources\ServiceOrders\Pages\CreateServiceOrder;
