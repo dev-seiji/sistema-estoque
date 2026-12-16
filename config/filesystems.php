@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Sem as rotas GET e PUT /storage/{path} (URL assinada): nada no sistema gera URL temporária deste disco.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
