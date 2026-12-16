@@ -137,16 +137,14 @@ class OwnerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
-            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (CPF/CNPJ: digite inteiro)' : null)
-            ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('name')->label('Nome')->sortable()
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'ilike', '%'.Documents::escapeLike(trim($search)).'%')),
                 TextColumn::make('document_type')->label('Tipo'),
                 TextColumn::make('document')->label('CPF/CNPJ')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('document', $record->document))
-                    ->searchable(query: fn (Builder $query, string $search) => self::whereDigits($query, 'document', $search)),
+                    // CPF/CNPJ é mascarado para o viewer: a busca também, senão 1000 CPFs possíveis viram oráculo (D28).
+                    ->searchable(query: fn (Builder $query, string $search) => Mask::active() ? $query->whereRaw('false') : self::whereDigits($query, 'document', $search)),
                 TextColumn::make('phone')->label('Telefone')->placeholder('-')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('phone', $record->phone))
                     // Telefone é oculto para o viewer (docs/lgpd.md): a busca também, senão vira oráculo (D15).
@@ -172,8 +170,7 @@ class OwnerResource extends Resource
             return $query->whereRaw('false');
         }
 
-        // viewer: só o documento inteiro, senão a busca parcial reconstrói o CPF mascarado (QA B1).
-        return Mask::active() ? $query->where($column, $digits) : $query->where($column, 'like', "%{$digits}%");
+        return $query->where($column, 'like', "%{$digits}%");
     }
 
     public static function getPages(): array

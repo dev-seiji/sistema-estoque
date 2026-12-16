@@ -73,7 +73,7 @@ try {
     Confere 'pg_dump'
 
     # estoque.dump, .env e storage\app na raiz do pacote (o restore-test.ps1 espera essa estrutura).
-    & "$env:SystemRoot\System32\tar.exe" -cf $pacote -C $tmp estoque.dump -C $App .env storage/app
+    & "$env:SystemRoot\System32\tar.exe" -cf $pacote -C $tmp estoque.dump -C $App --exclude=storage/app/private/livewire-tmp .env storage/app
     Confere 'tar'
 
     & $GpgExe --homedir $GpgHome --batch --yes --trust-model always --auto-key-locate local --encrypt --recipient $Destinatario --output $cifrado $pacote

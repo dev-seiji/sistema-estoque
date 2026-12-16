@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->os = osEntrada($this->dono, osUsuario('operator'), ['serialNumber' => 'ABC12345']);
 });
 
-it('viewer só acha a série ou o CPF digitados inteiros', function () {
+it('viewer só acha a série digitada inteira e não acha o CPF', function () {
     $this->actingAs(osUsuario('viewer'));
     $arma = $this->os->firearm;
     $outra = osEntrada(Owner::factory()->create(), osUsuario('operator'), ['serialNumber' => 'XYZ98765'])->firearm;
@@ -31,9 +31,10 @@ it('viewer só acha a série ou o CPF digitados inteiros', function () {
         ->searchTable('abc 12345')->assertCanSeeTableRecords([$arma])->assertCanNotSeeTableRecords([$outra]);
     Livewire::test(ListServiceOrders::class)->searchTable('C12345')->assertCanNotSeeTableRecords([$this->os])
         ->searchTable('ABC12345')->assertCanSeeTableRecords([$this->os]);
+    // D28: o CPF/CNPJ do proprietário não é pesquisável pelo viewer, nem inteiro (mascarado = 1000 candidatos).
     Livewire::test(ListOwners::class)->searchTable(substr($this->cpf, 0, 6))->assertCanNotSeeTableRecords([$this->dono])
-        ->searchTable($this->cpf)->assertCanSeeTableRecords([$this->dono])
-        ->searchTable($cpfMascarado)->assertCanSeeTableRecords([$this->dono]);
+        ->searchTable($this->cpf)->assertCanNotSeeTableRecords([$this->dono])
+        ->searchTable($cpfMascarado)->assertCanNotSeeTableRecords([$this->dono]);
 });
 
 it('admin e operator continuam com a busca parcial', function (string $papel) {
@@ -41,14 +42,15 @@ it('admin e operator continuam com a busca parcial', function (string $papel) {
 
     Livewire::test(ListFirearms::class)->searchTable('C12345')->assertCanSeeTableRecords([$this->os->firearm]);
     Livewire::test(ListServiceOrders::class)->searchTable('C12345')->assertCanSeeTableRecords([$this->os]);
-    Livewire::test(ListOwners::class)->searchTable(substr($this->cpf, 0, 6))->assertCanSeeTableRecords([$this->dono]);
+    Livewire::test(ListOwners::class)->searchTable(substr($this->cpf, 0, 6))->assertCanSeeTableRecords([$this->dono])
+        ->searchTable($this->cpf)->assertCanSeeTableRecords([$this->dono]);
 })->with(['admin', 'operator']);
 
-it('a busca avisa o viewer que série e documento vão inteiros', function () {
+it('a busca avisa o viewer que a série vai inteira', function () {
     $this->actingAs(osUsuario('viewer'));
     Livewire::test(ListFirearms::class)->assertSee('série: digite inteira')->assertDontSee('CPF/CNPJ: digite');
     Livewire::test(ListServiceOrders::class)->assertSee('série: digite inteira')->assertDontSee('CPF/CNPJ: digite');
-    Livewire::test(ListOwners::class)->assertSee('CPF/CNPJ: digite inteiro');
+    Livewire::test(ListOwners::class)->assertDontSee('digite inteiro');
 
     $this->actingAs(osUsuario('operator'));
     Livewire::test(ListFirearms::class)->assertDontSee('digite inteira');
