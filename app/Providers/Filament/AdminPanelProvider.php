@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Register;
 use App\Http\Middleware\Authenticate;
 use App\Support\CompanyLogo;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -37,6 +38,10 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             // Conta nova nasce desativada e sem papel; o admin libera em Usuários (D22).
             ->registration(Register::class)
+            // 2FA por app autenticador, obrigatório para todos: o Filament avalia isRequired ao registrar as rotas,
+            // sem usuário, então não dá para exigir só do admin. Cada um cadastra em "Perfil".
+            ->profile()
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
             ->strictAuthorization()
             ->globalSearch(false)
             // Tema neutro (DECISOES.md D14): identidade só em config/company.php, nunca env() aqui (F3-067).

@@ -72,6 +72,24 @@ describe('formulário', function () {
         expect(DB::table('activity_log')->get(['properties', 'attribute_changes'])->toJson())->not->toContain('senha-forte-123');
     });
 
+    it('o admin desliga o 2FA de outro usuário, com log, mas não o próprio', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewUser::class, ['record' => $this->admin->id])->assertActionHidden('reset2fa');
+        Livewire::test(ViewUser::class, ['record' => $this->operator->id])->callAction('reset2fa');
+
+        expect($this->operator->fresh()->app_authentication_secret)->toBeNull()
+            ->and(DB::table('activity_log')->where('event', 'user.2fa_reset')->count())->toBe(1);
+    });
+
+    it('exige senha de no mínimo 12 caracteres', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['name' => 'Curta', 'email' => 'curta@example.test', 'password' => 'curta-11-ch', 'role' => 'viewer'])
+            ->call('create')->assertHasFormErrors(['password' => 'min']);
+    });
+
     it('exige senha ao criar e e-mail único entre os ativos', function () {
         $this->actingAs($this->admin);
 

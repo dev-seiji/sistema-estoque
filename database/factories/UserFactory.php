@@ -31,6 +31,8 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'is_active' => true,
+            // Com 2FA já cadastrado: o painel exige 2FA e os testes de tela não passariam sem ele. Teste o contrário com null.
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
         ];
     }
 

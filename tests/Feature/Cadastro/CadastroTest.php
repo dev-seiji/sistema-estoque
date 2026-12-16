@@ -73,7 +73,7 @@ it('campos extras enviados pelo Livewire não chegam ao banco', function () {
 });
 
 it('e-mail já cadastrado (ativo, pendente ou arquivado) recebe a mesma resposta e nada muda', function (string $estado) {
-    $antigo = User::factory()->create(['email' => 'existe@example.test', 'password' => 'Senha-Original-1', 'is_active' => $estado !== 'pendente']);
+    $antigo = User::factory()->create(['email' => 'existe@example.test', 'password' => 'Senha-Original-1', 'app_authentication_secret' => null, 'is_active' => $estado !== 'pendente']);
     if ($estado === 'arquivado') {
         $antigo->delete();
     }
@@ -87,7 +87,7 @@ it('e-mail já cadastrado (ativo, pendente ou arquivado) recebe a mesma resposta
 })->with(['ativo', 'pendente', 'arquivado']);
 
 it('conta ativada sem papel não entra; com papel entra', function () {
-    $user = User::factory()->create(['email' => 'novo@example.test', 'password' => 'Senha-Do-Admin-1']);
+    $user = User::factory()->create(['email' => 'novo@example.test', 'password' => 'Senha-Do-Admin-1', 'app_authentication_secret' => null]);
 
     Livewire::test(Login::class)->fillForm(['email' => 'novo@example.test', 'password' => 'Senha-Do-Admin-1'])
         ->call('authenticate')->assertHasFormErrors(['email']);

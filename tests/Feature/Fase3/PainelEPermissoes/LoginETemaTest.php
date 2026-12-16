@@ -11,7 +11,6 @@ use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -26,7 +25,7 @@ beforeEach(function () {
 
 function ppLogin(string $email, string $senha)
 {
-    return Livewire::test(Login::class)->fillForm(['email' => $email, 'password' => $senha])->call('authenticate');
+    return loginComCodigo($email, $senha);
 }
 
 describe('login (arquitetura 4.4)', function () {

@@ -57,7 +57,7 @@ class UserResource extends Resource
                     ->dehydrateStateUsing(fn (?string $state) => $state === null ? null : mb_strtolower($state))
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->whereNull('deleted_at')),
                 // Só ao criar ou quando preenchida; o cast 'hashed' do model faz o hash.
-                TextInput::make('password')->label('Senha')->password()->maxLength(255)->minLength(8)
+                TextInput::make('password')->label('Senha')->password()->maxLength(255)->minLength(12)
                     ->required(fn ($livewire) => $livewire instanceof CreateRecord)
                     ->dehydrated(fn (?string $state) => filled($state)),
                 Select::make('role')->label('Papel')->options(UserRole::class)->required()->disabled($isSelf),

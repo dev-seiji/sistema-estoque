@@ -15,7 +15,7 @@ A oficina e **controladora** dos dados. Por ser micro ou pequena empresa sem tra
 | Tipo, n°, emissor e validade da guia/porte, guia de retorno | `service_orders`; a guia de retorno também em `firearm_movements.delivery_snapshot` | II: obrigacao legal | Nao, sigilo reforcado |
 | Nome, CPF e documento de quem retirou | `service_orders.delivered_to_*`, `firearm_movements.delivery_snapshot` | II: obrigacao legal + VI: exercicio regular de direitos (provar a entrega) | Nao |
 | Telefone, e-mail, endereco | **so** em `owners`, nunca em snapshot | V: execucao de contrato (avisar que a arma esta pronta) | Nao |
-| Nome, e-mail e senha (em hash) dos funcionarios | `users` | V: contrato de trabalho [confirmar com advogado] | Nao |
+| Nome, e-mail, senha (em hash) e segredo do 2FA (criptografado) dos funcionarios | `users` | V: contrato de trabalho [confirmar com advogado] | Nao |
 | Nome e e-mail de quem pede acesso pelo "Faça aqui" (D22), ainda nao liberado | `users` (desativado, sem papel) e o evento `created` no `activity_log` | V: procedimentos preliminares a pedido do titular [confirmar com advogado] | Nao. Pedido recusado: o admin arquiva; o arquivado continua guardado (risco aceito, D22) |
 | Nome do dono e do responsavel, nome e e-mail dos usuarios, IP do login e da falha de login | `activity_log` | IX: legitimo interesse (seguranca e prestacao de contas) e II, no que servir ao livro [confirmar com advogado] | Nao |
 | IP e n° de serie pesquisado no relatorio 4 (D16) | `access.log` do Apache | IX: legitimo interesse (seguranca) [confirmar com advogado] | Nao, mas a serie tem sigilo reforcado |

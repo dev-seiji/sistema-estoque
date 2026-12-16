@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Lembre de mim" vale 8 h (um expediente), não os 400 dias do padrão: o PC do balcão é compartilhado.
+            'remember' => 480,
         ],
     ],
 

@@ -2,10 +2,8 @@
 
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
-use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -38,8 +36,7 @@ afterEach(function () {
 
 function abEntrar(): void
 {
-    Livewire::test(Login::class)->fillForm(['email' => 'abertura@example.test', 'password' => AB_SENHA])
-        ->call('authenticate')->assertHasNoFormErrors()->assertRedirect();
+    loginComCodigo('abertura@example.test', AB_SENHA)->assertHasNoFormErrors()->assertRedirect();
 }
 
 it('a tela de abertura aparece na primeira página depois do login e não na segunda', function () {
