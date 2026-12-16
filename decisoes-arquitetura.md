@@ -24,7 +24,7 @@
 | **3** | Integridade | Actions transacionais com hierarquia única de locks, índice único "uma OS aberta por arma" e estorno compensatório no lugar de exclusão. |
 | **4** | Segurança, Auditoria e LGPD | RBAC (`admin`, `operator`, `viewer`) + Policies, `activity_log` sem dados sensíveis, mascaramento para `viewer`, nada apagado automaticamente. |
 | **5** | Dia a Dia | Termo de recebimento e termo de entrega (A4 + PDF), livro de entrada e saída em PDF, controle manual do lançamento no DPA-BASE e 4 relatórios. |
-| **6** | Windows Nativo e Backups | Apache 2.4 + PHP 8.4 Thread Safe (módulo) + PostgreSQL 16 como serviços do Windows na porta `8080`. Agendador de Tarefas para o `schedule:run` e o backup `pg_dump` em horário comercial, GFS 7/4/3 + 1 anual sem expiração. |
+| **6** | Windows Nativo e Backups | Apache 2.4 + PHP 8.4 Thread Safe (módulo) + PostgreSQL 16 como serviços do Windows, em HTTPS na porta `8443` (a `8080` só redireciona). Agendador de Tarefas para o `schedule:run` e o backup `pg_dump` em horário comercial, GFS 7/4/3 + 1 anual sem expiração. |
 
 ---
 
@@ -192,7 +192,7 @@ Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcr
 
 > **Mudou em 05/12/2026** (`DECISOES.md` D9): o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente (a abordagem inicial com Docker e WSL2 foi descartada). Os nomes técnicos `sistema-estoque` e `estoque*` continuam (D4).
 
-- **Decisão:** **Apache 2.4 (Apache Lounge) + PHP 8.4 Thread Safe como módulo do Apache + PostgreSQL 16**, todos como **serviços do Windows** no PC da oficina (Windows 11 Home, 16 GB de RAM), na porta **`8080`**. O `schedule:run` do Laravel e o backup `pg_dump` rodam pelo **Agendador de Tarefas**, sem depender de login. O backup segue a retenção 7/4/3 + 1 anual sem expiração, cifrado antes de ir para a nuvem, com teste mensal de restauração.
+- **Decisão:** **Apache 2.4 (Apache Lounge) + PHP 8.4 Thread Safe como módulo do Apache + PostgreSQL 16**, todos como **serviços do Windows** no PC da oficina (Windows 11 Home, 16 GB de RAM), em HTTPS na porta **`8443`** (a `8080` só redireciona, D36). O `schedule:run` do Laravel e o backup `pg_dump` rodam pelo **Agendador de Tarefas**, sem depender de login. O backup segue a retenção 7/4/3 + 1 anual sem expiração, cifrado antes de ir para a nuvem, com teste mensal de restauração.
 - **Motivo:** exigência do cliente. **Ganhos:**
   - os serviços sobem com o Windows, sem ninguém entrar na conta (com Docker Desktop, só depois do login);
   - não há reserva de 4 GB de RAM para uma VM Linux;

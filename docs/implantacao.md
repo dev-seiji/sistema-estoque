@@ -104,7 +104,7 @@ Remove-Item -Recurse -Force $h
 ### 0.4. Levar no pendrive e combinar com o cliente
 
 - Instaladores (x64): Visual C++ Redistributable v14 **mais recente** (14.50 ou mais novo; o Apache Lounge 2.4.71 é VS18), PostgreSQL 16.x (EDB), PHP 8.4.x **Thread Safe** x64 (windows.php.net), Apache 2.4.x Win64 VS18 (Apache Lounge), Composer-Setup.exe, Gpg4win 5.x e Git for Windows. Junto, uma cópia de `deploy/windows/php.ini-ajustes.cliente.ini` (o passo 3.3 usa antes do `git clone` do passo 4.1). Conferir o SHA-256 dos zips com `Get-FileHash <arquivo>` contra o publicado no site.
-- Com o cliente: os valores das `COMPANY_*` (nome, CNPJ, endereço, telefone, armeiro responsável, nº do credenciamento na PF, canal do titular, logo e cor); a lista de pessoas e o papel de cada uma (`admin`, `operator`, `viewer`); a lista das armas que estarão na bancada no dia, com a data de entrada e se já foram lançadas no DPA-BASE; Google Drive ou OneDrive; e se o **Wi-Fi de visitantes é isolado** da rede dos PCs (condição da D7, F5-061).
+- Com o cliente: os valores das `COMPANY_*` (nome, CNPJ, endereço, telefone, armeiro responsável, nº do credenciamento na PF, canal do titular, logo e cor); a lista de pessoas e o papel de cada uma (`admin`, `operator`, `viewer`); a lista das armas que estarão na bancada no dia, com a data de entrada e se já foram lançadas no DPA-BASE; Google Drive ou OneDrive; e se o **Wi-Fi de visitantes é isolado** da rede dos PCs (F5-061, passo 13.4).
 
 ---
 
