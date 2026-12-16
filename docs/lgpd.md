@@ -16,7 +16,7 @@ A oficina e **controladora** dos dados. Por ser micro ou pequena empresa sem tra
 | Nome, CPF e documento de quem retirou | `service_orders.delivered_to_*`, `firearm_movements.delivery_snapshot` | II: obrigacao legal + VI: exercicio regular de direitos (provar a entrega) | Nao |
 | Telefone, e-mail, endereco | **so** em `owners`, nunca em snapshot | V: execucao de contrato (avisar que a arma esta pronta) | Nao |
 | Nome, e-mail, senha (em hash) e segredo do 2FA (criptografado) dos funcionarios | `users` | V: contrato de trabalho [confirmar com advogado] | Nao |
-| Nome e e-mail de quem pede acesso pelo "Faça aqui" (D22), ainda nao liberado | `users` (desativado, sem papel) e o evento `created` no `activity_log` | V: procedimentos preliminares a pedido do titular [confirmar com advogado] | Nao. Pedido recusado: o admin arquiva e o pedido fica guardado por 180 dias depois do arquivamento. Por enquanto a exclusao depois desse prazo e manual (sem rotina automatica, pendente) |
+| Nome e e-mail de quem pede acesso pelo "Faça aqui" (D22), ainda nao liberado | `users` (desativado, sem papel) e o evento `created` no `activity_log` | V: procedimentos preliminares a pedido do titular [confirmar com advogado] | Nao. Pedido recusado: o admin arquiva e o pedido fica guardado para sempre (D37) |
 | Nome do dono e do responsavel, nome e e-mail dos usuarios, IP do login e da falha de login | `activity_log` | IX: legitimo interesse (seguranca e prestacao de contas) e II, no que servir ao livro [confirmar com advogado] | Nao |
 | IP e n° de serie pesquisado no relatorio 4 (D16) | `access.log` do Apache | IX: legitimo interesse (seguranca) [confirmar com advogado] | Nao, mas a serie tem sigilo reforcado |
 | Arquivos exportados (CSV, XLSX, PDF) | PCs da oficina, fora do sistema | A mesma do dado exportado | Igual ao dado exportado |
@@ -48,7 +48,7 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 ## Por quanto tempo fica guardado
 - **Nada e apagado automaticamente na v1.** Base: art. 16, I (cumprimento de obrigacao legal ou regulatoria).
 - Prazo documentado: **no minimo 5 anos apos a devolucao da arma**. A PF nao fixa prazo; 5 anos acompanha a validade da licenca de armeiro e os prazos fiscais e de consumidor.
-- **Pedido de acesso recusado (D22):** guardado por **180 dias depois do arquivamento**. Ainda nao ha rotina automatica, e o painel nao apaga usuario de vez (D15), entao a exclusao depois do prazo e manual, pelo banco, e fica **pendente**. Tambem esta pendente decidir o que fazer com o evento `created` do `activity_log`, que guarda o nome e o e-mail.
+- **Pedido de acesso recusado (D22, D37):** guardado **para sempre**, como o resto do sistema, junto com o evento `created` do `activity_log`. Nada e apagado. Se um dia for preciso limpar, a limpeza pode ser criada depois, sem perder nada que ja existe.
 - Descarte futuro so depois de confirmar com a DELEARM e com registro no `activity_log`. **[confirmar com o cliente/DELEARM]**
 - Backups seguem a mesma regra (backup anual sem expiracao, ver `DECISOES.md` D3) e sao **criptografados antes de ir para o Google Drive ou OneDrive** (secao 6.4 da arquitetura). Assim o provedor de nuvem, que pode estar fora do Brasil, so guarda arquivo cifrado.
 

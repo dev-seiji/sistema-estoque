@@ -284,8 +284,8 @@ COMPANY_PHONE=<só números>
 COMPANY_GUNSMITH_NAME="<armeiro responsável>"
 COMPANY_GUNSMITH_PF_LICENSE=<nº do credenciamento na PF>
 COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
-# WhatsApp comercial da oficina no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link.
-# Pendente: deixar vazio até o dono informar o número comercial (nunca um celular pessoal).
+# WhatsApp de quem libera o acesso (o admin) no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link.
+# O número aparece para quem abrir "Pedir acesso" na rede da loja.
 COMPANY_SUPPORT_WHATSAPP=
 COMPANY_LOGO_PATH=images/logo.png
 COMPANY_PRIMARY_COLOR=

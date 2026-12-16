@@ -28,7 +28,7 @@ O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
 ## Por que foi feito assim
 
-O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **841 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D36**).
+O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **841 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D37**).
 
 Quatro decisões arquiteturais moldam o sistema inteiro:
 

@@ -28,7 +28,7 @@ The name is Portuguese for "inventory system": each firearm is either *present* 
 
 ## Why it was built this way
 
-sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **841 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D36**).
+sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **841 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D37**).
 
 Four architectural choices shape the whole system:
 

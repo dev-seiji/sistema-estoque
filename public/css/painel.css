@@ -39,7 +39,9 @@
     }
 
     .fi-simple-header .painel-marca-logo {
-        height: 6rem;
+        height: 9rem;
+        max-width: 100%;
+        object-fit: contain; /* logo larga no celular encolhe sem achatar */
     }
 
         /* Área de conteúdo separada do menu. */

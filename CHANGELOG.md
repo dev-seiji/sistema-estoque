@@ -2,10 +2,16 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Larger sign-in logo and refused requests kept (2026-12-16)
+
+- The logo on the sign-in screen is larger (9rem), keeping its proportions, also on phone widths.
+- Refused access requests are kept forever, like the rest of the system, instead of for 180 days; nothing is deleted. Decision D37.
+- 841 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+
 ## Access, attack surface and HTTPS fixes (2026-12-16)
 
 - Security: the service orders "Operador" filter lists only users who created an order, so admins without orders and pending access requests no longer show. Decision D33.
-- Privacy: the access request notice says unapproved requests are archived and shows the privacy contact only when it is set. Refused requests are kept for 180 days after archiving (deletion is still manual). E-mails entered by the admin are lowercased and trimmed before the unique check. Decision D34.
+- Privacy: the access request notice says unapproved requests are archived and shows the privacy contact only when it is set. Refused requests are kept (see D37). E-mails entered by the admin are lowercased and trimmed before the unique check. Decision D34.
 - Security: removed the unused signed `/storage/{path}` routes, Livewire component JS/CSS module routes now return 404, and `public/index.php` refuses web requests when `APP_RUNNING_IN_CONSOLE` is set. Decision D35.
 - Deployment: local-network HTTPS with a workshop-owned CA (port 8443, with 8080 redirecting), an IP SAN server certificate and renewal steps in the deployment guide. Decision D36.
 - 841 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
