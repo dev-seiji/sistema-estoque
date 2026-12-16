@@ -271,6 +271,7 @@ DB_PASSWORD=<digitada aqui, no Bloco de Notas>
 
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
+SESSION_EXPIRE_ON_CLOSE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=sync
 

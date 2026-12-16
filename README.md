@@ -28,13 +28,13 @@ The name is Portuguese for "inventory system": each firearm is either *present* 
 
 ## Why it was built this way
 
-sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **816 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D28**).
+sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **835 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D32**).
 
 Four architectural choices shape the whole system:
 
 1. **Immutable ledger and reversal-only corrections (D8, D20).** `firearm_movements` is strictly append-only, with PostgreSQL triggers blocking `UPDATE`, `DELETE` and `TRUNCATE`. Mistakes are fixed only by recording a new reversal movement on the firearm's latest movement, preserving `delivery_snapshot` and automatically flagging a pending correction for DPA-BASE.
-2. **Privacy / LGPD by design (D15, D20).** CPF, CNPJ, phone, CRAF, transit document and serial number are masked for the read-only role (`viewer`). Read-only users can only search masked fields by exact full value (preventing character-by-character reconstruction), never receive the full movement ledger, and personal data is kept out of `activity_log`.
-3. **Database-enforced integrity and real PostgreSQL tests (D10, D25).** The 816 tests run against `estoque_test` (never SQLite) so `CHECK` constraints, unique partial indexes (`uq_service_orders_one_open_per_firearm`), concurrency locks and triggers are tested for real, complemented by browser tests (Pest Browser + Playwright).
+2. **Privacy / LGPD by design (D15, D20).** CPF, CNPJ, phone, CRAF, transit document and serial number are masked for the read-only role (`viewer`). Read-only users can only search masked fields by exact full value (preventing character-by-character reconstruction) and cannot search CPF/CNPJ at all (D30), never receive the full movement ledger, and personal data is kept out of `activity_log`.
+3. **Database-enforced integrity and real PostgreSQL tests (D10, D25).** The 835 tests run against `estoque_test` (never SQLite) so `CHECK` constraints, unique partial indexes (`uq_service_orders_one_open_per_firearm`), concurrency locks and triggers are tested for real, complemented by browser tests (Pest Browser + Playwright).
 4. **One unbranded product with no frontend build at the workshop (D14, D18, D24, D27, D28).** A single repository serves both this portfolio and real workshops (`git clone` / `git pull --ff-only` + `composer install --no-dev`), shipping static CSS in `public/css/painel.css` (no Vite or npm on the workshop PC) with all workshop identity loaded from `.env` and `public/images/` outside Git.
 
 ## Screenshots
@@ -175,12 +175,12 @@ Safety guards built into `DemoSeeder`:
 - **Refuses to run if the database already has records**, so it cannot pollute existing data.
 - **Never called by `DatabaseSeeder`** — it only runs when invoked explicitly.
 - **Fixed PHP data** (no Faker or factories), so it works even after `composer install --no-dev`.
-- **Interactive password prompt** in the terminal (minimum 12 characters) applied to the three demo accounts: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` and `consulta@oficina-exemplo.test`.
+- **Interactive password prompt** in the terminal (minimum 12 characters) applied to the three demo accounts: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` and `consulta@oficina-exemplo.test`. Each account sets up two-factor authentication (an authenticator app such as Google or Microsoft Authenticator) on its first sign-in (D31).
 - **Ends with reconciliation** (`ReconcileFirearmsAction`), so the dashboard starts with a green reconciliation card.
 
 ### Tests
 
-To check everything after a change, run `php artisan test`: **816 tests** in a separate `estoque_test` database, also owned by `estoque_user`. To run the browser tests (Pest Browser + Playwright, development only), run `php artisan test tests/Browser`.
+To check everything after a change, run `php artisan test`: **835 tests** in a separate `estoque_test` database, also owned by `estoque_user`. To run the browser tests (Pest Browser + Playwright, development only), run `php artisan test tests/Browser`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and

@@ -28,13 +28,13 @@ O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
 ## Por que foi feito assim
 
-O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **816 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D28**).
+O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **835 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D32**).
 
 Quatro decisões arquiteturais moldam o sistema inteiro:
 
 1. **Livro imutável e correção só por estorno (D8, D20).** A tabela `firearm_movements` é somente inserção, com triggers de banco bloqueando `UPDATE`, `DELETE` e `TRUNCATE`. Erros são corrigidos apenas criando um novo lançamento de estorno no último movimento da arma, preservando `delivery_snapshot` e sinalizando automaticamente a pendência de correção no DPA-BASE.
-2. **Privacidade / LGPD por desenho (D15, D20).** CPF, CNPJ, telefone, CRAF, guia e número de série ficam mascarados para o papel de consulta (`viewer`), que só busca campos mascarados pelo valor inteiro (evitando reconstrução caractere a caractere), nunca recebe o livro completo e mantém dados pessoais fora do `activity_log`.
-3. **Integridade no banco e testes contra PostgreSQL real (D10, D25).** Os 816 testes rodam em `estoque_test` (nunca SQLite) para exercitar constraints `CHECK`, índices parciais únicos (`uq_service_orders_one_open_per_firearm`), locks de concorrência e triggers de verdade, complementados por testes de navegador (Pest Browser + Playwright).
+2. **Privacidade / LGPD por desenho (D15, D20).** CPF, CNPJ, telefone, CRAF, guia e número de série ficam mascarados para o papel de consulta (`viewer`), que só busca campos mascarados pelo valor inteiro (evitando reconstrução caractere a caractere) e não busca CPF/CNPJ (D30), nunca recebe o livro completo e mantém dados pessoais fora do `activity_log`.
+3. **Integridade no banco e testes contra PostgreSQL real (D10, D25).** Os 835 testes rodam em `estoque_test` (nunca SQLite) para exercitar constraints `CHECK`, índices parciais únicos (`uq_service_orders_one_open_per_firearm`), locks de concorrência e triggers de verdade, complementados por testes de navegador (Pest Browser + Playwright).
 4. **Produto único sem marca e sem build de frontend na oficina (D14, D18, D24, D27, D28).** Um único repositório serve tanto ao portfólio quanto às oficinas reais (`git clone` / `git pull --ff-only` + `composer install --no-dev`), com CSS estático em `public/css/painel.css` (sem Vite nem npm no PC do cliente) e toda a identidade vinda do `.env` e de `public/images/` fora do Git.
 
 ## Telas
@@ -175,12 +175,12 @@ Travas de segurança do `DemoSeeder`:
 - **Recusa rodar se o banco já tiver registros**, evitando misturar dados fictícios com dados reais.
 - **Nunca é chamado pelo `DatabaseSeeder`** — só roda quando invocado explicitamente.
 - **Dados fixos em PHP** (sem Faker nem factories), funcionando mesmo após `composer install --no-dev`.
-- **Pede a senha no terminal** (mínimo de 12 caracteres) para os três usuários de demonstração: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` e `consulta@oficina-exemplo.test`.
+- **Pede a senha no terminal** (mínimo de 12 caracteres) para os três usuários de demonstração: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` e `consulta@oficina-exemplo.test`. Cada conta cadastra a verificação em dois passos (app autenticador, como o Google ou o Microsoft Authenticator) no primeiro login (D31).
 - **Termina executando a conciliação** (`ReconcileFirearmsAction`), para o painel já abrir com a conciliação em verde.
 
 ### Testes
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: **816 testes** num banco separado, o `estoque_test`, também com o `estoque_user` como dono. Para rodar os testes de navegador (Pest Browser + Playwright, apenas no desenvolvimento), use `php artisan test tests/Browser`.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: **835 testes** num banco separado, o `estoque_test`, também com o `estoque_user` como dono. Para rodar os testes de navegador (Pest Browser + Playwright, apenas no desenvolvimento), use `php artisan test tests/Browser`.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e

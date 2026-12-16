@@ -2,6 +2,14 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Opening screen and security fixes (2026-12-16)
+
+- After signing in, the logo shows animated on the black background and fades out on its own, once per sign-in. The animation can be swapped for a video (`.mp4`/`.webm`) or an animated image with `COMPANY_LOADING_PATH` in `.env`, validated like the logo. Decision D29.
+- Security: Livewire temporary file uploads are refused panel-wide (no screen uses them) and left out of the backup; viewers can no longer search owners by CPF/CNPJ, which closed a way to rebuild a masked CPF. Decision D30.
+- Hardened panel login: "remember me" limited to 8 hours, minimum password length raised to 12, mandatory app-based two-factor authentication (TOTP with recovery codes) with an admin action to reset it, and `SESSION_EXPIRE_ON_CLOSE=true` recommended. Decision D31.
+- Hardened backup/restore scripts and the deployment guide: `pg_restore` runs as the database owner, the backup tar is validated before extraction, the OneDrive mirror refuses links, `bootstrap\cache` is read-only for the service account, gpg is not run by the admin in the service keyring, and Apache sends `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`. Decision D32.
+- 835 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+
 ## Brandless product, demo data and portfolio docs (2026-12-16)
 
 - Single brandless repository for both portfolio and workshop deployments, with internal process and review docs removed and `composer.json` metadata updated (`dev-seiji/sistema-estoque`, PHP `^8.4`, unused skeleton scripts removed). Decision D27.
