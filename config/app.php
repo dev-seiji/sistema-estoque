@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'America/Sao_Paulo',
+    'timezone' => env('APP_TIMEZONE') ?: 'America/Sao_Paulo',
 
     /*
     |--------------------------------------------------------------------------

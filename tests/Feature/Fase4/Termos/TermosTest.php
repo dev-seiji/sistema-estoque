@@ -111,22 +111,48 @@ describe('conteúdo', function () {
 
     it('cabeçalho traz o logo só quando configurado', function () {
         $os = osEntrada($this->dono, $this->admin);
-        // O header resolve o logo por public_path(); o caminho relativo leva ao arquivo de teste fora de public/.
-        $logo = '../storage/framework/testing/logo-teste.png';
-        @mkdir(dirname(public_path($logo)), 0777, true);
-        file_put_contents(public_path($logo), base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        $logo = 'images/logo-termo-'.bin2hex(random_bytes(6)).'.png';
+        $logoAbs = public_path($logo);
+        @mkdir(dirname($logoAbs), 0777, true);
+        file_put_contents($logoAbs, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
 
         try {
             config(['company.logo_path' => $logo]);
             $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
                 ->assertSee('<img src="'.asset($logo).'"', false);
+            $r = $this->actingAs($this->admin)->get(route('terms.receipt.pdf', $os))->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf');
+            expect(str_starts_with($r->getContent(), '%PDF'))->toBeTrue();
 
             config(['company.logo_path' => null]);
             $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()->assertDontSee('<img', false);
         } finally {
-            unlink(public_path($logo));
+            @unlink($logoAbs);
         }
     });
+
+    it('cabeçalho rejeita path traversal e arquivo inexistente no logo', function (string $caminho) {
+        $os = osEntrada($this->dono, $this->admin);
+        config(['company.logo_path' => $caminho]);
+
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()->assertDontSee('<img', false);
+    })->with([
+        'path traversal' => '../.env',
+        'arquivo inexistente' => 'images/nao-existe-termo.png',
+    ]);
+
+    it('cabeçalho não deixa separador sobrando quando o telefone está vazio', function (?string $telefone) {
+        $os = osEntrada($this->dono, $this->admin);
+        config([
+            'company.cnpj' => '12.345.678/0001-99',
+            'company.address' => 'Rua Exemplo, 100',
+            'company.phone' => $telefone,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('terms.receipt', $os))->assertOk()
+            ->assertSee('CNPJ 12.345.678/0001-99 · Rua Exemplo, 100<br>', false)
+            ->assertDontSee('Rua Exemplo, 100 ·');
+    })->with(['vazio' => '', 'nulo' => null]);
 
     it('termo de entrega sem saída responde 404', function () {
         $os = osEntrada($this->dono, $this->admin);

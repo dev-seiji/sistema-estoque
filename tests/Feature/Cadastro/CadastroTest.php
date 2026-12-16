@@ -116,11 +116,11 @@ it('fluxo completo: pede acesso, o admin libera em Usuários com uma senha e a p
 });
 
 it('o aviso traz o link do WhatsApp do admin quando COMPANY_SUPPORT_WHATSAPP está preenchido', function () {
-    config(['company.support_whatsapp' => '+55 (18) 99999-0000']);
+    config(['company.support_whatsapp' => '+55 (11) 99999-0000']);
 
     caPedir('novo@example.test');
 
-    expect(caAvisos())->toContain('https://wa.me/5518999990000?text=')->toContain('Avise pelo WhatsApp');
+    expect(caAvisos())->toContain('https://wa.me/5511999990000?text=')->toContain('Avise pelo WhatsApp');
 });
 
 it('mais de 5 pedidos na hora pelo mesmo IP são barrados', function () {

@@ -37,10 +37,8 @@ Thumbs.db
 *.backup
 *.zip
 
-# Log bruto da revisao do Codex (tem caminhos locais)
+# Logs locais de revisão e arquivos locais/pessoais fora do repositório
 /docs/revisao-fase-3/codex-log.txt
-
-# Publicação: nada local nem pessoal no repositório
 /docs/revisao-*/*-log.txt
 /.claude/settings.local.json
 CLAUDE.local.md
@@ -71,8 +69,7 @@ AGENTS.local.md
 *.swo
 /.claude/
 
-# Testes do QA geral: ficam só no PC de desenvolvimento, menos os de custódia e de busca do viewer,
-# que protegem as correções e voltam ao Git (decisão do usuário, 10/12/2026). Os de concorrência ficam fora.
+# Testes locais de QA e concorrência: mantidos fora do Git, exceto as regressões versionadas abaixo
 /tests/Feature/QA/*
 !/tests/Feature/QA/Custodia/
 !/tests/Feature/QA/Permissoes/
@@ -83,5 +80,7 @@ AGENTS.local.md
 # Fotos dos testes de navegador (Pest)
 /tests/Browser/Screenshots
 
-# Logo da oficina: identidade de cada instalação, fora do Git como o .env (D26)
-/public/images/logo.png
+# Imagens e logos locais da oficina: identidade de cada instalação, fora do Git como o .env.
+# Arquivos neutros versionados podem ser liberados explicitamente com !/public/images/<nome>;
+# nunca versione public/images/logo.png para não quebrar git pull --ff-only em instalações existentes.
+/public/images/*

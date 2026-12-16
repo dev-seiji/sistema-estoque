@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Register;
 use App\Http\Middleware\Authenticate;
+use App\Support\CompanyLogo;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -26,6 +27,9 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        $logo = CompanyLogo::publicRelativePath();
+        $brandName = config('company.name') ?: config('app.name');
+
         return $panel
             ->default()
             ->id('admin')
@@ -36,14 +40,14 @@ class AdminPanelProvider extends PanelProvider
             ->strictAuthorization()
             ->globalSearch(false)
             // Tema neutro (DECISOES.md D14): identidade só em config/company.php, nunca env() aqui (F3-067).
-            ->brandName(config('company.name') ?: config('app.name'))
+            ->brandName($brandName)
             // Logo com o nome ao lado (D26); sem logo, o Filament mostra só o nome.
-            ->brandLogo(config('company.logo_path') ? new HtmlString(
-                '<img src="'.e(asset(config('company.logo_path'))).'" alt="" class="painel-marca-logo">'
-                .'<span class="painel-marca-nome">'.e(config('company.name') ?: config('app.name')).'</span>'
+            ->brandLogo($logo !== null ? new HtmlString(
+                '<img src="'.e(asset($logo)).'" alt="" class="painel-marca-logo">'
+                .'<span class="painel-marca-nome">'.e($brandName).'</span>'
             ) : null)
             ->brandLogoHeight('2.5rem')
-            ->favicon(config('company.logo_path') ? asset(config('company.logo_path')) : null)
+            ->favicon($logo !== null ? asset($logo) : null)
             // Visual modelo A, preto fosco (D24): só modo escuro, sem botão de troca.
             ->darkMode(true, isForced: true)
             ->defaultThemeMode(ThemeMode::Dark)

@@ -193,7 +193,7 @@ it('arquivo grande: lê só o final', function () {
     bkOk($this->admin)->assertSee('Último backup: 09/12/2026 08:00');
 });
 
-it('config: BACKUP_LOG_PATH vazio ou ausente cai no caminho do cliente', function (?string $valor) {
+it('config: BACKUP_LOG_PATH vazio ou ausente cai no caminho padrão', function (?string $valor) {
     $antes = [getenv('BACKUP_LOG_PATH'), $_SERVER['BACKUP_LOG_PATH'] ?? null, $_ENV['BACKUP_LOG_PATH'] ?? null];
     try {
         unset($_SERVER['BACKUP_LOG_PATH'], $_ENV['BACKUP_LOG_PATH']);

@@ -16,8 +16,12 @@ use App\Models\FirearmMovement;
 use App\Models\Owner;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Providers\Filament\AdminPanelProvider;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Facades\Filament;
+use Filament\Panel;
+use Filament\PanelRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -34,6 +38,25 @@ function entradaTela(Owner $dono, string $serie, User $ator): ServiceOrder
 }
 
 it('as telas logadas abrem no visual preto fosco, sem erro de JavaScript', function () {
+    // Isola identidade da oficina para nunca vazar o .env local nem public/images/logo.png nas capturas.
+    config([
+        'company.name' => 'Oficina Teste',
+        'company.cnpj' => null,
+        'company.address' => null,
+        'company.phone' => null,
+        'company.gunsmith_name' => null,
+        'company.gunsmith_pf_license' => null,
+        'company.privacy_contact' => null,
+        'company.support_whatsapp' => null,
+        'company.logo_path' => null,
+        'company.primary_color' => null,
+    ]);
+    $registry = app(PanelRegistry::class);
+    $panel = (new AdminPanelProvider(app()))->panel(Panel::make());
+    $registry->panels['admin'] = $panel;
+    $registry->defaultPanel = $panel;
+    Filament::setCurrentPanel($panel);
+
     $this->seed(RolesAndPermissionsSeeder::class);
     $admin = User::factory()->create(['name' => 'Admin Teste'])->assignRole('admin');
 
