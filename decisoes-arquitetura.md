@@ -154,7 +154,7 @@ Como toda Action trava a arma antes da OS, duas operações não conseguem trava
 ### 4.4. Endurecimento
 Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcrypt`, `SESSION_LIFETIME=120`, limite de 5 tentativas de login por minuto, CSRF, consultas parametrizadas e `APP_DEBUG=false`.
 
-**Risco aceito na v1 do sistema: HTTP sem TLS na rede local.** O sistema só é acessível pela LAN privada da oficina (firewall só no perfil Rede Privada). A condição é que o Wi-Fi de visitantes fique isolado da rede dos PCs ou não exista; **[confirmar com o cliente]**. Se outros PCs fora do balcão passarem a acessar, ou se o Wi-Fi não puder ser isolado, a evolução é HTTPS no Apache (`mod_ssl`) com certificado interno.
+**HTTPS na rede local:** originalmente aceito em HTTP sem TLS na v1 (D7), o acesso na LAN passou a usar **HTTPS no Apache (`mod_ssl`, porta `8443`) com autoridade certificadora (CA) própria da oficina** instalada como raiz confiável nos PCs da rede, mantendo a `8080` apenas como redirecionamento e o isolamento do Wi-Fi de visitantes (`docs/implantacao.md`, passo 8.2).
 
 ---
 
@@ -318,8 +318,8 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    - regra de firewall **só no perfil Privado, só para a sub-rede local**, presa ao executável do Apache:
      `New-NetFirewallRule -DisplayName "Sistema Estoque 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Program "C:\Apache24\bin\httpd.exe" -Profile Private -Action Allow`;
    - conferir que a rede da oficina está marcada como **Privada** no Windows. Se estiver como Pública, os outros PCs não acessam;
-   - acesso por `http://<IP-FIXO-SERVIDOR>:8080`;
-   - **HTTP sem TLS é risco aceito** (seção 4.4). A evolução é HTTPS no Apache (`mod_ssl`) com certificado interno.
+   - acesso por `https://<IP-FIXO-SERVIDOR>:8443` (com `http://<IP-FIXO-SERVIDOR>:8080` redirecionando para HTTPS, e regra de firewall equivalente para a porta `8443`);
+   - **HTTPS na rede local** com CA própria da oficina e `mod_ssl`, seguindo `docs/implantacao.md`, passo 8.2 (substitui o antigo risco aceito de HTTP sem TLS da seção 4.4).
 
 ### 6.4. Estratégia de Backup e Teste de Restauração (3-2-1 Adaptada)
 

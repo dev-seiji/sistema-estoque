@@ -23,7 +23,7 @@ Roteiro conferível, na ordem em que se executa. Fontes: `decisoes-arquitetura.m
 | 5. Dependências, banco e admin | F5-027 |
 | 6. Conta `svc-estoque` e permissões NTFS | F5-028 (6.3, itens 1 e 2) |
 | 7. Apache como serviço | F5-028 (6.2, item 6), F5-055 |
-| 8. Rede e firewall | F5-003, F5-004, F5-058 |
+| 8. Rede, firewall e HTTPS | F5-003, F5-004, F5-058; passo 8.2 (HTTPS na rede local com CA própria) |
 | 9. Contas de uso diário | F5-059 |
 | 10. Backup: chave, `pgpass.conf` e tarefa | F5-032, F5-033, F5-037, F5-048 a F5-052 |
 | 11. Tarefa do `schedule` e exportação | F5-037, F5-043 a F5-047, F5-053 |
@@ -284,8 +284,9 @@ COMPANY_PHONE=<só números>
 COMPANY_GUNSMITH_NAME="<armeiro responsável>"
 COMPANY_GUNSMITH_PF_LICENSE=<nº do credenciamento na PF>
 COMPANY_PRIVACY_CONTACT="<e-mail ou WhatsApp do canal do titular>"
-# WhatsApp do administrador no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link
-COMPANY_SUPPORT_WHATSAPP=<55DDDnúmero>
+# WhatsApp comercial da oficina no aviso de "Pedir acesso" (só números, com DDI e DDD); vazio = sem o link.
+# Pendente: deixar vazio até o dono informar o número comercial (nunca um celular pessoal).
+COMPANY_SUPPORT_WHATSAPP=
 COMPANY_LOGO_PATH=images/logo.png
 COMPANY_PRIMARY_COLOR=
 ```
@@ -415,7 +416,9 @@ Start-Service Apache2.4
 
 ---
 
-## 8. Rede e firewall (F5-058; verificações F5-003 e F5-004)
+## 8. Rede, firewall e HTTPS (F5-058; verificações F5-003 e F5-004)
+
+### 8.1. Firewall e conferência em HTTP
 
 ```powershell
 Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
@@ -434,6 +437,132 @@ A porta 5432 **não** é liberada.
 - `Get-NetFirewallProfile | Select-Object Name, Enabled` mostra `True` nos três perfis (com o firewall desligado, a regra abaixo não limita nada);
 - `Get-NetFirewallApplicationFilter -Program "C:\Apache24\bin\httpd.exe" | Get-NetFirewallRule | Select-Object DisplayName, Action, Profile, Enabled` mostra só a regra acima (se aparecer uma regra `Block` criada pelo Windows para o `httpd.exe`, apagar);
 - de **outro PC** da rede: `http://<IP-FIXO>:8080/admin/login` abre o login, e `Test-NetConnection <IP-FIXO> -Port 5432` dá `TcpTestSucceeded : False`.
+
+### 8.2. HTTPS na rede local
+
+Com o Apache já funcionando em HTTP, ligar HTTPS usando o `mod_ssl` e o `openssl.exe` que já vêm no Apache Lounge, com uma **autoridade certificadora (CA) própria da oficina**.
+
+**Por que porta `8443` (e redirecionamento na `8080`):** evita disputar a `443` com outros programas do Windows e mantém a `8080` só para redirecionar (`301`) quem abrir `http://<IP-FIXO>:8080` para `https://<IP-FIXO>:8443`, em vez de mostrar erro de HTTP em porta SSL.
+
+**1. Criar a CA da oficina (uma única vez, com a chave fora do PC)**
+
+PowerShell como administrador, com o pendrive do cofre do dono em `E:\`:
+
+```powershell
+$openssl = 'C:\Apache24\bin\openssl.exe'
+$env:OPENSSL_CONF = 'C:\Apache24\conf\openssl.cnf'
+$t = (New-Item -ItemType Directory -Force (Join-Path $env:TEMP 'ca-oficina-temp')).FullName
+
+# Chave privada da CA (4096 bits, cifrada com AES-256). O dono digita a senha no prompt (nunca em comando).
+& $openssl genrsa -aes256 -out "$t\ca-oficina.key" 4096
+
+# Certificado raiz da CA (10 anos). Pede a mesma senha da chave.
+& $openssl req -x509 -new -key "$t\ca-oficina.key" -sha256 -days 3650 `
+    -subj "/CN=CA Local - Sistema Estoque" `
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" `
+    -addext "keyUsage=critical,keyCertSign,cRLSign" `
+    -out "$t\ca-oficina.crt"
+
+Move-Item "$t\ca-oficina.key" E:\ca-oficina.key
+Copy-Item "$t\ca-oficina.crt" E:\ca-oficina.crt
+```
+
+- Copiar `E:\ca-oficina.key` e `E:\ca-oficina.crt` também para o **segundo pendrive** (junto da chave de backup do passo 0.3) e guardar a senha da CA no cofre do dono.
+- **A chave privada `ca-oficina.key` nunca fica no disco do PC.** Quem tiver essa chave pode emitir certificados aceitos por todos os PCs da oficina.
+
+**2. Gerar a chave e o certificado do servidor (`subjectAltName = IP:<IP-FIXO>`, 825 dias)**
+
+Na mesma sessão do PowerShell (com `$openssl`, `$env:OPENSSL_CONF`, `$t` e o pendrive em `E:\`; trocar `<IP-FIXO>` pelo IP reservado no passo 1.3):
+
+```powershell
+$ip = '<IP-FIXO>'
+$sslDir = 'C:\ProgramData\SistemaEstoque\ssl'
+New-Item -ItemType Directory -Force $sslDir | Out-Null
+
+# Chave do servidor sem senha para o serviço Apache2.4 subir no boot sem intervenção; a proteção é o NTFS abaixo.
+& $openssl genrsa -out "$sslDir\servidor.key" 2048
+& $openssl req -new -key "$sslDir\servidor.key" -subj "/CN=$ip" -out "$t\servidor.csr"
+
+@"
+authorityKeyIdentifier=keyid,issuer
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=IP:$ip
+"@ | Set-Content -Path "$t\servidor.ext" -Encoding Ascii
+
+# Assina o certificado do servidor com a CA do pendrive (pede a senha da CA).
+& $openssl x509 -req -in "$t\servidor.csr" `
+    -CA E:\ca-oficina.crt -CAkey E:\ca-oficina.key -CAcreateserial -CAserial "$t\ca-oficina.srl" `
+    -out "$sslDir\servidor.crt" -days 825 -sha256 -extfile "$t\servidor.ext"
+
+Remove-Item -Recurse -Force $t
+Remove-Item Env:OPENSSL_CONF
+```
+
+- Anotar a data de vencimento do certificado do servidor (825 dias) na Rotina (passo 17) e **retirar o pendrive** com `ca-oficina.key` ao terminar.
+- O certificado fica em `C:\ProgramData\SistemaEstoque\ssl\` (fora de `C:\Apache24`), então sobrevive às atualizações do Apache (passo 17).
+
+**Pronto (certificados):**
+- `Test-Path (Join-Path $env:TEMP 'ca-oficina-temp')` devolve `False`;
+- `Get-ChildItem C:\ProgramData\SistemaEstoque\ssl | Select-Object Name` mostra só `servidor.crt` e `servidor.key` (nenhum `ca-oficina.key`);
+- `& C:\Apache24\bin\openssl.exe x509 -in C:\ProgramData\SistemaEstoque\ssl\servidor.crt -noout -dates -ext subjectAltName` mostra `IP Address:<IP-FIXO>` e validade de 825 dias.
+
+**3. Permissões NTFS da chave do servidor**
+
+Só administradores, SYSTEM e `svc-estoque` (somente leitura) acessam `C:\ProgramData\SistemaEstoque\ssl`:
+
+```powershell
+icacls C:\ProgramData\SistemaEstoque\ssl /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "svc-estoque:(OI)(CI)R"
+```
+
+**Pronto (permissões):** `icacls C:\ProgramData\SistemaEstoque\ssl\servidor.key` mostra só Administradores `(F)`, SYSTEM `(F)` e `svc-estoque` `(R)`, sem `Usuários` nem `Usuários autenticados`.
+
+**4. Ativar no Apache, `.env` e firewall**
+
+- Em `notepad C:\Apache24\conf\extra\sistema-estoque.conf`: descomentar o bloco `HTTPS na rede local` (módulos `ssl_module` e `socache_shmcb_module`, `Listen 8443`, `SSLSessionCache`, `<VirtualHost *:8080>` e `<VirtualHost *:8443>`) e trocar `<IP-FIXO>` pelo IP real.
+- Em `notepad C:\apps\sistema-estoque\.env`: atualizar `APP_URL` e ligar o cookie seguro:
+
+```dotenv
+APP_URL=https://<IP-FIXO>:8443
+SESSION_SECURE_COOKIE=true
+```
+
+- Recriar o cache do Laravel, conferir a sintaxe do Apache, liberar a porta `8443` e reiniciar o serviço:
+
+```powershell
+Set-Location C:\apps\sistema-estoque
+php artisan optimize
+C:\Apache24\bin\httpd.exe -t
+New-NetFirewallRule -DisplayName "Sistema Estoque 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -RemoteAddress LocalSubnet -Program "C:\Apache24\bin\httpd.exe" -Profile Private -Action Allow
+Restart-Service Apache2.4
+```
+
+- A regra da porta `8080` (passo 8.1) continua ativa só para o redirecionamento `http://...:8080` → `https://...:8443` (se preferir bloquear HTTP de vez, remover a regra `Sistema Estoque 8080`).
+
+**5. Instalar a CA como raiz confiável em cada PC que usa o sistema (inclusive no servidor)**
+
+**Atenção:** copiar para os PCs **somente o certificado público `ca-oficina.crt`** — nunca a chave privada `ca-oficina.key`.
+
+Em cada PC Windows (PowerShell como administrador):
+
+```powershell
+Import-Certificate -FilePath E:\ca-oficina.crt -CertStoreLocation Cert:\LocalMachine\Root
+```
+
+(Equivalente: `certutil.exe -addstore -f Root E:\ca-oficina.crt`.) Chrome e Edge confiam automaticamente no repositório do Windows; se algum PC usar Firefox, abrir `about:config` e definir `security.enterprise_roots.enabled` como `true` (ou importar `ca-oficina.crt` em Configurações > Privacidade e Segurança > Certificados > Autoridades).
+
+**Pronto (HTTPS funcionando):**
+- `php artisan about` mostra `URL: https://<IP-FIXO>:8443` e `Config: CACHED`;
+- `curl.exe -I https://<IP-FIXO>:8443/admin/login` (no servidor e em outro PC com a CA instalada; se o Windows reclamar de revogação por não haver CRL interna, acrescentar `--ssl-no-revoke`) devolve `HTTP/1.1 200 OK` sem erro de certificado, com `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` e sem `X-Powered-By`;
+- `curl.exe -I http://<IP-FIXO>:8080/admin/login` devolve `301 Moved Permanently` para `https://<IP-FIXO>:8443/admin/login`;
+- no navegador (Chrome ou Edge) de **outro PC** da rede, abrir `https://<IP-FIXO>:8443/admin/login`: cadeado válido, **sem aviso de certificado**, e login funcionando.
+
+**6. Renovar o certificado do servidor antes de vencer**
+
+Uns 30 dias antes do vencimento (825 dias), **não** é preciso recriar a CA nem reinstalar `ca-oficina.crt` nos PCs (a CA vale 10 anos). No servidor (PowerShell como administrador), plugar o pendrive do cofre (`E:\ca-oficina.key` e `E:\ca-oficina.crt`), definir `$openssl`, `$env:OPENSSL_CONF` e `$t` (três primeiras linhas do item 1) e repetir os comandos do item 2 acima (gerando novos `servidor.key` e `servidor.crt` com mais 825 dias e o mesmo `<IP-FIXO>` no SAN), reaplicar o `icacls` do item 3, rodar `Restart-Service Apache2.4`, retirar o pendrive e anotar a nova data de vencimento no passo 17.
+
+**Pronto (renovação):** `& C:\Apache24\bin\openssl.exe x509 -in C:\ProgramData\SistemaEstoque\ssl\servidor.crt -noout -dates` mostra a nova validade, e `curl.exe -I https://<IP-FIXO>:8443/admin/login` responde `200 OK` sem erro.
 
 ---
 
@@ -559,7 +688,7 @@ O `-replace` acerta a declaração: o arquivo é gravado em UTF-8, e um XML que 
 
 O gatilho "Ao iniciar o sistema" só passa a valer depois de um reinício.
 
-**Pronto:** depois do reinício, **sem ninguém logar** (testar de outro PC que `http://<IP-FIXO>:8080/admin/login` abre, F5-003); depois, logado como administrador, `Get-ScheduledTaskInfo -TaskName 'SistemaEstoque - schedule' | Select-Object LastRunTime, LastTaskResult, NextRunTime` mostra `0` e a próxima execução no máximo 1 minuto à frente.
+**Pronto:** depois do reinício, **sem ninguém logar** (testar de outro PC que `https://<IP-FIXO>:8443/admin/login` abre sem aviso de certificado, F5-003); depois, logado como administrador, `Get-ScheduledTaskInfo -TaskName 'SistemaEstoque - schedule' | Select-Object LastRunTime, LastTaskResult, NextRunTime` mostra `0` e a próxima execução no máximo 1 minuto à frente.
 
 ---
 
@@ -622,9 +751,9 @@ Configurações > Privacidade e segurança > **Criptografia do dispositivo** > A
 
 ### 13.4. Wi-Fi de visitantes (F5-061)
 
-Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (ou não existe). É a condição do HTTP sem TLS (D7, arquitetura 4.4).
+Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (ou não existe). Mesmo com HTTPS ligado (passo 8.2), visitantes não devem alcançar o servidor na rede local.
 
-**Pronto:** um celular no Wi-Fi de visitantes **não** abre `http://<IP-FIXO>:8080`. Se abrir e não der para isolar, registrar e planejar HTTPS no Apache (`mod_ssl`) antes de seguir.
+**Pronto:** um celular no Wi-Fi de visitantes **não** abre `https://<IP-FIXO>:8443` nem `http://<IP-FIXO>:8080`.
 
 ---
 
@@ -721,6 +850,7 @@ Com o banco parado o painel não abre (sessão e cache ficam no PostgreSQL), ent
 Resumo; o detalhe está na arquitetura 6.4 e 6.5.
 
 - **Todo mês:** teste de restauração (passo 15.1) e conferência de versões novas de PHP, Apache e PostgreSQL (RT-002). Cópia para o HD externo na frequência combinada (passo 12).
+- **Certificado HTTPS do servidor:** renovar uns 30 dias antes do vencimento de 825 dias anotado no passo 8.2 (item 6 daquele passo), usando `ca-oficina.key` do pendrive do cofre. Os PCs não precisam reinstalar `ca-oficina.crt`.
 - **Chave de backup:** renovar uns 2 meses antes do vencimento anotado no passo 0.3, no PC de desenvolvimento, como no passo 0.3 (pasta `sistema-estoque`, PowerShell comum, pendrive do cofre em `E:\`; o pinentry pede a senha da chave):
 
   ```powershell
@@ -748,7 +878,7 @@ Resumo; o detalhe está na arquitetura 6.4 e 6.5.
 |---|---|---|
 | Código (Laravel e pacotes, RT-033, D18) | `composer update` só no desenvolvimento, com os testes passando e publicado na `main`. No cliente: `git -C C:\apps\sistema-estoque pull --ff-only`, depois, em `C:\apps\sistema-estoque`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force` e `php artisan optimize` | Conferir as permissões de `storage\` (M) e `bootstrap\cache\` (só leitura para a `svc-estoque`; passo 6.2). Nunca commitar no cliente |
 | PHP 8.4.x (RT-024) | Antes, instalar o Visual C++ v14 x64 mais recente (RT-028). Apagar o `C:\php84-anterior` da atualização passada; renomear `C:\php84` para `C:\php84-anterior`; extrair o zip TS novo em `C:\php84`; copiar de volta o `php.ini`; `C:\php84\php.exe -m` | Reaplicar `icacls C:\php84 ...` do passo 6.2. Suporte do 8.4 até 31/12/2028 |
-| Apache 2.4.x (RT-028) | Antes, instalar o Visual C++ v14 x64 mais recente. Mesmo rito de pastas, preservando `conf\httpd.conf` e `conf\extra\sistema-estoque.conf`; `C:\Apache24\bin\httpd.exe -t` | Reaplicar `icacls C:\Apache24 ...` e o Modificar em `logs\` (passo 6.2) |
+| Apache 2.4.x (RT-028) | Antes, instalar o Visual C++ v14 x64 mais recente. Mesmo rito de pastas, preservando `conf\httpd.conf` e `conf\extra\sistema-estoque.conf` (o certificado HTTPS fica em `C:\ProgramData\SistemaEstoque\ssl`); `C:\Apache24\bin\httpd.exe -t` | Reaplicar `icacls C:\Apache24 ...` e o Modificar em `logs\` (passo 6.2) |
 | PostgreSQL 16.x | Instalador EDB novo por cima | Versão principal (17) fica fora da v1. Suporte do 16 até nov/2028 |
 
 **Depois (RT-036 a RT-039):** `Enable-ScheduledTask` nas duas tarefas; **reiniciar o Windows**; conferir que a próxima execução do `schedule` está no máximo 1 minuto à frente e testar o login; registrar data e versões em `docs/atualizacoes.md` (no PC de desenvolvimento; criar o arquivo na primeira atualização).
@@ -759,8 +889,9 @@ Resumo; o detalhe está na arquitetura 6.4 e 6.5.
 
 A Fase 5 termina quando **todas** estas verificações passam no PC do cliente (F5-066):
 
-- [ ] **F5-003:** depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `http://<IP-FIXO>:8080/admin/login`.
+- [ ] **F5-003:** depois de reiniciar o PC, **sem ninguém logar**, outro PC da rede abre `https://<IP-FIXO>:8443/admin/login` sem aviso de certificado (e `http://<IP-FIXO>:8080` redireciona para HTTPS).
 - [ ] **F5-004:** de outro PC, `Test-NetConnection <IP-FIXO> -Port 5432` falha.
+- [ ] `APP_RUNNING_IN_CONSOLE` não existe no ambiente do servidor web (com ela ligada, por exemplo `true` ou `1`, o `public/index.php` recusa toda página com erro 500): `[Environment]::GetEnvironmentVariable('APP_RUNNING_IN_CONSOLE', 'Machine')` vazio, `(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\Apache2.4).Environment` sem ela e `Select-String -Path C:\Apache24\conf\httpd.conf, C:\Apache24\conf\extra\*.conf -Pattern APP_RUNNING_IN_CONSOLE` sem resultado.
 - [ ] **F5-005:** os backups das 12:30 e das 17:45 aparecem em `C:\Backups\SistemaEstoque\diario\`, cifrados (`.tar.gpg`), com linhas `OK` no `backup.log`, e chegam na nuvem.
 - [ ] **F5-006:** repetir a conferência do passo 10.1 (sem `gpg` do administrador na pasta do serviço): nenhum `*.conf` e nenhum arquivo em `private-keys-v1.d`; `--list-secret-keys` vazio na cópia dos dois arquivos de dados.
 - [ ] **F5-007:** o `firearms:reconcile` das 12:00 rodou: `$env:PGPASSFILE = 'C:\ProgramData\SistemaEstoque\pgpass.conf'; & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' -w -h 127.0.0.1 -U estoque_user -d estoque -c "SELECT ran_at, status, discrepancies_found FROM firearm_reconciliations ORDER BY ran_at DESC LIMIT 1"; Remove-Item Env:PGPASSFILE` mostra uma linha de hoje, depois das 12:00.
@@ -773,6 +904,7 @@ A Fase 5 termina quando **todas** estas verificações passam no PC do cliente (
 - [ ] Energia sem suspensão nem hibernação, Inicialização rápida desligada, horário ativo do Windows Update (passo 13).
 - [ ] Criptografia do dispositivo ativa com a chave de recuperação no cofre, ou aceite de risco registrado em `docs/lgpd.md` (passo 13.3).
 - [ ] Wi-Fi de visitantes isolado (passo 13.4).
-- [ ] Chave privada, certificado de revogação e senha da chave no cofre do dono e no pendrive offline; vencimento anotado (passo 0.3).
+- [ ] Chave privada, certificado de revogação e senha da chave de backup no cofre do dono e no pendrive offline; vencimento anotado (passo 0.3).
+- [ ] Chave privada da CA (`ca-oficina.key`) fora do PC (só nos pendrives), `ca-oficina.crt` instalada como raiz confiável nos PCs da oficina, e vencimento do certificado do servidor (825 dias) anotado (passo 8.2).
 - [ ] Usuários individuais criados; armas da bancada registradas e as já lançadas marcadas no DPA-BASE (passo 14).
 - [ ] Cartaz de privacidade no balcão e treinamento feito (passo 16).
