@@ -1,6 +1,6 @@
 # Instruções do projeto — Sistema Estoque
 
-Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D26), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
+Sistema web de uma oficina de armeiro: controla as armas de clientes que entram e saem para manutenção (OS, termos, livro da PF, DPA-BASE). Fonte da verdade: `decisoes-arquitetura.md`, `DECISOES.md` (decisões D1 a D28), `docs/modelo-de-dados.md` e `docs/lgpd.md`. Se o código e esses documentos divergirem, valem os documentos.
 
 ## Stack (DECISOES.md D10)
 
@@ -30,4 +30,4 @@ Tudo fica dentro de `<pasta-do-projeto>`, a pasta que contém `sistema-estoque\`
 - Não reiniciar o PC. Pedir autorização antes de instalar qualquer coisa.
 - O PC do cliente segue a arquitetura 6.2 (serviços, `C:\php84`, `C:\apps\sistema-estoque`, conta `svc-estoque`); o ambiente portátil vale só para o desenvolvimento.
 - Trabalho em branch (`fase-N`), commits pequenos, testes passando (`php artisan test`).
-- **Sempre usar subagentes** (pedido do usuário em 09/12/2026): divida o trabalho de cada fase em partes independentes e entregue cada uma a um subagente, em paralelo, com um contrato que fixe nomes e assinaturas antes. O agente principal coordena, integra, roda a suíte e conduz a revisão (agy, depois Codex).
+- **Sempre usar subagentes** (pedido do usuário em 09/12/2026): divida o trabalho de cada fase em partes independentes e entregue cada uma a um subagente, em paralelo, com um contrato que fixe nomes e assinaturas antes. O agente principal coordena, integra, roda a suíte e conduz a revisão independente.

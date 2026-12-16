@@ -2,10 +2,17 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Brandless product, demo data and portfolio docs (2026-12-16)
+
+- Single brandless repository for both portfolio and workshop deployments, with internal process and review docs removed and `composer.json` metadata updated (`dev-seiji/sistema-estoque`, PHP `^8.4`, unused skeleton scripts removed). Decision D27.
+- Centralized `CompanyLogo` validation rejecting missing files, directories, external URLs and path traversal across the panel logo, favicon, terms and PDFs, falling back to neutral text when empty or invalid; `/public/images/*` is now ignored in `.gitignore`. Decision D28.
+- Safe `DemoSeeder` using fixed PHP data with valid test CPFs and CNPJs (no Faker or factories, compatible with `composer install --no-dev`), recording through custody actions and finishing with `ReconcileFirearmsAction`. It refuses to run in production (even with `--force`) or against a non-empty database, and reads its password from `config('demo.password')` or an interactive `secret()` prompt. Decision D27.
+- Isolated demonstration screenshots (6 screens including the Dompdf ledger PDF, metadata stripped) in `docs/img/`, plus "Why it was built this way" and "Use it in your workshop" guides in both READMEs.
+- 816 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+
 ## Matte black look (2026-12-10)
 
 - The workshop logo, retouched for the black background, shows next to the name in the menu, large on the sign-in screen and as the tab icon. The file lives outside Git, like `.env`. Decision D26.
-
 - The panel is always dark, with no theme switch, neutral grays and white primary buttons. The styles live in a plain `public/css/painel.css`, with no Vite or npm build. Decision D24.
 - Status badges are a gray pill with a colored dot: open in white, delivered in gray, reversed in red, pending DPA-BASE entries in yellow. The movement chart follows the same colors.
 - "Laravel" no longer shows anywhere: the default `APP_NAME` is now "Sistema Estoque", and the workshop name comes from `COMPANY_NAME`.

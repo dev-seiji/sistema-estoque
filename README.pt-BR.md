@@ -14,32 +14,56 @@
 
 <p align="center"><a href="README.md">🇺🇸 English</a> · 🇧🇷 Português</p>
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#privacidade">Privacidade</a> &nbsp;|&nbsp; <a href="#como-foi-feito">Como foi feito</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
+<p align="center"><b><a href="#por-que-foi-feito-assim">Por que foi feito assim</a> &nbsp;|&nbsp; <a href="#telas">Telas</a> &nbsp;|&nbsp; <a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#como-usar-na-sua-oficina">Como usar na sua oficina</a> &nbsp;|&nbsp; <a href="#privacidade">Privacidade</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
 
 O sistema-estoque é um sistema web, feito com Laravel e Filament, que controla as armas de clientes numa oficina de armeiro.
 Ele registra só o que entra e o que sai: sem estoque de peças, sem preços, sem quantidades.
 
 > [!NOTE]
-> Feito com vibe coding junto com o Claude Code e construído por fases: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)); para instalar no PC da oficina, siga o roteiro de implantação em [`docs/implantacao.md`](docs/implantacao.md).
+> Construído por fases com o Claude Code: ainda não há instalador. Rode a partir do código (veja [Como começar](#como-começar)); para instalar no PC da oficina, configure a sua identidade em [Como usar na sua oficina](#como-usar-na-sua-oficina) e siga o roteiro em [`docs/implantacao.md`](docs/implantacao.md).
 
-**Estágio atual: Fase 5 concluída (backup, teste de restauração e roteiro de implantação), mais um QA geral; a próxima é a instalação na oficina** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
+**Estágio atual: pronto para implantação ou avaliação local** — produto sem marca com as Fases 0 a 5 concluídas, QA geral, visual preto fosco, dados de demonstração e guia de configuração por oficina. As notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
-## Como foi feito
+## Por que foi feito assim
 
-O sistema-estoque é um projeto para uma oficina de armeiro, feito com vibe coding junto com o Claude ([Claude Code](https://claude.com/claude-code)).
-Eu descrevia o que a oficina precisava em linguagem simples, conferia cada fase e aprovava cada mudança; o Claude escrevia o código.
-No caminho:
+O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **816 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D28**).
 
-- seis fases, do modelo de dados à instalação na oficina, cada uma na sua branch (as Fases 0 a 5 estão prontas, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `php artisan test`: 794 testes automáticos contra um PostgreSQL de verdade (o livro imutável, a
-  conciliação, a matriz de permissões de cada papel, o mascaramento de dados…);
-- cada regra escrita com o seu motivo no `DECISOES.md` (decisões D1 a D26), antes de qualquer código;
-- integridade garantida pelo próprio banco, com CHECKs, índices parciais e triggers, e não só pelo app.
+Quatro decisões arquiteturais moldam o sistema inteiro:
 
-É código aberto, sob a licença MIT, e roda com software livre: PHP, PostgreSQL e Apache, direto no Windows. Ainda não há
-instalador: rode a partir do código (veja Como começar).
+1. **Livro imutável e correção só por estorno (D8, D20).** A tabela `firearm_movements` é somente inserção, com triggers de banco bloqueando `UPDATE`, `DELETE` e `TRUNCATE`. Erros são corrigidos apenas criando um novo lançamento de estorno no último movimento da arma, preservando `delivery_snapshot` e sinalizando automaticamente a pendência de correção no DPA-BASE.
+2. **Privacidade / LGPD por desenho (D15, D20).** CPF, CNPJ, telefone, CRAF, guia e número de série ficam mascarados para o papel de consulta (`viewer`), que só busca campos mascarados pelo valor inteiro (evitando reconstrução caractere a caractere), nunca recebe o livro completo e mantém dados pessoais fora do `activity_log`.
+3. **Integridade no banco e testes contra PostgreSQL real (D10, D25).** Os 816 testes rodam em `estoque_test` (nunca SQLite) para exercitar constraints `CHECK`, índices parciais únicos (`uq_service_orders_one_open_per_firearm`), locks de concorrência e triggers de verdade, complementados por testes de navegador (Pest Browser + Playwright).
+4. **Produto único sem marca e sem build de frontend na oficina (D14, D18, D24, D27, D28).** Um único repositório serve tanto ao portfólio quanto às oficinas reais (`git clone` / `git pull --ff-only` + `composer install --no-dev`), com CSS estático em `public/css/painel.css` (sem Vite nem npm no PC do cliente) e toda a identidade vinda do `.env` e de `public/images/` fora do Git.
+
+## Telas
+
+Todas as telas abaixo usam dados fictícios gerados para a **"Oficina Exemplo"** (via `DemoSeeder`).
+
+**Tela de login** — visual preto fosco e pedido de acesso sem senha.
+
+![Tela de login](docs/img/tela-login.png)
+
+**Painel inicial** — armas na oficina, pendências no DPA-BASE, conciliação diária e status do backup em verde.
+
+![Painel inicial](docs/img/tela-painel.png)
+
+**Movimentação (`/admin/movimentacao`)** — cartões comparativos de 30 dias e gráfico de entradas e saídas.
+
+![Página Movimentação](docs/img/tela-movimentacao.png)
+
+**Ordem de serviço: seções DPA-BASE e Livro** — histórico imutável com entrada, saída e estorno da saída.
+
+![Seções DPA-BASE e Livro na ordem de serviço](docs/img/tela-os-livro.png)
+
+**Relatórios (`/admin/relatorios`)** — armas presentes, livro por período e históricos por proprietário e número de série.
+
+![Página Relatórios](docs/img/tela-relatorios.png)
+
+**Livro de Entrada e Saída (PDF)** — cabeçalho legal configurável, numeração de páginas e campo de rubrica.
+
+![Página do Livro de Entrada e Saída em PDF](docs/img/livro-pdf.png)
 
 ## Funcionalidades
 
@@ -67,7 +91,7 @@ instalador: rode a partir do código (veja Como começar).
 - **Um registro de atividades.** Quem fez o quê e quando, consultável pelo administrador.
 - **Página Movimentação.** Entradas e saídas em 7 dias, 30 dias ou 12 meses, com cartões dos últimos 30 dias.
 - **Pedido de acesso.** O "Não tem login? Faça aqui" do login cria uma conta desativada e sem papel; o administrador libera e define a senha em Usuários. Não há recuperação de senha por e-mail: quem esquece pede ao administrador.
-- **A cara da oficina.** Nome, logo e cor principal vêm do `.env`, com um tema neutro quando estão vazios.
+- **A cara da oficina.** Nome, logo e cor de destaque vêm do `.env`, com um tema neutro quando estão vazios.
 
 ### Backup
 
@@ -123,7 +147,7 @@ instalador: rode a partir do código (veja Como começar).
    php artisan db:seed
    ```
 
-4. Opcional: preencha as variáveis `COMPANY_*` do `.env`, lidas em [`config/company.php`](config/company.php). O painel usa o nome, o logo e a cor, e os termos e relatórios levam o cabeçalho legal e o contato de privacidade. O painel é sempre escuro e o botão principal é sempre branco; a `COMPANY_PRIMARY_COLOR` (opcional, entre aspas) só tinge o foco, os links, a bolinha da etiqueta "aberta" e a faixa dos PDFs. Vazia, fica o cinza neutro.
+4. Opcional: personalize o nome, o cabeçalho legal, o logo e a cor de destaque da oficina no `.env` — veja [Como usar na sua oficina](#como-usar-na-sua-oficina).
 5. Suba o servidor e abra `http://localhost:8080/admin`:
 
    ```bash
@@ -136,12 +160,77 @@ instalador: rode a partir do código (veja Como começar).
 > [!IMPORTANT]
 > O `estoque_user` precisa ser **dono** do banco. Sem isso, o PostgreSQL 15 em diante não deixa criar tabelas e o `migrate` falha com `permission denied for schema public`.
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: 794 testes num banco separado, o `estoque_test`, também com o `estoque_user` como dono.
+### Dados de demonstração local (`DemoSeeder`)
+
+Para avaliar o sistema localmente com dados fictícios realistas (proprietários, armas, OS abertas, entregues e estornadas, pendências de DPA-BASE e histórico de movimentação), rode o `DemoSeeder` num banco **vazio** em vez do `php artisan db:seed`:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=DemoSeeder
+```
+
+Travas de segurança do `DemoSeeder`:
+
+- **Aborta sempre em produção** (`APP_ENV=production`), mesmo com `--force`.
+- **Recusa rodar se o banco já tiver registros**, evitando misturar dados fictícios com dados reais.
+- **Nunca é chamado pelo `DatabaseSeeder`** — só roda quando invocado explicitamente.
+- **Dados fixos em PHP** (sem Faker nem factories), funcionando mesmo após `composer install --no-dev`.
+- **Pede a senha no terminal** (mínimo de 12 caracteres) para os três usuários de demonstração: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` e `consulta@oficina-exemplo.test`.
+- **Termina executando a conciliação** (`ReconcileFirearmsAction`), para o painel já abrir com a conciliação em verde.
+
+### Testes
+
+Para conferir tudo depois de uma mudança, rode `php artisan test`: **816 testes** num banco separado, o `estoque_test`, também com o `estoque_user` como dono. Para rodar os testes de navegador (Pest Browser + Playwright, apenas no desenvolvimento), use `php artisan test tests/Browser`.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e
 > triggers), e o `phpunit.xml` aponta para o `estoque_test`, nunca para o `estoque`. Não rode duas suítes ao mesmo tempo:
 > cada rodada recria as tabelas e quebra a outra.
+
+## Como usar na sua oficina
+
+Cada oficina configura a própria identidade e os dados legais exclusivamente pelo `.env` (lidos em [`config/company.php`](config/company.php)) e por um arquivo local de logo — sem alterar nenhum arquivo do código-fonte.
+
+### Variáveis `COMPANY_*`
+
+| Variável | Onde aparece | Padrão neutro quando vazia |
+|---|---|---|
+| `COMPANY_NAME` | Menu lateral do painel, tela de login, aba do navegador, páginas de erro, termos, livro e PDFs | `APP_NAME` (`Sistema Estoque`) |
+| `COMPANY_CNPJ` | Cabeçalho legal dos termos, do livro e dos relatórios em PDF | `(não configurado)` |
+| `COMPANY_ADDRESS` | Cabeçalho legal dos termos, do livro e dos relatórios em PDF | `(endereço não configurado)` |
+| `COMPANY_PHONE` | Cabeçalho legal dos termos, do livro e dos relatórios em PDF | Omitido |
+| `COMPANY_GUNSMITH_NAME` | Cabeçalho legal ("Armeiro responsável") dos termos, do livro e dos PDFs | `(não configurado)` |
+| `COMPANY_GUNSMITH_PF_LICENSE` | Cabeçalho legal ("Credenciamento PF") dos termos, do livro e dos PDFs | `(não configurado)` |
+| `COMPANY_PRIVACY_CONTACT` | Linha de contato de privacidade (LGPD) nos termos de recebimento e entrega | `(canal não configurado)` |
+| `COMPANY_SUPPORT_WHATSAPP` | Link de WhatsApp do administrador no aviso de "Pedir acesso" (só dígitos, com DDI e DDD, ex.: `5511999999999`) | Sem o link |
+| `COMPANY_LOGO_PATH` | Menu lateral (ao lado do nome), tela de login, ícone da aba, termos e PDFs (caminho relativo a `public/`, ex.: `images/logo.png`) | Apenas o nome da oficina, sem imagem quebrada |
+| `COMPANY_PRIMARY_COLOR` | Foco, links, indicador de OS "aberta" e faixa dos PDFs (hex entre aspas, ex.: `"#1e293b"`) | Cinza neutro (`#334155` nos PDFs) |
+
+### Logo em `public/images/`
+
+Salve o arquivo localmente em `public/images/` (por exemplo, `public/images/logo.png`) e aponte `COMPANY_LOGO_PATH=images/logo.png` no `.env`. A pasta `/public/images/*` é ignorada no `.gitignore` para nunca gerar conflito nem quebrar `git pull --ff-only` nas atualizações. Se o arquivo não existir ou o caminho for inválido (URL, caminho absoluto ou `..`), o painel e os PDFs exibem apenas o nome da oficina, sem imagem quebrada (D28).
+
+### Regras de aspas do `.env`
+
+- **Valores com espaço** vão entre **aspas duplas**: `COMPANY_NAME="Minha Oficina"`.
+- **`COMPANY_PRIMARY_COLOR`** vai **entre aspas**: `COMPANY_PRIMARY_COLOR="#1e293b"` — senão o `#` é tratado como comentário.
+- **Caminhos Windows com `\`** (como `BACKUP_LOG_PATH`) vão **sem aspas** ou entre **aspas simples** (`'C:\ProgramData\SistemaEstoque\logs\backup.log'`) — **nunca aspas duplas**, porque dentro delas o `\` vira caractere de escape.
+
+### Painel sempre escuro (D24)
+
+O painel é sempre preto fosco, sem botão de troca de tema e com o botão principal sempre branco, garantindo contraste independente da cor configurada. A `COMPANY_PRIMARY_COLOR` tinge apenas foco, links, o indicador de OS "aberta" e a faixa dos PDFs (vazia = cinza neutro).
+
+### Produção e cache de configuração (D14)
+
+O código lê `config('company.*')`, nunca `env()` diretamente. Toda vez que editar o `.env` em produção, rode:
+
+```bash
+php artisan optimize
+```
+
+Nunca rode `php artisan optimize` no desenvolvimento (o cache de configuração esconde mudanças no `.env` até ser limpo).
+
+Para o roteiro completo de implantação no PC da oficina (Windows + Apache + PostgreSQL + conciliação agendada + backup cifrado com GPG), siga [`docs/implantacao.md`](docs/implantacao.md).
 
 ## Estrutura do projeto
 
@@ -153,18 +242,19 @@ Para conferir tudo depois de uma mudança, rode `php artisan test`: 794 testes n
 | `app/Policies/` | Uma Policy por model, seguindo a matriz de permissões |
 | `app/Filament/Resources/` | Telas do painel: proprietários, armas, OS, usuários e registro de atividades |
 | `app/Filament/Widgets/` | Widgets do painel inicial |
-| `app/Filament/Pages/` | A página de Relatórios |
+| `app/Filament/Pages/` | Páginas de Relatórios e Movimentação |
 | `app/Http/Controllers/` | Impressão dos termos e download dos relatórios |
 | `app/Exports/` | O livro e os relatórios, em CSV, XLSX ou PDF |
-| `app/Support/` | Mascaramento de dados pessoais e utilitários de CPF/CNPJ |
+| `app/Support/` | Mascaramento de dados pessoais, utilitários de CPF/CNPJ e validação de caminho do `CompanyLogo` |
 | `app/Console/Commands/` | `firearms:reconcile` |
 | `config/company.php` | Dados da oficina, lidos do `.env` |
 | `database/migrations/` | Tabelas, CHECKs, índices parciais e triggers |
-| `database/seeders/` | Papéis, permissões e o primeiro administrador |
+| `database/seeders/` | Papéis, permissões, primeiro administrador e `DemoSeeder` para avaliação local |
 | `tests/Feature/` | Testes automáticos (Pest), rodados pelo `php artisan test` |
+| `tests/Browser/` | Testes de navegador (Pest Browser + Playwright), rodados por `php artisan test tests/Browser` |
 | `scripts/` | Backup e teste de restauração (Windows PowerShell 5.1) |
 | `deploy/windows/` | Exemplos de configuração do Apache e do `php.ini` |
-| `docs/` | Modelo de dados, notas de LGPD, roteiro de implantação e treinamento |
+| `docs/` | Modelo de dados, notas de LGPD, cartaz de privacidade, roteiro de implantação e treinamento |
 
 ## Paleta
 
@@ -184,7 +274,7 @@ O banner e os selos do README usam tons de cinza-azulado com um detalhe em latã
 - A [Spatie](https://spatie.be), pelo laravel-permission e pelo laravel-activitylog
 - O [Dompdf](https://github.com/dompdf/dompdf) e o [OpenSpout](https://github.com/openspout/openspout), pelos PDFs e planilhas
 - O [Pest](https://pestphp.com), pelos testes
-- O [Claude Code](https://claude.com/claude-code), o par de programação com IA com quem este sistema foi feito com vibe coding
+- O [Claude Code](https://claude.com/claude-code), o par de programação com IA com quem este sistema foi construído
 
 ## Como contribuir
 
@@ -199,6 +289,6 @@ Falhas de segurança: avise em particular, não em issue pública.
 
 <p align="center"><img src="docs/img/banner-pt-BR.png" width="420" alt="sistema-estoque"></p>
 
-<p align="center"><b><a href="#funcionalidades">Funcionalidades</a> · <a href="#como-começar">Como começar</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">Licença MIT</a></b></p>
+<p align="center"><b><a href="#telas">Telas</a> · <a href="#funcionalidades">Funcionalidades</a> · <a href="#como-começar">Como começar</a> · <a href="#como-usar-na-sua-oficina">Como usar na sua oficina</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">Licença MIT</a></b></p>
 
 <p align="center"><sub>Feito com ♥ e o Claude Code · <a href="#readme">↑ voltar ao topo</a></sub></p>

@@ -14,32 +14,56 @@
 
 <p align="center">🇺🇸 English · <a href="README.pt-BR.md">🇧🇷 Português</a></p>
 
-<p align="center"><b><a href="#features">Features</a> &nbsp;|&nbsp; <a href="#get-started">Get started</a> &nbsp;|&nbsp; <a href="#privacy">Privacy</a> &nbsp;|&nbsp; <a href="#how-it-was-built">How it was built</a> &nbsp;|&nbsp; <a href="#license">License</a></b></p>
+<p align="center"><b><a href="#why-it-was-built-this-way">Why it was built this way</a> &nbsp;|&nbsp; <a href="#screenshots">Screenshots</a> &nbsp;|&nbsp; <a href="#features">Features</a> &nbsp;|&nbsp; <a href="#get-started">Get started</a> &nbsp;|&nbsp; <a href="#use-it-in-your-workshop">Use it in your workshop</a> &nbsp;|&nbsp; <a href="#privacy">Privacy</a> &nbsp;|&nbsp; <a href="#license">License</a></b></p>
 
 sistema-estoque is a web system, built with Laravel and Filament, that tracks customers' firearms at a gunsmith workshop.
 It records only what comes in and goes out: no parts inventory, no prices, no quantities.
 
 > [!NOTE]
-> Vibe coded with Claude Code and built in phases: there's no installer yet. Run it from source (see [Get started](#get-started)); to install it on the workshop's PC, follow the deployment guide in [`docs/implantacao.md`](docs/implantacao.md). The interface and most project documents are in Brazilian Portuguese, since it follows Brazilian rules.
+> Built in phases with Claude Code: there is no installer yet. Run it from source (see [Get started](#get-started)); to install it on a workshop PC, configure your workshop in [Use it in your workshop](#use-it-in-your-workshop) and follow [`docs/implantacao.md`](docs/implantacao.md). The interface and most project documents are in Brazilian Portuguese, since it follows Brazilian rules.
 
-**Current stage: Phase 5 done (backups, restore test and deployment guide), plus a full QA pass; installation at the workshop next** — full notes in [CHANGELOG.md](CHANGELOG.md).
+**Current stage: ready for deployment or local evaluation** — unbranded product covering Phases 0 to 5, a full QA pass, the matte black look, local demo data and a per-workshop setup guide. Full notes in [CHANGELOG.md](CHANGELOG.md).
 
 The name is Portuguese for "inventory system": each firearm is either *present* in the workshop or not.
 
-## How it was built
+## Why it was built this way
 
-sistema-estoque is a project for a gunsmith workshop, vibe coded with Claude ([Claude Code](https://claude.com/claude-code)).
-I described what the workshop needed in plain language, checked every phase and approved each change; Claude wrote the code.
-Along the way:
+sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **816 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D28**).
 
-- six phases, from the data model to installation at the workshop, each on its own branch (Phases 0 to 5 are done, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `php artisan test`: 794 automated tests against a real PostgreSQL database (the immutable ledger,
-  reconciliation, the permission matrix for every role, data masking…);
-- every rule written down with its reason in `DECISOES.md` (decisions D1 to D26), before any code;
-- integrity enforced by the database itself, with CHECK constraints, partial indexes and triggers, not only by the app.
+Four architectural choices shape the whole system:
 
-It's open source under the MIT license and runs on free software: PHP, PostgreSQL and Apache, natively on Windows. There is
-no installer yet: run it from source (see Get started).
+1. **Immutable ledger and reversal-only corrections (D8, D20).** `firearm_movements` is strictly append-only, with PostgreSQL triggers blocking `UPDATE`, `DELETE` and `TRUNCATE`. Mistakes are fixed only by recording a new reversal movement on the firearm's latest movement, preserving `delivery_snapshot` and automatically flagging a pending correction for DPA-BASE.
+2. **Privacy / LGPD by design (D15, D20).** CPF, CNPJ, phone, CRAF, transit document and serial number are masked for the read-only role (`viewer`). Read-only users can only search masked fields by exact full value (preventing character-by-character reconstruction), never receive the full movement ledger, and personal data is kept out of `activity_log`.
+3. **Database-enforced integrity and real PostgreSQL tests (D10, D25).** The 816 tests run against `estoque_test` (never SQLite) so `CHECK` constraints, unique partial indexes (`uq_service_orders_one_open_per_firearm`), concurrency locks and triggers are tested for real, complemented by browser tests (Pest Browser + Playwright).
+4. **One unbranded product with no frontend build at the workshop (D14, D18, D24, D27, D28).** A single repository serves both this portfolio and real workshops (`git clone` / `git pull --ff-only` + `composer install --no-dev`), shipping static CSS in `public/css/painel.css` (no Vite or npm on the workshop PC) with all workshop identity loaded from `.env` and `public/images/` outside Git.
+
+## Screenshots
+
+All screenshots below use fictitious data seeded for **"Oficina Exemplo"** (via `DemoSeeder`).
+
+**Sign-in screen** — matte black look with passwordless access request.
+
+![Sign-in screen](docs/img/tela-login.png)
+
+**Dashboard** — firearms currently in the workshop, pending DPA-BASE entries, daily reconciliation and backup status in green.
+
+![Dashboard](docs/img/tela-painel.png)
+
+**Movement (`/admin/movimentacao`)** — 30-day comparative cards and intakes/releases chart.
+
+![Movement page](docs/img/tela-movimentacao.png)
+
+**Work order: DPA-BASE and Ledger** — immutable history showing an intake, a release and a release reversal.
+
+![Work order DPA-BASE and Ledger sections](docs/img/tela-os-livro.png)
+
+**Reports (`/admin/relatorios`)** — firearms present in the workshop, ledger by period, and owner and serial number histories.
+
+![Reports page](docs/img/tela-relatorios.png)
+
+**Intake and Release Ledger (PDF)** — configurable legal header, page numbering and initials field.
+
+![Intake and Release Ledger PDF](docs/img/livro-pdf.png)
 
 ## Features
 
@@ -67,7 +91,7 @@ no installer yet: run it from source (see Get started).
 - **An activity log.** Who did what and when, viewable by administrators.
 - **A movement page.** Intakes and releases over 7 days, 30 days or 12 months, with 30-day cards.
 - **Access requests.** "Don't have a login?" on the sign-in screen creates a disabled account with no role; an administrator turns it on and sets the password in Users. There is no email password reset: the administrator changes passwords.
-- **The workshop's own look.** Name, logo and main color come from `.env`, with a neutral theme when they're empty.
+- **The workshop's own look.** Name, logo and accent color come from `.env`, with a neutral theme when they're empty.
 
 ### Backups
 
@@ -123,7 +147,7 @@ no installer yet: run it from source (see Get started).
    php artisan db:seed
    ```
 
-4. Optional: fill in the `COMPANY_*` variables in `.env`, read in [`config/company.php`](config/company.php). The panel uses the name, logo and color, and the forms and reports carry the legal header and the privacy contact. The panel is always dark and its main button is always white; `COMPANY_PRIMARY_COLOR` (optional, in quotes) only tints focus rings, links, the dot on "open" badges and the band on the PDFs. Empty means neutral gray.
+4. Optional: customize the workshop's name, legal header, logo and accent color in `.env` — see [Use it in your workshop](#use-it-in-your-workshop).
 5. Start the server and open `http://localhost:8080/admin`:
 
    ```bash
@@ -136,12 +160,77 @@ no installer yet: run it from source (see Get started).
 > [!IMPORTANT]
 > `estoque_user` must **own** the database. Otherwise PostgreSQL 15 and later refuse to create tables and `migrate` fails with `permission denied for schema public`.
 
-To check everything after a change, run `php artisan test`: 794 tests in a separate `estoque_test` database, also owned by `estoque_user`.
+### Local demo data (`DemoSeeder`)
+
+To evaluate the system locally with realistic fictitious data (owners, firearms, open/delivered/reversed work orders, DPA-BASE items and 30-day movement history), run `DemoSeeder` on an **empty** database instead of `php artisan db:seed`:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=DemoSeeder
+```
+
+Safety guards built into `DemoSeeder`:
+
+- **Always aborts in production** (`APP_ENV=production`), even if `--force` is passed.
+- **Refuses to run if the database already has records**, so it cannot pollute existing data.
+- **Never called by `DatabaseSeeder`** — it only runs when invoked explicitly.
+- **Fixed PHP data** (no Faker or factories), so it works even after `composer install --no-dev`.
+- **Interactive password prompt** in the terminal (minimum 12 characters) applied to the three demo accounts: `admin@oficina-exemplo.test`, `operador@oficina-exemplo.test` and `consulta@oficina-exemplo.test`.
+- **Ends with reconciliation** (`ReconcileFirearmsAction`), so the dashboard starts with a green reconciliation card.
+
+### Tests
+
+To check everything after a change, run `php artisan test`: **816 tests** in a separate `estoque_test` database, also owned by `estoque_user`. To run the browser tests (Pest Browser + Playwright, development only), run `php artisan test tests/Browser`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and
 > triggers), and `phpunit.xml` points them to `estoque_test`, never to `estoque`. Don't run two suites at the same time:
 > each run rebuilds the tables and breaks the other one.
+
+## Use it in your workshop
+
+Each workshop configures its own identity and legal details strictly through `.env` (read in [`config/company.php`](config/company.php)) and an optional local logo file — no source code changes required.
+
+### `COMPANY_*` variables
+
+| Variable | Where it appears | Neutral default when empty |
+|---|---|---|
+| `COMPANY_NAME` | Panel sidebar, sign-in screen, browser tab title, error pages, forms, ledger and PDF reports | `APP_NAME` (`Sistema Estoque`) |
+| `COMPANY_CNPJ` | Legal header on forms, ledger and PDF reports | `(não configurado)` |
+| `COMPANY_ADDRESS` | Legal header on forms, ledger and PDF reports | `(endereço não configurado)` |
+| `COMPANY_PHONE` | Legal header on forms, ledger and PDF reports | Omitted |
+| `COMPANY_GUNSMITH_NAME` | Legal header ("Armeiro responsável") on forms, ledger and PDF reports | `(não configurado)` |
+| `COMPANY_GUNSMITH_PF_LICENSE` | Legal header ("Credenciamento PF") on forms, ledger and PDF reports | `(não configurado)` |
+| `COMPANY_PRIVACY_CONTACT` | LGPD privacy contact line on receipt and delivery forms | `(canal não configurado)` |
+| `COMPANY_SUPPORT_WHATSAPP` | Admin WhatsApp link on the "Request access" notice (digits only, with country and area code, e.g. `5511999999999`) | Link omitted |
+| `COMPANY_LOGO_PATH` | Sidebar (next to name), sign-in screen, tab favicon, forms and PDFs (path relative to `public/`, e.g. `images/logo.png`) | Workshop name only, no broken image |
+| `COMPANY_PRIMARY_COLOR` | Focus rings, links, the dot on "open" work order badges and the PDF header band (hex in quotes, e.g. `"#1e293b"`) | Neutral gray (`#334155` on PDFs) |
+
+### Workshop logo (`public/images/`)
+
+Save your logo locally inside `public/images/` (for example, `public/images/logo.png`) and point `.env` to `COMPANY_LOGO_PATH=images/logo.png`. The `/public/images/*` pattern is listed in `.gitignore`, so your local logo never creates Git conflicts or breaks `git pull --ff-only` during updates. If the file does not exist or the path is invalid (such as URLs, absolute paths or `..`), the panel and PDFs gracefully show only the workshop name without a broken image (D28).
+
+### `.env` quoting rules
+
+- **Values with spaces** must be wrapped in **double quotes**: `COMPANY_NAME="Minha Oficina"`.
+- **`COMPANY_PRIMARY_COLOR`** must be **in quotes**: `COMPANY_PRIMARY_COLOR="#1e293b"` — otherwise `#` is parsed as a comment.
+- **Windows paths containing `\`** (such as `BACKUP_LOG_PATH`) must go **unquoted** or in **single quotes** (`'C:\ProgramData\SistemaEstoque\logs\backup.log'`) — **never double quotes**, because `\` is treated as an escape character inside double quotes.
+
+### Always-dark panel (D24)
+
+The panel is always matte black, with no light/dark theme toggle, and its primary action button is always white so no accent color can hide it against the dark background. `COMPANY_PRIMARY_COLOR` only tints focus rings, links, the "open" work order badge indicator and the header band on PDFs (leaving it empty keeps neutral gray).
+
+### Production and config cache (D14)
+
+Application code reads `config('company.*')`, never `env()` directly. Whenever you edit `.env` in production, run:
+
+```bash
+php artisan optimize
+```
+
+Never run `php artisan optimize` in local development (caching config locally hides `.env` edits until cleared).
+
+For the full installation guide on a workshop PC (Windows, Apache, PostgreSQL, scheduled reconciliation and encrypted GPG backups), follow [`docs/implantacao.md`](docs/implantacao.md).
 
 ## Project layout
 
@@ -153,18 +242,19 @@ To check everything after a change, run `php artisan test`: 794 tests in a separ
 | `app/Policies/` | One Policy per model, following the permission matrix |
 | `app/Filament/Resources/` | Panel screens: owners, firearms, work orders, users and activity log |
 | `app/Filament/Widgets/` | Dashboard widgets |
-| `app/Filament/Pages/` | The Reports page |
+| `app/Filament/Pages/` | The Reports and Movement pages |
 | `app/Http/Controllers/` | Form printing and report downloads |
 | `app/Exports/` | The ledger and the reports, as CSV, XLSX or PDF |
-| `app/Support/` | Personal data masking and CPF/CNPJ helpers |
+| `app/Support/` | Personal data masking, CPF/CNPJ helpers and `CompanyLogo` path validation |
 | `app/Console/Commands/` | `firearms:reconcile` |
 | `config/company.php` | The workshop's details, read from `.env` |
 | `database/migrations/` | Tables, CHECK constraints, partial indexes and triggers |
-| `database/seeders/` | Roles, permissions and the first administrator |
+| `database/seeders/` | Roles, permissions, the first administrator and `DemoSeeder` for local evaluation |
 | `tests/Feature/` | Automated tests (Pest), run by `php artisan test` |
+| `tests/Browser/` | Browser tests (Pest Browser + Playwright), run by `php artisan test tests/Browser` |
 | `scripts/` | Backup and restore test (Windows PowerShell 5.1) |
 | `deploy/windows/` | Example Apache and `php.ini` settings |
-| `docs/` | Data model, LGPD notes, deployment guide and training |
+| `docs/` | Data model, LGPD notes, privacy poster, deployment guide and training |
 
 ## Palette
 
@@ -184,7 +274,7 @@ The README banner and badges use slate grays with a brass highlight, the color o
 - [Spatie](https://spatie.be), for laravel-permission and laravel-activitylog
 - [Dompdf](https://github.com/dompdf/dompdf) and [OpenSpout](https://github.com/openspout/openspout), for the PDFs and spreadsheets
 - [Pest](https://pestphp.com), for the tests
-- [Claude Code](https://claude.com/claude-code), the AI pair programmer this system was vibe coded with
+- [Claude Code](https://claude.com/claude-code), the AI pair programmer this system was built with
 
 ## Contributing
 
@@ -199,6 +289,6 @@ Security issues: please report them privately, not as public issues.
 
 <p align="center"><img src="docs/img/banner-en.png" width="420" alt="sistema-estoque"></p>
 
-<p align="center"><b><a href="#features">Features</a> · <a href="#get-started">Get started</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">MIT License</a></b></p>
+<p align="center"><b><a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#get-started">Get started</a> · <a href="#use-it-in-your-workshop">Use it in your workshop</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">MIT License</a></b></p>
 
 <p align="center"><sub>Made with ♥ and Claude Code · <a href="#readme">↑ back to top</a></sub></p>
