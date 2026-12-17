@@ -73,7 +73,8 @@ try {
     Confere 'pg_dump'
 
     # estoque.dump, .env e storage\app na raiz do pacote (o restore-test.ps1 espera essa estrutura).
-    & "$env:SystemRoot\System32\tar.exe" -cf $pacote -C $tmp estoque.dump -C $App --exclude=storage/app/private/livewire-tmp .env storage/app
+    # --exclude antes dos -C: no meio dos arquivos o bsdtar do Windows falha ("Couldn't visit directory").
+    & "$env:SystemRoot\System32\tar.exe" -cf $pacote --exclude=storage/app/private/livewire-tmp -C $tmp estoque.dump -C $App .env storage/app
     Confere 'tar'
 
     & $GpgExe --homedir $GpgHome --batch --yes --trust-model always --auto-key-locate local --encrypt --recipient $Destinatario --output $cifrado $pacote
@@ -119,10 +120,11 @@ try {
         $espelho = $OneDrive.TrimEnd('\')
         if ($origem -match '^[A-Za-z]:?$' -or $espelho -match '^[A-Za-z]:?$') { throw 'robocopy /MIR nao pode usar a raiz de uma unidade' }
         # F5: o OneDrive fica no perfil do balcão, que pode trocar a pasta (ou um pai) por uma junction e fazer o /MIR apagar
-        # arquivos de outro lugar. Recusa reparse point no destino e em qualquer pasta acima; o /XJ cobre os de dentro.
+        # arquivos de outro lugar. Recusa junction e link simbólico no destino e em qualquer pasta acima; o /XJ cobre os de dentro.
+        # LinkType, e não o atributo ReparsePoint: com "Arquivos sob demanda" as pastas do próprio OneDrive também são reparse point.
         for ($p = $espelho; $p; $p = Split-Path -Parent $p) {
-            if ((Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                throw "destino do espelho passa por um link (reparse point): $p"
+            if ((Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).LinkType -in 'Junction', 'SymbolicLink')) {
+                throw "destino do espelho passa por um link (junction ou link simbolico): $p"
             }
         }
         & "$env:SystemRoot\System32\robocopy.exe" $origem $espelho /MIR /XJ /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null

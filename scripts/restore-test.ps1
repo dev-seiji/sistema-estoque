@@ -80,7 +80,7 @@ try {
     $bancoCriado = $true   # daqui em diante o banco é deste teste (nome já conferido acima)
     & (Join-Path $PgBin 'dropdb.exe') @conexao --if-exists $Banco
     Confere 'dropdb (sobra)'
-    & (Join-Path $PgBin 'createdb.exe') @conexao -O estoque_user $Banco
+    & (Join-Path $PgBin 'createdb.exe') @conexao -O $DonoBanco $Banco
     Confere 'createdb'
     # F3: como $DonoBanco (sem superusuário; o --role não impede RESET ROLE). Os objetos ficam com ele, que é quem a conciliação usa.
     & (Join-Path $PgBin 'pg_restore.exe') @conexaoDono --no-owner -d $Banco "$t\estoque.dump"

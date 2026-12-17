@@ -21,6 +21,9 @@ $Cluster = "$T\pgdata"
 $PortaTeste = 5433
 $Email = 'backup-teste@example.invalid'
 $script:falhas = 0
+$LwDir = "$App\storage\app\private\livewire-tmp"   # no storage do projeto: a limpeza tem de remover o que o teste plantar
+$LwArq = "$LwDir\teste-backup.tmp"
+$script:lwCriado = $false
 
 function Test-Item([bool]$ok, [string]$o) {
     if ($ok) { Write-Host "  ok    $o" } else { Write-Host "  FALHA $o" -ForegroundColor Red; $script:falhas++ }
@@ -47,6 +50,11 @@ function Get-SobrasTmp {
     ,@(Get-ChildItem -LiteralPath "$Dados\tmp" -File | Where-Object { $_.Name -match '^(estoque\.dump|pacote\.tar|.*\.tar\.gpg)$' })
 }
 
+function Clear-LivewireTmp {
+    if (Test-Path -LiteralPath $LwArq) { Remove-Item -Force -LiteralPath $LwArq }
+    if ($script:lwCriado -and (Test-Path -LiteralPath $LwDir)) { Remove-Item -Force -LiteralPath $LwDir }
+}
+
 function Stop-Cluster {
     if (Test-Path "$Cluster\postmaster.pid") { & "$PgBin\pg_ctl.exe" stop -D $Cluster -m fast -w | Out-Null }
 }
@@ -64,6 +72,7 @@ function Clear-Teste {
     foreach ($f in @("$Dados\pgpass.conf", $Chave)) {
         try { if (Test-Path -LiteralPath $f) { Remove-Item -Force -LiteralPath $f } } catch { Write-Warning "limpeza: $($_.Exception.Message)" }
     }
+    try { Clear-LivewireTmp } catch { Write-Warning "limpeza: $($_.Exception.Message)" }
     for ($i = 0; $i -lt 5 -and (Test-Path -LiteralPath $T); $i++) {
         try { Remove-Item -Recurse -Force -LiteralPath $T } catch { Start-Sleep -Seconds 1 }
     }
@@ -126,7 +135,11 @@ try {
     'outro' | Set-Content "$Dados\tmp\outro-processo.txt" # de outro processo: deve ficar (F5-013)
     # Cifrado de uma execução antiga: o finally não toca nele, só a limpeza inicial (F5-013) apaga.
     'sobra' | Set-Content "$Dados\tmp\estoque_2025-01-01_1230.tar.gpg"
+    $script:lwCriado = -not (Test-Path -LiteralPath $LwDir)
+    New-Item -ItemType Directory -Force -Path $LwDir | Out-Null
+    'sobra' | Set-Content $LwArq   # temporário de upload do Livewire: não vai para o pacote
     $rc = Invoke-Backup @{}
+    Clear-LivewireTmp
     $gerados = Get-Nomes "$Backups\diario"
     Test-Item ($rc -eq 0) "saiu com 0 (saiu com $rc)"
     Test-Item ($gerados.Count -eq 1 -and $gerados[0] -match '^estoque_\d{4}-\d{2}-\d{2}_\d{4}\.tar\.gpg$') "um .tar.gpg em diario\ ($gerados)"
@@ -138,6 +151,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'gpg --decrypt do backup falhou' }
     $entradas = @(& "$env:SystemRoot\System32\tar.exe" -tf "$T\conteudo.tar")
     Remove-Item -Force -LiteralPath "$T\conteudo.tar"
+    Test-Item (@($entradas | Where-Object { $_ -match 'livewire-tmp' }).Count -eq 0) 'livewire-tmp fica fora do pacote'
     Test-Item (($entradas -contains 'estoque.dump') -and ($entradas -contains '.env') -and @($entradas | Where-Object { $_ -match '^storage/app/' }).Count -gt 0) 'pacote tem estoque.dump, .env e storage/app na raiz'
     $raw = [IO.File]::ReadAllBytes("$Dados\logs\backup.log")
     Test-Item (($raw -notcontains 0) -and -not ($raw.Length -ge 2 -and (($raw[0] -eq 0xFF -and $raw[1] -eq 0xFE) -or ($raw[0] -eq 0xFE -and $raw[1] -eq 0xFF)))) 'backup.log em UTF-8 (sem UTF-16)'
@@ -188,6 +202,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'contagem no banco estoque falhou' }
     Test-Item ($origem.Count -eq 4 -and @($origem | Where-Object { $saida -notcontains $_ }).Count -eq 0) "contagens restauradas iguais as do estoque ($($origem -join '; '))"
     Test-RestoreLimpo 'com sobras plantadas'
+
+    # -DonoBanco chega ao createdb: papel só do cluster de teste (um papel inexistente não distingue, o pg_restore também falharia).
+    # O artisan conecta como estoque_user (.env), que precisa herdar os objetos do novo dono.
+    & "$PgBin\psql.exe" -h 127.0.0.1 -p $PortaTeste -U postgres -d postgres -q -c 'CREATE ROLE estoque_dono_teste LOGIN; GRANT estoque_dono_teste TO estoque_user' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'CREATE ROLE estoque_dono_teste falhou' }
+    Invoke-Restore "$Backups\diario\$($gerados[0])" @('-DonoBanco', 'estoque_dono_teste') | Out-Host
+    $rc = $LASTEXITCODE
+    Test-Item ($rc -eq 0) "-DonoBanco estoque_dono_teste: restore-test saiu com 0 (saiu com $rc)"
+    Test-RestoreLimpo '-DonoBanco'
 
     # Teste negativo (RT-004): backup corrompido sai com 1 e limpa tudo mesmo assim.
     'nao sou um backup' | Set-Content "$T\corrompido.tar.gpg"
@@ -247,6 +270,13 @@ try {
     $espelho = @(Get-ChildItem -LiteralPath "$T\onedrive" -Recurse -File | ForEach-Object { $_.FullName.Substring("$T\onedrive".Length) } | Sort-Object) -join ','
     $origem = @(Get-ChildItem -LiteralPath $Backups -Recurse -File | ForEach-Object { $_.FullName.Substring($Backups.Length) } | Sort-Object) -join ','
     Test-Item ($espelho -eq $origem) 'OneDrive espelha a pasta de backups depois da retencao'
+    # Espelho por junction (F5): recusado, e o /MIR não chega a apagar nada no alvo.
+    New-Item -ItemType Directory -Force -Path "$T\alvo-junction" | Out-Null
+    'x' | Set-Content "$T\alvo-junction\intocado.txt"
+    New-Item -ItemType Junction -Path "$T\onedrive-link" -Target "$T\alvo-junction" | Out-Null
+    $rc = Invoke-Backup @{ OneDrive = "$T\onedrive-link" }
+    & "$env:SystemRoot\System32\cmd.exe" /c rmdir "$T\onedrive-link" | Out-Null   # só o link; o Remove-Item -Recurse do 5.1 entraria nele
+    Test-Item (($rc -eq 1) -and (Test-Path -LiteralPath "$T\alvo-junction\intocado.txt")) "espelho por junction recusado (saiu com $rc) e o alvo intacto"
 
     Write-Host '== 5. Promocao depois de PC desligado (volta em 23/11/2026)'
     # Parado de 07/11 a 22/11 e sem backup em outubro: semana, mes e ano perdidos ainda sao promovidos.
