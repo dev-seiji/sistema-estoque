@@ -70,7 +70,7 @@ Planilhas (CSV/XLSX) e PDFs têm dados pessoais: não mande por e-mail nem Whats
 ## 6. O que a consulta (viewer) vê
 
 - Vê armas, donos e OS, mas com o **CPF parcialmente escondido** (`***.456.789-**`), **CNPJ, documentos, série, registro SINARM/SIGMA, CRAF e guia** mostrando só os **4 últimos caracteres**, e **sem telefone, e-mail e endereço**.
-- Pode buscar por CPF ou série: vê só se existe, sempre escondido.
+- Entre os dados escondidos, só consegue buscar pelo **número de série exato**. A busca por CPF, CNPJ e telefone não acha nada para ele (nome, marca, modelo e código da OS ele busca normalmente).
 - **Não** registra entrada nem saída, **não** imprime termos nem o livro, e só baixa os relatórios 1, 3 e 4 em planilha, com os dados escondidos.
 
 ## 7. Painel do admin

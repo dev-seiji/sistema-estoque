@@ -386,7 +386,7 @@ notepad C:\Apache24\conf\httpd.conf
 
 No `httpd.conf`: comentar `Listen 80` (vira `#Listen 80`) e acrescentar no **fim** a linha `Include conf/extra/sistema-estoque.conf`. O modelo já traz `Listen 8080` (todas as interfaces, não `127.0.0.1`), `ServerName`, `mod_rewrite`, `mod_headers` (cabeçalhos `X-Frame-Options`, `X-Content-Type-Options` e `Referrer-Policy`, e sem `X-Powered-By`), o módulo do PHP e o `ErrorLog` em `C:/Apache24/logs`; o `access.log` vem do `CustomLog "logs/access.log" common` que o `httpd.conf` já traz (o modelo não repete a diretiva, que é cumulativa e gravaria cada acesso duas vezes). Não descomentar o `LoadModule rewrite_module` nem o `LoadModule headers_module` do `httpd.conf` (já estão no modelo).
 
-**Pronto:** `C:\Apache24\bin\httpd.exe -t` mostra `Syntax OK`. Depois de subir o serviço (passo 8), `curl.exe -I http://localhost:8080/login` mostra os três cabeçalhos e não mostra `X-Powered-By`.
+**Pronto:** `C:\Apache24\bin\httpd.exe -t` mostra `Syntax OK`. Depois de subir o serviço (passo 8), `curl.exe -I http://localhost:8080/admin/login` mostra os três cabeçalhos e não mostra `X-Powered-By`.
 
 ### 7.2. Serviço com a conta `svc-estoque`
 
@@ -792,7 +792,7 @@ O livro em PDF é montado inteiro na memória. No teste, 31 dias com 300 movimen
 
 ### 15.1. Primeiro teste de restauração, com o dono (F5-008)
 
-`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente. Só `-Arquivo` (o backup) é obrigatório; `-ChavePrivada` tem o padrão `E:\chave-backup-privada.asc`, e os demais também: `-PgBin` (pasta `bin` do PostgreSQL), `-GpgBin` (a **pasta** `C:\Program Files\GnuPG\bin`, não o `gpg.exe` como no `-GpgExe` do `backup-db.ps1`), `-Php`, `-App`, `-PgUser postgres` (só `createdb`/`dropdb`), `-DonoBanco estoque_user` (o `pg_restore` e a contagem rodam como ele, nunca como `postgres`, porque o pacote é cifrado só com a chave pública e a `svc-estoque` pode gerar um pacote falso; **a senha do `postgres` e a do `estoque_user` são digitadas no prompt do PostgreSQL, nunca em comando nem em `pgpass.conf`**; o `psql` pede cada uma várias vezes), `-Porta 5432`, `-Banco estoque_teste_restore`, `-Temp`. Ele limpa no início as sobras de testes anteriores (pastas `%TEMP%\restore-estoque-*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária `restore-estoque-<aleatório>`, fora da pasta sincronizada, com keyring descartável, antes de extrair, lista o `tar` e recusa o pacote com link, dispositivo, caminho absoluto ou com `..`, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
+`scripts\restore-test.ps1` (5.1, UTF-8 com BOM) tem `param()` com o padrão do cliente. Só `-Arquivo` (o backup) é obrigatório; `-ChavePrivada` tem o padrão `E:\chave-backup-privada.asc`, e os demais também: `-PgBin` (pasta `bin` do PostgreSQL), `-GpgBin` (a **pasta** `C:\Program Files\GnuPG\bin`, não o `gpg.exe` como no `-GpgExe` do `backup-db.ps1`), `-Php`, `-App`, `-PgUser postgres` (só `createdb`/`dropdb`), `-DonoBanco estoque_user` (o `pg_restore` e a contagem rodam como ele, nunca como `postgres`, porque o pacote é cifrado só com a chave pública e a `svc-estoque` pode gerar um pacote falso; **a senha do `postgres` e a do `estoque_user` são digitadas no prompt do PostgreSQL, nunca em comando nem em `pgpass.conf`**; a do `postgres` é pedida 3 vezes (`dropdb`, `createdb` e `dropdb` final) e a do `estoque_user` 2 vezes (`pg_restore` e `psql`)), `-Porta 5432`, `-Banco estoque_teste_restore`, `-Temp`. Ele limpa no início as sobras de testes anteriores (pastas `%TEMP%\restore-estoque-*` e o banco `estoque_teste_restore`), trabalha numa pasta temporária `restore-estoque-<aleatório>`, fora da pasta sincronizada, com keyring descartável, antes de extrair, lista o `tar` e recusa o pacote com link, dispositivo, caminho absoluto ou com `..`, confere o código de saída de cada programa e, num `finally`, apaga o banco de teste, mata o gpg e remove a pasta (a chave privada e o dump em claro nunca ficam no disco).
 
 O último backup tem de ter as armas do passo 14.2 (o do passo 10.4 foi feito com o banco vazio). Primeiro, um backup novo **pelo Agendador**, esperando `LastTaskResult` `0` e uma linha `OK` **desta** execução no `backup.log` (como no passo 10.4):
 
@@ -807,7 +807,7 @@ $ultimo = (Get-ChildItem C:\Backups\SistemaEstoque\diario\*.tar.gpg | Sort-Objec
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\sistema-estoque\scripts\restore-test.ps1 -Arquivo $ultimo -ChavePrivada E:\chave-backup-privada.asc
 ```
 
-O dono digita a senha da chave privada (pinentry) e a do `postgres` quando pedidas (a do `postgres` é pedida uma vez por comando do ensaio, até cinco vezes; digite com calma, QA E4). Depois, **retirar o pendrive** e guardá-lo no cofre.
+O dono digita a senha da chave privada (pinentry) e a do `postgres` e a do `estoque_user` quando pedidas (a do `postgres` 3 vezes, a do `estoque_user` 2 vezes; digite com calma, QA E4). Depois, **retirar o pendrive** e guardá-lo no cofre.
 
 Este primeiro ensaio é obrigatório antes de confiar nos backups: prova que a privada exportada no passo 0.3 decifra de verdade.
 

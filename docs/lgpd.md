@@ -54,7 +54,7 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 
 ## Mascaramento
 - **Para `viewer` (telas, listas e exportacoes):** CPF como `***.456.789-**`. Os demais documentos e o numero de serie mostram so os 4 ultimos caracteres. Telefone, e-mail e endereco ficam ocultos.
-- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password` e `remember_token`. A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `beforeActivityLogged` (nome da v5; o `tapActivity` da v4 nao existe mais). Como o `logExcept` compara nomes exatos, `owners.address_*` e listado coluna a coluna. Os eventos de negocio levam so ids e o codigo da OS.
+- **`activity_log`:** **nenhum campo da lista unica** entra em `properties` nem em `attribute_changes`. Cada Model usa `logExcept([...])` com a lista **mais** os textos livres (`service_requested`, `service_performed`, `reference_notes`, `notes`, `dpa_base_fix_notes`), e `User` tambem exclui `password`, `remember_token`, `app_authentication_secret` e `app_authentication_recovery_codes` (os dois campos da verificacao em dois passos). A mudanca de um texto livre e registrada so como "alterado", sem o conteudo, via `beforeActivityLogged` (nome da v5; o `tapActivity` da v4 nao existe mais). Como o `logExcept` compara nomes exatos, `owners.address_*` e listado coluna a coluna. Os eventos de negocio levam so ids e o codigo da OS.
 - **`activity_log` e imutavel so pela aplicacao:** nao ha trigger no banco. Quem tem a senha do banco consegue alterar ou apagar um evento.
 - **Exportacoes:** cada exportacao de relatorio gera o evento `report.exported` no `activity_log`, com o relatorio, o formato e o id do dono, sem serie nem documento. O livro ja gera `book.printed`.
 - **Planilhas do viewer continuam sendo dado pessoal:** tem o nome do dono em claro, o fim da serie e os textos livres. Pedem o mesmo cuidado dos outros arquivos exportados.
@@ -83,7 +83,7 @@ Esta lista vale para o mascaramento e para o `logExcept`.
 - **[confirmar com o cliente]** qual canal usar (e-mail ou WhatsApp).
 
 ## O que entra no codigo (Fases 1 a 4)
-1. `logExcept` com a lista unica e os textos livres (`notes`, `service_requested`, `service_performed`, `reference_notes`, `dpa_base_fix_notes`) em `Owner`, `Firearm` e `ServiceOrder`; em `User`, `password` e `remember_token`. `FirearmMovement` nao usa `LogsActivity`, porque ja e o proprio livro.
+1. `logExcept` com a lista unica e os textos livres (`notes`, `service_requested`, `service_performed`, `reference_notes`, `dpa_base_fix_notes`) em `Owner`, `Firearm` e `ServiceOrder`; em `User`, `password`, `remember_token`, `app_authentication_secret` e `app_authentication_recovery_codes`. `FirearmMovement` nao usa `LogsActivity`, porque ja e o proprio livro.
 2. Um helper de mascara, aplicado nas tabelas, telas de detalhe e widgets do Filament e nos exports quando o papel e `viewer`.
 3. Teste Pest: depois de uma entrada, uma saida, um estorno e uma troca de senha, nenhum valor da lista unica, dos textos livres ou de `password` e `remember_token` aparece em `activity_log.properties` nem em `activity_log.attribute_changes` (activitylog 5, `DECISOES.md` D10).
 4. Rodape de privacidade no termo de recebimento.
