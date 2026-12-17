@@ -1,6 +1,6 @@
 # DECISÕES — Sistema Estoque (custódia de armas para manutenção)
 
-**Data:** 04/12/2026 (atualizado em 05/12/2026: D9 e D10; em 07/12/2026: D11, D12 e D13; em 09/12/2026: D14 a D20; em 10/12/2026: D21 a D26; em 16/12/2026: D27 a D39)
+**Data:** 04/12/2026 (atualizado em 05/12/2026: D9 e D10; em 07/12/2026: D11, D12 e D13; em 09/12/2026: D14 a D20; em 10/12/2026: D21 a D26; em 16/12/2026: D27 a D39; em 17/12/2026: atualização da D35)
 Marca **[confirmar com o cliente]** = padrão adotado até o cliente responder. Todas foram escolhidas para serem fáceis de desfazer.
 Fontes PF/LGPD: pesquisa de 04/12/2026 (subagente + agy). Várias normas são recentes: **confirmar com a DELEARM** (delegacia de armas da PF) antes de implantar.
 **Numeração:** os códigos (P, D) seguem a ordem em que as decisões foram tomadas e não mudam, para não quebrar referências. Por isso as linhas da tabela de decisões adicionais não estão em ordem numérica.

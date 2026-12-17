@@ -35,13 +35,13 @@ The name is Portuguese for "inventory system": each firearm is either *present* 
 
 ## Why it was built this way
 
-sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **848 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D39**).
+sistema-estoque is open source under the MIT license and runs natively on Windows with free software: **PHP 8.4, PostgreSQL 16 and Apache** (no Docker or WSL required). Every change is verified by **849 automated tests** against a real PostgreSQL database (`estoque_test`), and every business and technical rule is recorded with its rationale in [`DECISOES.md`](DECISOES.md) (**D1 to D39**).
 
 Four architectural choices shape the whole system:
 
 1. **Immutable ledger and reversal-only corrections (D8, D20).** `firearm_movements` is strictly append-only, with PostgreSQL triggers blocking `UPDATE`, `DELETE` and `TRUNCATE`. Mistakes are fixed only by recording a new reversal movement on the firearm's latest movement, preserving `delivery_snapshot` and automatically flagging a pending correction for DPA-BASE.
 2. **Privacy / LGPD by design (D15, D20).** CPF, CNPJ, phone, CRAF, transit document and serial number are masked for the read-only role (`viewer`). Read-only users can only search masked fields by exact full value (preventing character-by-character reconstruction) and cannot search CPF/CNPJ at all (D30), never receive the full movement ledger, and personal data is kept out of `activity_log`.
-3. **Database-enforced integrity and real PostgreSQL tests (D10, D25).** The 848 tests run against `estoque_test` (never SQLite) so `CHECK` constraints, unique partial indexes (`uq_service_orders_one_open_per_firearm`), concurrency locks and triggers are tested for real, complemented by browser tests (Pest Browser + Playwright).
+3. **Database-enforced integrity and real PostgreSQL tests (D10, D25).** The 849 tests run against `estoque_test` (never SQLite) so `CHECK` constraints, unique partial indexes (`uq_service_orders_one_open_per_firearm`), concurrency locks and triggers are tested for real, complemented by browser tests (Pest Browser + Playwright).
 4. **One unbranded product with no frontend build at the workshop (D14, D18, D24, D27, D28).** A single repository serves both this portfolio and real workshops (`git clone` / `git pull --ff-only` + `composer install --no-dev`), shipping static CSS in `public/css/painel.css` (no Vite or npm on the workshop PC) with all workshop identity loaded from `.env` and `public/images/` outside Git.
 
 ## Screenshots
@@ -187,7 +187,7 @@ Safety guards built into `DemoSeeder`:
 
 ### Tests
 
-To check everything after a change, run `php artisan test`: **848 tests** in a separate `estoque_test` database, also owned by `estoque_user`. To run the browser tests (Pest Browser + Playwright, development only), run `php artisan test tests/Browser`.
+To check everything after a change, run `php artisan test`: **849 tests** in a separate `estoque_test` database, also owned by `estoque_user`. To run the browser tests (Pest Browser + Playwright, development only), run `php artisan test tests/Browser`.
 
 > [!WARNING]
 > The tests need real PostgreSQL (SQLite isn't used, because the system relies on CHECK constraints, partial indexes and
@@ -211,6 +211,7 @@ Each workshop configures its own identity and legal details strictly through `.e
 | `COMPANY_PRIVACY_CONTACT` | LGPD privacy contact line on receipt and delivery forms | `(canal não configurado)` |
 | `COMPANY_SUPPORT_WHATSAPP` | Admin WhatsApp link on the "Request access" notice (digits only, with country and area code, e.g. `5511999999999`) | Link omitted |
 | `COMPANY_LOGO_PATH` | Sidebar (next to name), sign-in screen, tab favicon, forms and PDFs (path relative to `public/`, e.g. `images/logo.png`) | Workshop name only, no broken image |
+| `COMPANY_LOADING_PATH` | Optional post-login splash animation (path relative to `public/`, e.g. `images/abertura.mp4` or `.webp`, D29) | CSS animation using `COMPANY_LOGO_PATH` or workshop name |
 | `COMPANY_PRIMARY_COLOR` | Focus rings, links, the dot on "open" work order badges and the PDF header band (hex in quotes, e.g. `"#1e293b"`) | Neutral gray (`#334155` on PDFs) |
 
 ### Workshop logo (`public/images/`)

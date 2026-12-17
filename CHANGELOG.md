@@ -2,6 +2,12 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## QA pass: /up disabled and deployment guide aligned (2026-12-17)
+
+- Security: removed the unauthenticated `/up` health check route from `bootstrap/app.php` (F104) with regression coverage in `SuperficieTest`. Decision D35 updated.
+- Docs: aligned `docs/implantacao.md` with mandatory 2FA onboarding (steps 7.2 and 14.1) and formatted `COMPANY_CNPJ`; updated `.gitignore` for OpenSSL certificate request/serial files (`*.csr`, `*.srl`) and README tables/test counts.
+- 849 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+
 ## Document routes require 2FA (2026-12-16)
 
 - Security: the terms and report downloads (outside the panel) now send anyone who has not set up two-step verification to the set-up screen, like the panel does; before, a signed-in user without 2FA could open them by URL. Decision D39.

@@ -63,6 +63,8 @@ pgpass.conf
 *.pfx
 *.crt
 *.cer
+*.csr
+*.srl
 /.gemini/
 AGENTS.local.md
 *.swp
