@@ -143,7 +143,7 @@ class OwnerResource extends Resource
                 TextColumn::make('document_type')->label('Tipo'),
                 TextColumn::make('document')->label('CPF/CNPJ')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('document', $record->document))
-                    // CPF/CNPJ é mascarado para o viewer: a busca também, senão 1000 CPFs possíveis viram oráculo (D28).
+                    // CPF/CNPJ é mascarado para o viewer: a busca também, senão 1000 CPFs possíveis viram oráculo (D30).
                     ->searchable(query: fn (Builder $query, string $search) => Mask::active() ? $query->whereRaw('false') : self::whereDigits($query, 'document', $search)),
                 TextColumn::make('phone')->label('Telefone')->placeholder('-')
                     ->state(fn (Owner $record) => Mask::forCurrentUser('phone', $record->phone))

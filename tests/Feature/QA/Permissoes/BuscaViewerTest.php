@@ -31,7 +31,7 @@ it('viewer só acha a série digitada inteira e não acha o CPF', function () {
         ->searchTable('abc 12345')->assertCanSeeTableRecords([$arma])->assertCanNotSeeTableRecords([$outra]);
     Livewire::test(ListServiceOrders::class)->searchTable('C12345')->assertCanNotSeeTableRecords([$this->os])
         ->searchTable('ABC12345')->assertCanSeeTableRecords([$this->os]);
-    // D28: o CPF/CNPJ do proprietário não é pesquisável pelo viewer, nem inteiro (mascarado = 1000 candidatos).
+    // D30: o CPF/CNPJ do proprietário não é pesquisável pelo viewer, nem inteiro (mascarado = 1000 candidatos).
     Livewire::test(ListOwners::class)->searchTable(substr($this->cpf, 0, 6))->assertCanNotSeeTableRecords([$this->dono])
         ->searchTable($this->cpf)->assertCanNotSeeTableRecords([$this->dono])
         ->searchTable($cpfMascarado)->assertCanNotSeeTableRecords([$this->dono]);

@@ -7,7 +7,7 @@ return [
         'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'),
         // Nenhuma tela tem campo de arquivo, mas toda página do painel aceitaria o upload temporário do Livewire
         // (12 MB por arquivo em storage/app/private/livewire-tmp, sem limpeza). Aqui o endpoint recusa todo arquivo
-        // antes de gravar. Se um dia entrar um campo de arquivo, trocar por regras próprias (D28).
+        // antes de gravar. Se um dia entrar um campo de arquivo, trocar por regras próprias (D30).
         'rules' => ['prohibited'],
         'directory' => null,
         'middleware' => null,
