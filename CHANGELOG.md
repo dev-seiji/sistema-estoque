@@ -2,6 +2,12 @@
 
 sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`) and is merged once its tests pass.
 
+## Review fixes (2026-12-16)
+
+- Security: the Profile screen now enforces the same 12-character minimum password and lowercased, trimmed e-mail as the user registry (it used Filament's defaults: 8 characters and case-sensitive e-mail). Decision D38.
+- Backup: fixed the `tar` argument order that made every backup fail after the Livewire upload exclusion, the OneDrive mirror no longer rejects OneDrive's own "Files On-Demand" folders (it now checks for junctions and symbolic links only), and `restore-test.ps1` creates the test database with the `-DonoBanco` owner. Decision D38.
+- 844 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+
 ## Larger sign-in logo and refused requests kept (2026-12-16)
 
 - The logo on the sign-in screen is larger (9rem), keeping its proportions, also on phone widths.

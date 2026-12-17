@@ -28,13 +28,13 @@ O nome diz o que ele faz: cada arma está *presente* na oficina ou não está.
 
 ## Por que foi feito assim
 
-O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **841 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D37**).
+O sistema-estoque é código aberto sob a licença MIT e roda nativamente no Windows com software livre: **PHP 8.4, PostgreSQL 16 e Apache** (sem Docker nem WSL). Cada mudança passa por **844 testes automáticos** contra um PostgreSQL de verdade (`estoque_test`), e cada regra técnica e de negócio fica registrada com o seu motivo em [`DECISOES.md`](DECISOES.md) (**D1 a D38**).
 
 Quatro decisões arquiteturais moldam o sistema inteiro:
 
 1. **Livro imutável e correção só por estorno (D8, D20).** A tabela `firearm_movements` é somente inserção, com triggers de banco bloqueando `UPDATE`, `DELETE` e `TRUNCATE`. Erros são corrigidos apenas criando um novo lançamento de estorno no último movimento da arma, preservando `delivery_snapshot` e sinalizando automaticamente a pendência de correção no DPA-BASE.
 2. **Privacidade / LGPD por desenho (D15, D20).** CPF, CNPJ, telefone, CRAF, guia e número de série ficam mascarados para o papel de consulta (`viewer`), que só busca campos mascarados pelo valor inteiro (evitando reconstrução caractere a caractere) e não busca CPF/CNPJ (D30), nunca recebe o livro completo e mantém dados pessoais fora do `activity_log`.
-3. **Integridade no banco e testes contra PostgreSQL real (D10, D25).** Os 841 testes rodam em `estoque_test` (nunca SQLite) para exercitar constraints `CHECK`, índices parciais únicos (`uq_service_orders_one_open_per_firearm`), locks de concorrência e triggers de verdade, complementados por testes de navegador (Pest Browser + Playwright).
+3. **Integridade no banco e testes contra PostgreSQL real (D10, D25).** Os 844 testes rodam em `estoque_test` (nunca SQLite) para exercitar constraints `CHECK`, índices parciais únicos (`uq_service_orders_one_open_per_firearm`), locks de concorrência e triggers de verdade, complementados por testes de navegador (Pest Browser + Playwright).
 4. **Produto único sem marca e sem build de frontend na oficina (D14, D18, D24, D27, D28).** Um único repositório serve tanto ao portfólio quanto às oficinas reais (`git clone` / `git pull --ff-only` + `composer install --no-dev`), com CSS estático em `public/css/painel.css` (sem Vite nem npm no PC do cliente) e toda a identidade vinda do `.env` e de `public/images/` fora do Git.
 
 ## Telas
@@ -180,7 +180,7 @@ Travas de segurança do `DemoSeeder`:
 
 ### Testes
 
-Para conferir tudo depois de uma mudança, rode `php artisan test`: **841 testes** num banco separado, o `estoque_test`, também com o `estoque_user` como dono. Para rodar os testes de navegador (Pest Browser + Playwright, apenas no desenvolvimento), use `php artisan test tests/Browser`.
+Para conferir tudo depois de uma mudança, rode `php artisan test`: **844 testes** num banco separado, o `estoque_test`, também com o `estoque_user` como dono. Para rodar os testes de navegador (Pest Browser + Playwright, apenas no desenvolvimento), use `php artisan test tests/Browser`.
 
 > [!WARNING]
 > Os testes precisam do PostgreSQL de verdade (o SQLite não é usado, porque o sistema depende de CHECKs, índices parciais e

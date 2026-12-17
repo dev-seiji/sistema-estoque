@@ -478,6 +478,8 @@ Na mesma sessão do PowerShell (com `$openssl`, `$env:OPENSSL_CONF`, `$t` e o pe
 $ip = '<IP-FIXO>'
 $sslDir = 'C:\ProgramData\SistemaEstoque\ssl'
 New-Item -ItemType Directory -Force $sslDir | Out-Null
+# Restringe a pasta antes de a chave nascer, para nenhum outro usuário do PC chegar a lê-la (o item 3 confere).
+icacls $sslDir /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "svc-estoque:(OI)(CI)R" | Out-Null
 
 # Chave do servidor sem senha para o serviço Apache2.4 subir no boot sem intervenção; a proteção é o NTFS abaixo.
 & $openssl genrsa -out "$sslDir\servidor.key" 2048
