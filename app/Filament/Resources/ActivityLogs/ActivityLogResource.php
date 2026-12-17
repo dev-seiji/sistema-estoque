@@ -75,6 +75,7 @@ class ActivityLogResource extends Resource
         'custody.dpa_base_fixed' => 'Corrigido no DPA-BASE',
         'owner.contact_erased' => 'Contato apagado',
         'user.role_changed' => 'Papel alterado',
+        'user.2fa_reset' => 'Verificação em dois passos desligada',
         'term.printed' => 'Termo impresso',
         'book.printed' => 'Livro impresso',
         'report.exported' => 'Relatório exportado',
