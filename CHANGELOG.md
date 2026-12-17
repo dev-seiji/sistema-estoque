@@ -6,7 +6,7 @@ sistema-estoque is built in phases. Each phase lands on its own branch (`fase-N`
 
 - Security: the terms and report downloads (outside the panel) now send anyone who has not set up two-step verification to the set-up screen, like the panel does; before, a signed-in user without 2FA could open them by URL. Decision D39.
 - Docs: training no longer says the viewer can search by CPF; the restore-test password counts and the login test URL are fixed; the LGPD notes list the two 2FA fields kept out of the log; the audit log shows "Verificação em dois passos desligada" in Portuguese.
-- 847 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
+- 848 automated tests passing on PostgreSQL (`estoque_test`), plus the browser test suite (`tests/Browser`).
 
 ## Review fixes (2026-12-16)
 
