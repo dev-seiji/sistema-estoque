@@ -72,6 +72,24 @@ describe('formulário', function () {
         expect(DB::table('activity_log')->get(['properties', 'attribute_changes'])->toJson())->not->toContain('senha-forte-123');
     });
 
+    it('o admin desliga o 2FA de outro usuário, com log, mas não o próprio', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewUser::class, ['record' => $this->admin->id])->assertActionHidden('reset2fa');
+        Livewire::test(ViewUser::class, ['record' => $this->operator->id])->callAction('reset2fa');
+
+        expect($this->operator->fresh()->app_authentication_secret)->toBeNull()
+            ->and(DB::table('activity_log')->where('event', 'user.2fa_reset')->count())->toBe(1);
+    });
+
+    it('exige senha de no mínimo 12 caracteres', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['name' => 'Curta', 'email' => 'curta@example.test', 'password' => 'curta-11-ch', 'role' => 'viewer'])
+            ->call('create')->assertHasFormErrors(['password' => 'min']);
+    });
+
     it('exige senha ao criar e e-mail único entre os ativos', function () {
         $this->actingAs($this->admin);
 
@@ -159,5 +177,32 @@ describe('correções da revisão da Fase 3', function () {
             ->fillForm(['name' => 'Outro', 'email' => 'CAIXA@example.test', 'password' => 'senha-forte-123', 'role' => 'viewer'])
             ->call('create')->assertHasFormErrors(['email']);
         expect(User::where('name', 'Outro')->exists())->toBeFalse();
+    });
+
+    it('grava o e-mail em minúsculas ao criar usuário e a regra unique barra duplicata em outra caixa', function () {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Fulano',
+                'email' => 'Fulano@Exemplo.test',
+                'password' => 'senha-forte-123',
+                'role' => 'viewer',
+                'is_active' => true,
+            ])
+            ->call('create')->assertHasNoFormErrors();
+
+        expect(User::where('email', 'fulano@exemplo.test')->exists())->toBeTrue()
+            ->and(User::where('email', 'Fulano@Exemplo.test')->exists())->toBeFalse();
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Outro Fulano',
+                'email' => 'FULANO@EXEMPLO.TEST',
+                'password' => 'senha-forte-123',
+                'role' => 'viewer',
+                'is_active' => true,
+            ])
+            ->call('create')->assertHasFormErrors(['email' => 'unique']);
     });
 });

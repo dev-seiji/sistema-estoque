@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 it('o admin abre a lista e o detalhe, com evento, quem e objeto', function () {
-    $this->get(ActivityLogResource::getUrl('index'))->assertOk()->assertSee('created')->assertSee($this->admin->name);
+    $this->get(ActivityLogResource::getUrl('index'))->assertOk()->assertSee('Criado')->assertSee($this->admin->name); // rótulo em português (QA C3)
     $this->get(ActivityLogResource::getUrl('view', ['record' => $this->registro]))->assertOk()
         ->assertSee('Owner #'.$this->registro->subject_id)->assertSee('Dono Auditado');
 });

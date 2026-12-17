@@ -60,9 +60,16 @@ final readonly class ReverseFirearmMovementAction
                     }
                     $order->save();
 
+                    // A entrada estornada pode ter trocado o dono por engano: a ficha volta ao dono da passagem anterior (revisão final do QA).
+                    $donoAnterior = ServiceOrder::where('firearm_id', $firearm->id)->where('status', '!=', ServiceOrderStatus::Reversed)->latest('id')->value('owner_id');
+                    if ($donoAnterior !== null) {
+                        $firearm->owner_id = $donoAnterior;
+                    }
+
                     $reversal = $this->applyMovement->handle($firearm, $order, MovementDirection::Out, $actor, $movement, $reason);
                 } else {
-                    $owner = Owner::withTrashed()->find($order->owner_id);
+                    // FOR SHARE: serializa com o arquivamento do dono, que faz UPDATE na mesma linha (revisão do QA).
+                    $owner = Owner::withTrashed()->whereKey($order->owner_id)->sharedLock()->first();
                     if ($firearm->trashed() || $owner->trashed()) {
                         throw new ReversalNotAllowedException('A arma ou o proprietário está arquivado: restaure o cadastro antes de estornar a saída.');
                     }

@@ -161,6 +161,22 @@ describe('relatório 2: livro', function () {
             ->and($log->causer_id)->toBe($this->admin->id);
     })->with(['csv', 'xlsx', 'pdf']);
 
+    it('grava report.exported nos relatórios 1, 3 e 4, sem a série (LGPD)', function () {
+        $dono = Owner::factory()->create();
+        $this->actingAs($this->admin);
+        $this->get(relUrl('armas-presentes', 'csv'))->assertOk();
+        $this->get(relUrl('historico-proprietario', 'xlsx', ['owner' => $dono->id]))->assertOk();
+        $this->get(relUrl('historico-serie', 'pdf', ['serie' => 'ABC12345']))->assertOk();
+
+        $logs = DB::table('activity_log')->where('event', 'report.exported')->orderBy('id')->get();
+        expect($logs->map(fn ($l) => json_decode($l->properties, true))->all())->toEqual([ // jsonb não guarda a ordem das chaves
+            ['report' => 'armas-presentes', 'format' => 'csv'],
+            ['report' => 'historico-proprietario', 'format' => 'xlsx', 'owner_id' => $dono->id],
+            ['report' => 'historico-serie', 'format' => 'pdf'],
+        ])->and($logs->pluck('causer_id')->unique()->all())->toBe([$this->admin->id])
+            ->and(DB::table('activity_log')->where('properties', 'like', '%ABC12345%')->exists())->toBeFalse();
+    });
+
     it('a view do PDF traz cabeçalho legal, título e as linhas', function () {
         $os = osEntrada(Owner::factory()->create(['name' => 'Dono Na View']), $this->admin);
         $export = new CustodyBookExport(CarbonImmutable::today(), CarbonImmutable::today(), false);

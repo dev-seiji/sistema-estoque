@@ -9,10 +9,15 @@ use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector as ConcurrencyErrorDetectorContract;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,7 +26,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // O Laravel só reconhece o deadlock pela frase em inglês; com o PostgreSQL em português o attempts: 3
+        // das Actions não repetiria nada. O SQLSTATE 40P01 vale em qualquer idioma (revisão do QA).
+        $this->app->bind(ConcurrencyErrorDetectorContract::class, fn () => new class extends ConcurrencyErrorDetector
+        {
+            public function causedByConcurrencyError(Throwable $e): bool
+            {
+                return parent::causedByConcurrencyError($e) || ($e instanceof QueryException && $e->getCode() === '40P01');
+            }
+        });
     }
 
     /**
@@ -29,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // D31: senha mínima de 12 também onde o Filament usa Password::default() (tela Perfil).
+        Password::defaults(fn () => Password::min(12));
+
         // O model do activity_log fica no vendor: a descoberta automática não acha a policy (F3-057).
         Gate::policy(Activity::class, ActivityPolicy::class);
 
@@ -44,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user instanceof FilamentUser && ! $event->user->canAccessPanel(Filament::getDefaultPanel())) {
                 return;
             }
+            // Tela de abertura: o painel consome o flag na primeira página (BODY_START), então aparece uma vez por login.
+            session()->put('painel.abertura', true);
             activity()->causedBy($event->user)->event('auth.login')
                 ->withProperties(['user_id' => $event->user->getAuthIdentifier(), 'ip' => request()->ip()])
                 ->log('Login');

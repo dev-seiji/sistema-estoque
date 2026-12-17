@@ -95,7 +95,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => env('DB_SEARCH_PATH', 'public'), // schema próprio por subagente nos testes em paralelo
+            'search_path' => env('DB_SEARCH_PATH', 'public'), // Schema opcional para isolamento de testes em paralelo.
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
@@ -149,7 +149,7 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
+            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'sistema-estoque')).'-database-'),
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 

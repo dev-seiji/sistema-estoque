@@ -11,7 +11,6 @@ use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -26,7 +25,7 @@ beforeEach(function () {
 
 function ppLogin(string $email, string $senha)
 {
-    return Livewire::test(Login::class)->fillForm(['email' => $email, 'password' => $senha])->call('authenticate');
+    return loginComCodigo($email, $senha);
 }
 
 describe('login (arquitetura 4.4)', function () {
@@ -144,26 +143,67 @@ describe('login (arquitetura 4.4)', function () {
 describe('tema neutro (D14, F3-067)', function () {
     $painel = fn () => (new AdminPanelProvider(app()))->panel(Panel::make());
 
-    it('cor vazia cai em Slate', function (?string $cor) use ($painel) {
+    it('cor vazia cai em Neutral (D24)', function (?string $cor) use ($painel) {
         config(['company.primary_color' => $cor]);
 
-        expect($painel()->getColors()['primary'])->toBe(Color::Slate);
+        expect($painel()->getColors()['primary'])->toBe(Color::Neutral);
     })->with(['vazia' => '', 'nula' => null]);
 
     it('cor, nome e logo vêm de config(company.*)', function () use ($painel) {
-        config(['company.primary_color' => '#1e293b', 'company.name' => 'Oficina Teste', 'company.logo_path' => 'images/logo.png']);
+        $logo = 'images/logo-teste-'.bin2hex(random_bytes(6)).'.png';
+        $logoAbs = public_path($logo);
+        @mkdir(dirname($logoAbs), 0777, true);
+        file_put_contents($logoAbs, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
 
-        $p = $painel();
-        expect($p->getColors()['primary'])->toBe('#1e293b')
-            ->and($p->getBrandName())->toBe('Oficina Teste')
-            ->and($p->getBrandLogo())->toBe(asset('images/logo.png'));
+        try {
+            config(['company.primary_color' => '#1e293b', 'company.name' => 'Oficina Teste', 'company.logo_path' => $logo]);
+
+            $p = $painel();
+            expect($p->getColors()['primary'])->toBe('#1e293b')
+                ->and($p->getBrandName())->toBe('Oficina Teste')
+                ->and((string) $p->getBrandLogo())->toContain('src="'.asset($logo).'"')->toContain('>Oficina Teste<')
+                ->and($p->getFavicon())->toBe(asset($logo));
+        } finally {
+            @unlink($logoAbs);
+        }
     });
+
+    it('COMPANY_LOGO_PATH inválido ou inexistente degrada brandLogo e favicon para null', function (string $caminho) use ($painel) {
+        $criouImages = false;
+        if ($caminho === 'images' && ! is_dir(public_path('images'))) {
+            @mkdir(public_path('images'), 0777, true);
+            $criouImages = true;
+        }
+
+        try {
+            config(['company.logo_path' => $caminho]);
+
+            $p = $painel();
+            expect($p->getBrandLogo())->toBeNull()
+                ->and($p->getFavicon())->toBeNull();
+        } finally {
+            if ($criouImages) {
+                @rmdir(public_path('images'));
+            }
+        }
+    })->with([
+        'arquivo inexistente' => 'images/inexistente-teste.png',
+        'diretório' => 'images',
+        'espaços em branco' => '   ',
+        'path traversal' => '../.env',
+        'URL externa' => 'https://example.com/logo.png',
+        'URL sem scheme' => '//example.com/logo.png',
+        'data URI' => 'data:image/png;base64,iVBORw0KGgo=',
+        'caminho absoluto' => '/etc/passwd',
+    ]);
 
     it('sem nome da oficina usa o APP_NAME e sem logo fica sem logo', function () use ($painel) {
         config(['company.name' => null, 'company.logo_path' => null, 'app.name' => 'Sistema Estoque']);
 
-        expect($painel()->getBrandName())->toBe('Sistema Estoque')
-            ->and($painel()->getBrandLogo())->toBeNull();
+        $p = $painel();
+        expect($p->getBrandName())->toBe('Sistema Estoque')
+            ->and($p->getBrandLogo())->toBeNull()
+            ->and($p->getFavicon())->toBeNull();
     });
 
     it('sem FilamentInfoWidget e sem busca global (D15, achado 17)', function () {

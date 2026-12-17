@@ -1,6 +1,6 @@
 <?php
 
-/** Achados da revisão da Fase 3 (docs/revisao-fase-3/agy.md) na tela de OS. */
+/** Regressões da revisão da Fase 3 na tela de OS (DECISOES.md). */
 
 use App\Enums\ServiceOrderStatus;
 use App\Filament\Resources\ServiceOrders\Pages\CreateServiceOrder;
@@ -38,12 +38,13 @@ function osSaidaLancadaEEstornada(ServiceOrder $os, $admin): ServiceOrder
     return $os->fresh();
 }
 
+// operator: o viewer só busca pelo valor inteiro (D20), então o LIKE e o escapeLike se testam com quem busca por trecho.
 describe('busca (achados 8 e 16)', function () {
     it('não divide o termo: série com espaço não casa fragmentos fora de ordem', function () {
         $alvo = osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => 'ABC12345']);
         $distrator = osEntrada(Owner::factory()->create(), $this->admin, ['serialNumber' => '45-123-ABC', 'brand' => 'GLOCK']);
 
-        Livewire::actingAs(osUsuario('viewer'))->test(ListServiceOrders::class)
+        Livewire::actingAs(osUsuario('operator'))->test(ListServiceOrders::class)
             ->searchTable('abc 123 45')
             ->assertCanSeeTableRecords([$alvo])
             ->assertCanNotSeeTableRecords([$distrator]);
@@ -52,7 +53,7 @@ describe('busca (achados 8 e 16)', function () {
     it('% e _ valem como texto, não como curinga', function (string $termo) {
         $os = osEntrada(Owner::factory()->create(['name' => 'João']), $this->admin);
 
-        Livewire::actingAs(osUsuario('viewer'))->test(ListServiceOrders::class)
+        Livewire::actingAs(osUsuario('operator'))->test(ListServiceOrders::class)
             ->searchTable($termo)
             ->assertCanNotSeeTableRecords([$os]);
     })->with(['%', '_', 'ABC_2345', '\\']);

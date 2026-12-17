@@ -54,7 +54,7 @@ class FirearmResource extends Resource
                 TextInput::make('serial_number')->label('Número de série')->required()->maxLength(40)
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) {
                         if (! Documents::isValidSerial(Documents::normalizeSerial((string) $value))) {
-                            $fail('A série aceita só letras, números, ponto, barra e hífen.');
+                            $fail('A série aceita só letras, números, ponto, barra e hífen, com ao menos uma letra ou número.');
                         }
                     }),
                 Select::make('registry_system')->label('Sistema do registro')->options(RegistrySystem::class)->required(),
@@ -86,6 +86,8 @@ class FirearmResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
+            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série: digite inteira)' : null)
             ->splitSearchTerms(false)
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['owner' => fn ($q) => $q->withTrashed()]))
             ->columns([
@@ -97,7 +99,10 @@ class FirearmResource extends Resource
                 TextColumn::make('caliber')->label('Calibre'),
                 TextColumn::make('serial_number')->label('Série')
                     ->state(fn (Firearm $record) => Mask::forCurrentUser('serial_number', $record->serial_number))
-                    ->searchable(query: fn (Builder $query, string $search) => $query->where('serial_number', 'like', '%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%')),
+                    // viewer: só busca exata, senão a busca parcial reconstrói a série mascarada (QA B1).
+                    ->searchable(query: fn (Builder $query, string $search) => Mask::active()
+                        ? $query->where('serial_number', Documents::normalizeSerial($search))
+                        : $query->where('serial_number', 'like', '%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%')),
                 TextColumn::make('owner.name')->label('Proprietário')
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('owner', fn (Builder $q) => $q->withTrashed()->where('name', 'ilike', '%'.Documents::escapeLike(trim($search)).'%'))),
                 IconColumn::make('open_service_order_id')->label('Na oficina')->boolean()

@@ -60,6 +60,30 @@ function entradaRev(): FirearmMovement
 }
 
 describe('estorno (F2-033)', function () {
+    it('estornar a entrada devolve a ficha ao dono da passagem anterior (revisão final do QA)', function () {
+        saidaRev($this->os, $this->operador);
+        $outro = Owner::factory()->create();
+        $dados = $this->os->firearm_snapshot;
+        app(RegisterFirearmEntryAction::class)->execute(new RegisterFirearmEntryData(
+            ownerId: $outro->id, type: FirearmType::Pistola, brand: $dados['brand'], model: 'G2C', caliber: '9MM',
+            serialNumber: $dados['serial_number'], registrySystem: RegistrySystem::Sinarm, registryNumber: 'REG0001',
+            crafNumber: 'CRAF0002', crafValidUntil: null, transitDocType: TransitDocType::GuiaPf,
+            transitDocNumber: 'GUIA0002', transitDocIssuer: 'PF', transitDocValidUntil: null,
+            transitDocArchived: true, serviceRequested: 'Revisão',
+        ), $this->operador);
+        expect(Firearm::sole()->owner_id)->toBe($outro->id);
+
+        estornarRev(FirearmMovement::where('direction', 'in')->where('is_reversal', false)->latest('id')->first(), $this->admin);
+
+        expect(Firearm::sole()->owner_id)->toBe($this->dono->id);
+    });
+
+    it('estornar a primeira entrada mantém o dono da ficha', function () {
+        estornarRev(entradaRev(), $this->admin);
+
+        expect(Firearm::sole()->owner_id)->toBe($this->dono->id);
+    });
+
     it('estorna a entrada: grava out de estorno, OS estornada e arma ausente', function () {
         $estorno = estornarRev(entradaRev(), $this->admin);
 

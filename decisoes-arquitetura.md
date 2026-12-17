@@ -2,7 +2,7 @@
 
 **Data:** 04/12/2026 (v2)
 **Contexto do Projeto:** Sistema web para uma **oficina de armeiro** registrar as **armas de clientes que entram para manutenção e saem de volta ao dono**, com termo de recebimento, termo de entrega, livro de entrada e saída exigido pela Polícia Federal e relatórios para vistoria. Roda **nativo no Windows** (serviços do Windows, sem Linux, WSL ou Docker) no PC da oficina (Windows 11 Home, 16 GB de RAM), com acesso pela rede local.
-**Status:** Arquitetura v2. Substitui a v1 (estoque de produtos por quantidade), guardada em `docs/decisoes-arquitetura-v1.md`.
+**Status:** Arquitetura v2. Substitui a v1 (estoque de produtos por quantidade).
 **Stack Fechada:** PHP 8.4 + Laravel 13 + Filament 5 + PostgreSQL 16 + Apache 2.4 (Apache Lounge), nativo no Windows (`DECISOES.md` D9 e D10)
 **Documentos irmãos:** `DECISOES.md` (decisões de negócio e premissas), `docs/modelo-de-dados.md` (tabelas e migrations), `docs/lgpd.md` (dados pessoais).
 
@@ -24,14 +24,14 @@
 | **3** | Integridade | Actions transacionais com hierarquia única de locks, índice único "uma OS aberta por arma" e estorno compensatório no lugar de exclusão. |
 | **4** | Segurança, Auditoria e LGPD | RBAC (`admin`, `operator`, `viewer`) + Policies, `activity_log` sem dados sensíveis, mascaramento para `viewer`, nada apagado automaticamente. |
 | **5** | Dia a Dia | Termo de recebimento e termo de entrega (A4 + PDF), livro de entrada e saída em PDF, controle manual do lançamento no DPA-BASE e 4 relatórios. |
-| **6** | Windows Nativo e Backups | Apache 2.4 + PHP 8.4 Thread Safe (módulo) + PostgreSQL 16 como serviços do Windows na porta `8080`. Agendador de Tarefas para o `schedule:run` e o backup `pg_dump` em horário comercial, GFS 7/4/3 + 1 anual sem expiração. |
+| **6** | Windows Nativo e Backups | Apache 2.4 + PHP 8.4 Thread Safe (módulo) + PostgreSQL 16 como serviços do Windows, em HTTPS na porta `8443` (a `8080` só redireciona). Agendador de Tarefas para o `schedule:run` e o backup `pg_dump` em horário comercial, GFS 7/4/3 + 1 anual sem expiração. |
 
 ---
 
 ## 1. Ponto 1: Base do Backend e Arquitetura
 
 - **Decisão:** igual à v1, com as versões atualizadas em 05/12/2026 (`DECISOES.md` D10): **PHP 8.4 + Laravel 13** monolítico, **Filament 5** para o painel (proprietários, armas, OS, usuários) e **Blade** para termos, livro e PDFs. Sem API na v1; Sanctum no futuro. Automações futuras (ex.: leitura de documentos) como **serviço Python separado** no mesmo PC, falando com o Laravel por HTTP local.
-**Motivo:** os motivos da seção 1.1 de `docs/decisoes-arquitetura-v1.md` continuam válidos: painel pronto, PHP previsível em execução contínua, pacotes maduros de permissão, auditoria, PDF e planilha.
+**Motivo:** painel pronto, PHP previsível em execução contínua, pacotes maduros de permissão, auditoria, PDF e planilha.
 
 ### 1.1. Camadas
 
@@ -97,7 +97,7 @@ Como toda Action trava a arma antes da OS, duas operações não conseguem trava
 4. Grava o movimento `out` com o **`delivery_snapshot`** (cópia imutável dos dados da entrega), fecha a OS (`status = delivered`, `delivered_*`) e limpa `open_service_order_id`.
 
 ### 3.4. Imutabilidade e estorno (`ReverseFirearmMovementAction`)
-- O livro é imutável em duas camadas: o `FirearmMovementObserver` (`ImmutableRecordException`) e o trigger `BEFORE UPDATE OR DELETE` no PostgreSQL, que barra até SQL direto. Outro trigger impede estornar um estorno. Não existe `DeleteAction` para OS nem para movimentos.
+- O livro é imutável em duas camadas: o `FirearmMovementObserver` (`ImmutableRecordException`) e os triggers `BEFORE UPDATE OR DELETE` e `BEFORE TRUNCATE` no PostgreSQL, que barram até SQL direto. Outro trigger impede estornar um estorno. Não existe `DeleteAction` para OS nem para movimentos.
 - O estorno é feito só pelo `admin`, com motivo de no mínimo 10 caracteres. Cada movimento só pode ser estornado uma vez (`uq_firearm_movements_single_reversal`).
 - **Só se estorna o último movimento da arma** (o de maior `id`). Assim nunca se reabre uma passagem antiga depois que a arma já voltou e saiu de novo.
 - **Estornar entrada** (registrada por engano): exige que a OS ainda seja a OS aberta da arma. Grava um `out` de estorno, a OS passa a `status = reversed` e `open_service_order_id` é limpo.
@@ -148,13 +148,13 @@ Como toda Action trava a arma antes da OS, duas operações não conseguem trava
   - `forceDelete()` fica bloqueado quando há histórico: OS para dono e arma; autoria de qualquer registro para usuário.
   - **Soft delete também fica bloqueado** para arma presente (`open_service_order_id` preenchido) e para dono com OS aberta.
   - Relatórios históricos e a conciliação usam `withTrashed()`.
-- **Sem exclusão:** `service_orders` (editada só pelas ações da seção 3.4: saída, estorno, DPA-BASE e `reference_notes`). **Imutáveis e sem exclusão:** `firearm_movements`, `activity_log`, `firearm_reconciliations`.
+- **Sem exclusão:** `service_orders` (editada só pelas ações da seção 3.4: saída, estorno, DPA-BASE e `reference_notes`). **Imutáveis e sem exclusão:** `firearm_movements`, `firearm_reconciliations` e o `activity_log`, este imutável pela aplicação (sem trigger no banco).
 - **Nada é apagado automaticamente na v1** (prazo mínimo de 5 anos após a devolução; ver `docs/lgpd.md`).
 
 ### 4.4. Endurecimento
 Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcrypt`, `SESSION_LIFETIME=120`, limite de 5 tentativas de login por minuto, CSRF, consultas parametrizadas e `APP_DEBUG=false`.
 
-**Risco aceito na v1 do sistema: HTTP sem TLS na rede local.** O sistema só é acessível pela LAN privada da oficina (firewall só no perfil Rede Privada). A condição é que o Wi-Fi de visitantes fique isolado da rede dos PCs ou não exista; **[confirmar com o cliente]**. Se outros PCs fora do balcão passarem a acessar, ou se o Wi-Fi não puder ser isolado, a evolução é HTTPS no Apache (`mod_ssl`) com certificado interno.
+**HTTPS na rede local:** originalmente aceito em HTTP sem TLS na v1 (D7), o acesso na LAN passou a usar **HTTPS no Apache (`mod_ssl`, porta `8443`) com autoridade certificadora (CA) própria da oficina** instalada como raiz confiável nos PCs da rede, mantendo a `8080` apenas como redirecionamento e o isolamento do Wi-Fi de visitantes (`docs/implantacao.md`, passo 8.2).
 
 ---
 
@@ -177,6 +177,7 @@ Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcr
 ### 5.3. Filtros no Filament
 - **Armas:** busca por série (normalizada), marca, modelo e dono. Filtro "na oficina agora".
 - **Proprietários:** busca por nome, telefone e CPF/CNPJ, com ou sem máscara.
+- **viewer (D15, D20):** série e CPF/CNPJ só pelo valor inteiro; telefone, nunca. O termo buscado não vai para a URL.
 - **OS:** busca por código, série e dono. Filtros por período, status, operador e "pendente no DPA-BASE".
 
 ### 5.4. Os 4 relatórios (CSV/XLSX com `openspout/openspout` em streaming + PDF)
@@ -189,9 +190,9 @@ Igual à v1: `canAccessPanel()` com `is_active && ! trashed()`, `HASH_DRIVER=bcr
 
 ## 6. Ponto 6: Windows Nativo e Estratégia de Backup
 
-> **Mudou em 05/12/2026** (`DECISOES.md` D9): o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente. A versão com Docker e WSL2 está arquivada em [`docs/setup-docker-arquivado/`](docs/setup-docker-arquivado/README.md). Os nomes técnicos `sistema-estoque` e `estoque*` continuam (D4).
+> **Mudou em 05/12/2026** (`DECISOES.md` D9): o sistema roda **nativo no Windows**, sem Linux, WSL ou Docker, por exigência do cliente (a abordagem inicial com Docker e WSL2 foi descartada). Os nomes técnicos `sistema-estoque` e `estoque*` continuam (D4).
 
-- **Decisão:** **Apache 2.4 (Apache Lounge) + PHP 8.4 Thread Safe como módulo do Apache + PostgreSQL 16**, todos como **serviços do Windows** no PC da oficina (Windows 11 Home, 16 GB de RAM), na porta **`8080`**. O `schedule:run` do Laravel e o backup `pg_dump` rodam pelo **Agendador de Tarefas**, sem depender de login. O backup segue a retenção 7/4/3 + 1 anual sem expiração, cifrado antes de ir para a nuvem, com teste mensal de restauração.
+- **Decisão:** **Apache 2.4 (Apache Lounge) + PHP 8.4 Thread Safe como módulo do Apache + PostgreSQL 16**, todos como **serviços do Windows** no PC da oficina (Windows 11 Home, 16 GB de RAM), em HTTPS na porta **`8443`** (a `8080` só redireciona, D36). O `schedule:run` do Laravel e o backup `pg_dump` rodam pelo **Agendador de Tarefas**, sem depender de login. O backup segue a retenção 7/4/3 + 1 anual sem expiração, cifrado antes de ir para a nuvem, com teste mensal de restauração.
 - **Motivo:** exigência do cliente. **Ganhos:**
   - os serviços sobem com o Windows, sem ninguém entrar na conta (com Docker Desktop, só depois do login);
   - não há reserva de 4 GB de RAM para uma VM Linux;
@@ -277,20 +278,21 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    - o serviço **Apache2.4** roda com essa conta, e não como `LocalSystem`: assim, se o PHP for invadido, o invasor não ganha o PC inteiro;
    - o Windows 11 Home não tem o `secpol.msc`. Configurar o logon pela tela: em `services.msc` (Apache2.4 > Logon) e em `taskschd.msc` ao criar cada tarefa. Essas telas dão à conta os direitos "Fazer logon como serviço" e "Fazer logon como trabalho em lotes".
 2. **Permissões NTFS** (com `icacls`, conferidas depois):
-   - Pastas criadas na raiz do `C:\` herdam **Modificar para "Usuários autenticados"**, ou seja, qualquer conta do PC grava ali. Por isso, as pastas abaixo levam `icacls <pasta> /inheritance:r`, assim como as pastas-pai `C:\apps` e `C:\Backups`. A exceção é `C:\Apache24\logs\`, que herda de `C:\Apache24`. `C:\Backups` dá a `Usuários` só Leitura e execução **nesta pasta** (sem `(OI)(CI)`), para o seletor de pastas do Google Drive chegar até `SistemaEstoque`. Depois, cada pasta recebe só as permissões da tabela, sempre com `Administradores` e `SYSTEM` em Controle total.
+   - Pastas criadas na raiz do `C:\` herdam **Modificar para "Usuários autenticados"**, ou seja, qualquer conta do PC grava ali. Por isso, as pastas abaixo levam `icacls <pasta> /inheritance:r`, assim como as pastas-pai `C:\apps` e `C:\Backups`. `C:\Apache24\logs\` também leva `/inheritance:r` (o `access.log` tem a série do relatório 4, D16), para não herdar a leitura de `Usuários` de `C:\Apache24`. `C:\Backups` dá a `Usuários` só Leitura e execução **nesta pasta** (sem `(OI)(CI)`), para o seletor de pastas do Google Drive chegar até `SistemaEstoque`. Depois, cada pasta recebe só as permissões da tabela, sempre com `Administradores` e `SYSTEM` em Controle total.
    - Nunca usar "Negar" para `Usuários`, porque `svc-estoque` também está nesse grupo.
 
    | Pasta | `svc-estoque` | Outras contas (`Usuários`) |
    |---|---|---|
    | `C:\apps\sistema-estoque` | Leitura e execução `(OI)(CI)` | nenhum acesso |
-   | `storage\` e `bootstrap\cache\` | Modificar `(OI)(CI)` | nenhum acesso |
+   | `storage\` | Modificar `(OI)(CI)` | nenhum acesso |
+   | `bootstrap\cache\` | só Leitura e execução (herdada; o administrador gera os caches com `composer install` e `artisan optimize`, e quem escrevesse ali executaria código como administrador) | nenhum acesso |
    | `.env` | Leitura | nenhum acesso |
    | `C:\php84` e `C:\Apache24` | Leitura e execução `(OI)(CI)` (via `Usuários`) | Leitura e execução `(OI)(CI)` (ninguém altera o PHP nem o Apache) |
-   | `C:\Apache24\logs\` | Modificar `(OI)(CI)` (sem isso, o Apache não inicia nem grava `error.log`, `access.log` e `httpd.pid`) | Leitura e execução (herdada) |
+   | `C:\Apache24\logs\` | Modificar `(OI)(CI)` (sem isso, o Apache não inicia nem grava `error.log`, `access.log` e `httpd.pid`) | nenhum acesso (`/inheritance:r`) |
    | `C:\ProgramData\SistemaEstoque\` | Modificar `(OI)(CI)` | nenhum acesso (sem herança, porque `C:\ProgramData` dá Leitura a `Usuários`) |
    | `C:\Backups\SistemaEstoque\` | Modificar `(OI)(CI)` | Leitura `(OI)(CI)`, para o Google Drive ou o OneDrive da conta do balcão enviar os arquivos, que estão cifrados |
 
-   Quem roda `composer`, `artisan migrate` ou faz deploy é o administrador. Depois, conferir que os arquivos novos em `storage\` e `bootstrap\cache\` herdaram as permissões.
+   Quem roda `composer`, `artisan migrate` ou faz deploy é o administrador. Depois, conferir que os arquivos novos em `storage\` herdaram as permissões e que `bootstrap\cache\` segue sem Modificar para a `svc-estoque`.
 3. **Contas de uso diário:**
    - quem usa o PC no balcão entra com uma **conta Padrão**, não Administrador. No Windows Home, o primeiro usuário é administrador por padrão, e um administrador lê o `.env`, o `pgpass.conf` e o `tmp\` mesmo com as permissões acima;
    - ligar a **Criptografia do dispositivo** (Configurações > Privacidade e segurança), se o hardware suportar. Se não suportar, o risco de "PC roubado" fica registrado em `docs/lgpd.md`.
@@ -316,8 +318,8 @@ Pastas fixas, iguais no PC do cliente e no de desenvolvimento:
    - regra de firewall **só no perfil Privado, só para a sub-rede local**, presa ao executável do Apache:
      `New-NetFirewallRule -DisplayName "Sistema Estoque 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Program "C:\Apache24\bin\httpd.exe" -Profile Private -Action Allow`;
    - conferir que a rede da oficina está marcada como **Privada** no Windows. Se estiver como Pública, os outros PCs não acessam;
-   - acesso por `http://<IP-FIXO-SERVIDOR>:8080`;
-   - **HTTP sem TLS é risco aceito** (seção 4.4). A evolução é HTTPS no Apache (`mod_ssl`) com certificado interno.
+   - acesso por `https://<IP-FIXO-SERVIDOR>:8443` (com `http://<IP-FIXO-SERVIDOR>:8080` redirecionando para HTTPS, e regra de firewall equivalente para a porta `8443`);
+   - **HTTPS na rede local** com CA própria da oficina e `mod_ssl`, seguindo `docs/implantacao.md`, passo 8.2 (substitui o antigo risco aceito de HTTP sem TLS da seção 4.4).
 
 ### 6.4. Estratégia de Backup e Teste de Restauração (3-2-1 Adaptada)
 
@@ -405,7 +407,7 @@ Conferir uma vez por mês, junto com o teste de restauração, se há versão no
 - **Laravel e pacotes:**
   - `composer update` só no ambiente de desenvolvimento, com os testes passando;
   - no PC do cliente: `git pull`, `composer install --no-dev`, `php artisan migrate --force` e `php artisan optimize`;
-  - depois, conferir as permissões de `storage\` e `bootstrap\cache\`.
+  - depois, conferir as permissões de `storage\` (Modificar) e `bootstrap\cache\` (só leitura para a `svc-estoque`).
 - Registrar cada atualização (data, de qual versão para qual) em `docs/atualizacoes.md` do repositório.
 
 ---
@@ -433,9 +435,9 @@ sistema-estoque/
 │   └── Policies/             OwnerPolicy, FirearmPolicy, ServiceOrderPolicy, UserPolicy, ActivityPolicy
 ├── config/company.php
 ├── database/seeders/         RolesAndPermissionsSeeder, AdminUserSeeder
-├── deploy/windows/           httpd-sistema-estoque.conf (trecho do httpd.conf), php.ini (diferenças do
+├── deploy/windows/           apache-sistema-estoque.{cliente,portatil}.conf (trecho do httpd.conf), php.ini-ajustes.{cliente,portatil}.ini (diferenças do
 │                             php.ini-production), tarefas do Agendador exportadas em XML
-├── docs/                     modelo-de-dados.md, lgpd.md, decisoes-arquitetura-v1.md, atualizacoes.md
+├── docs/                     modelo-de-dados.md, lgpd.md, implantacao.md, treinamento.md, cartaz-privacidade.md, img/
 ├── decisoes-arquitetura.md
 ├── DECISOES.md
 ├── resources/views/terms/    receipt-term, delivery-term
@@ -485,7 +487,7 @@ As exceções de domínio viram `Notification::make()->danger()` no Filament, se
 - [ ] Criar as pastas da 6.2 (item 0). Depois, instalar nesta máquina, como administrador e com autorização do usuário: Visual C++ Redistributable x64, PostgreSQL 16, PHP 8.4 Thread Safe, Composer, Apache 2.4 (Apache Lounge) e Gpg4win, seguindo a seção 6.2. O Git já está instalado. O ambiente de desenvolvimento usa as mesmas versões e pastas do cliente.
 - [ ] Confirmar com o cliente os itens marcados **[confirmar com o cliente]** em `DECISOES.md` e `docs/lgpd.md`. Nenhum deles bloqueia a Fase 0.
 
-Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes; revisão em `docs/revisao-fase-3/resolucao.md`).
+Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil, `DECISOES.md` D11; o que depende do PC do cliente ficou para a Fase 5). Fase 3 concluída em 09/12/2026 (branch `fase-3`, 605 testes).
 
 ### Fase 0 — Fundação (concluída em 07/12/2026, em ambiente portátil)
 - [ ] Criar o Laravel 13 e o repositório Git em `C:\apps\sistema-estoque` e copiar `decisoes-arquitetura.md`, `DECISOES.md` e `docs/` para dentro dele.
@@ -506,10 +508,9 @@ Estado em 09/12/2026: Fases 0 a 4 concluídas nesta máquina (ambiente portátil
 - [x] Herdado da Fase 2: ação "Restaurar" do `admin` (`DECISOES.md` D13) e `maxLength` igual ao da coluna em todos os campos de formulário.
 - [x] Tema neutro com cor, logo e nome num único ponto de configuração (`DECISOES.md` D14). Permissões por papel, nada apagado de vez e sem busca global (D15).
 - [ ] **Pendência aberta:** identidade visual aguardando a definição do cliente. Não bloqueia a fase.
-- Plano, divisão do trabalho e os 4 critérios de pronto: `docs/fase-3-plano.md`.
 
 ### Fase 4 — Termos, livro e relatórios (concluída em 09/12/2026)
-- [x] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF). Livro em PDF de até 31 dias; CSV com `;`; série na URL do relatório 4 é risco aceito (D16). Revisão em `docs/revisao-fase-4/resolucao.md`.
+- [x] Termos de recebimento e entrega, livro em PDF com páginas numeradas e os 4 relatórios (CSV/XLSX/PDF). Livro em PDF de até 31 dias; CSV com `;`; série na URL do relatório 4 é risco aceito (D16).
 
 ### Fase 5 — Backup e implantação
 - [ ] Aviso ao `admin` quando o backup falha (por exemplo, um widget no painel que lê o `backup.log` e acende quando o último backup tem mais de 1 dia útil).

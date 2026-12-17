@@ -114,7 +114,7 @@ class ServiceOrderResource extends Resource
                 ->options([OwnerDocumentType::Cpf->value => 'CPF', OwnerDocumentType::Cnpj->value => 'CNPJ'])
                 ->default(OwnerDocumentType::Cpf->value),
             // Aceita com máscara (até 18 caracteres); grava só os dígitos, que cabem nos 14 da coluna.
-            TextInput::make('document')->label('CPF ou CNPJ')->required()->maxLength(18)
+            TextInput::make('document')->label('CPF ou CNPJ')->validationAttribute('CPF ou CNPJ')->required()->maxLength(18)
                 ->rules([new CpfCnpj, fn (Get $get) => function (string $attribute, $value, Closure $fail) use ($get) {
                     $digits = Documents::digits($value);
                     if (strlen($digits) !== ($get('document_type') === OwnerDocumentType::Cnpj->value ? 14 : 11)) {
@@ -126,8 +126,9 @@ class ServiceOrderResource extends Resource
             TextInput::make('name')->label('Nome ou razão social')->required()->maxLength(160),
             TextInput::make('responsible_name')->label('Nome do responsável')->maxLength(160)
                 ->visible($isCnpj)->required($isCnpj),
-            TextInput::make('responsible_cpf')->label('CPF do responsável')->maxLength(14)
+            TextInput::make('responsible_cpf')->label('CPF do responsável')->validationAttribute('CPF do responsável')->maxLength(14)
                 ->visible($isCnpj)->required($isCnpj)
+                // CpfCnpj recusa letras e símbolos; a closure exige que seja CPF (não CNPJ).
                 ->rules([new CpfCnpj, fn () => function (string $attribute, $value, Closure $fail) {
                     if (! Documents::isValidCpf(Documents::digits($value))) {
                         $fail('CPF do responsável inválido.');
@@ -286,8 +287,10 @@ class ServiceOrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // viewer: avisa que série e documento só são achados pelo valor inteiro (D20; revisão do agy do QA, item a9).
+            ->searchPlaceholder(fn () => Mask::active() ? 'Buscar (série: digite inteira)' : null)
             ->defaultSort('received_at', 'desc')
-            // Termo inteiro: a série normalizada tira os espaços (busca "abc 123" acha "ABC123").
+            // Termo inteiro: a série normalizada tira os espaços (busca "abc 123" acha "ABC123"; o viewer só acha a série inteira).
             ->splitSearchTerms(false)
             ->columns([
                 TextColumn::make('code')->label('Código')
@@ -302,8 +305,10 @@ class ServiceOrderResource extends Resource
                 TextColumn::make('serial_number')->label('Série')
                     ->state(fn (ServiceOrder $record) => Mask::forCurrentUser('serial_number', $record->firearm_snapshot['serial_number'] ?? null))
                     // Termo normalizado como na gravação (maiúsculas, sem espaços).
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw(
-                        "firearm_snapshot->>'serial_number' like ?", ['%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%'])),
+                    // viewer: só busca exata, senão a busca parcial reconstrói a série mascarada (QA B1).
+                    ->searchable(query: fn (Builder $query, string $search) => Mask::active()
+                        ? $query->whereRaw("firearm_snapshot->>'serial_number' = ?", [Documents::normalizeSerial($search)])
+                        : $query->whereRaw("firearm_snapshot->>'serial_number' like ?", ['%'.Documents::escapeLike(Documents::normalizeSerial($search)).'%'])),
                 TextColumn::make('creator.name')->label('Operador'),
             ])
             ->filters([
@@ -316,8 +321,15 @@ class ServiceOrderResource extends Resource
                         ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('received_at', '<=', $date))),
                 SelectFilter::make('status')->label('Situação')->options(ServiceOrderStatus::class),
-                // Operador arquivado continua na lista: a relação creator já usa withTrashed().
-                SelectFilter::make('created_by')->label('Operador')->relationship('creator', 'name'),
+                // Só usuários que criaram ao menos uma OS (evita expor admins, contas sem OS e pedidos de acesso);
+                // a relação creator já usa withTrashed(), mantendo ex-operadores arquivados no histórico.
+                SelectFilter::make('created_by')
+                    ->label('Operador')
+                    ->relationship(
+                        'creator',
+                        'name',
+                        modifyQueryUsing: fn (Builder $query) => $query->whereIn('users.id', ServiceOrder::select('created_by')),
+                    ),
                 // As 3 regras da arquitetura 5.2 (mesmo predicado do idx_service_orders_dpa_pending).
                 Filter::make('dpa_base_pending')->label('Pendente no DPA-BASE')->toggle()
                     ->query(fn (Builder $query) => $query->where(fn (Builder $q) => $q

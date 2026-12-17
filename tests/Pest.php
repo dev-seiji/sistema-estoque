@@ -1,6 +1,9 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use Filament\Auth\Pages\Login;
+use Livewire\Features\SupportTesting\Testable;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /*
@@ -15,36 +18,19 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', 'Browser');
 
-/*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
-*/
-
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+/**
+ * Login pela tela com o 2FA do UserFactory: se o painel pedir o código, responde com o código do momento.
+ */
+function loginComCodigo(string $email, string $senha): Testable
 {
-    // ..
+    $tela = Livewire\Livewire::test(Login::class)->fillForm(['email' => $email, 'password' => $senha])->call('authenticate');
+
+    if (filled($tela->get('userUndertakingMultiFactorAuthentication'))) {
+        $segredo = User::where('email', $email)->first()->app_authentication_secret;
+        $tela->fillForm(['multiFactor' => ['app' => ['code' => (new Google2FA)->getCurrentOtp($segredo)]]])->call('authenticate');
+    }
+
+    return $tela;
 }

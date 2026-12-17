@@ -35,12 +35,12 @@ it('cria os índices parciais', function () {
     }
 });
 
-it('cria os 2 triggers do livro', function () {
+it('cria os triggers do livro (o de TRUNCATE veio no QA)', function () {
     $triggers = collect(DB::select(
         "SELECT tgname FROM pg_trigger WHERE tgrelid = 'firearm_movements'::regclass AND NOT tgisinternal"
     ))->pluck('tgname');
 
-    expect($triggers)->toContain('trg_firearm_movements_immutable', 'trg_firearm_movements_reversal_target');
+    expect($triggers)->toContain('trg_firearm_movements_immutable', 'trg_firearm_movements_reversal_target', 'trg_firearm_movements_no_truncate');
 });
 
 it('usa ON DELETE RESTRICT em todas as FKs, inclusive as dos pacotes', function () {

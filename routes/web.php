@@ -3,10 +3,16 @@
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\TermController;
 use Illuminate\Support\Facades\Route;
+use Livewire\Mechanisms\HandleRequests\EndpointResolver;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// O sistema é só o painel: o endereço puro (http://<IP>:8080) leva direto a ele.
+Route::redirect('/', '/admin');
+
+// Módulos JS/CSS de componente do Livewire: nenhum componente do sistema ou do Filament tem. As rotas do pacote rodam
+// sem middleware e instanciam o componente que a URL nomeia; estas, com a mesma URI e registradas depois, as substituem.
+foreach ([EndpointResolver::componentJsPath(), EndpointResolver::componentCssPath(), EndpointResolver::componentGlobalCssPath()] as $uri) {
+    Route::get($uri, fn () => abort(404))->withoutMiddleware('web');
+}
 
 // Documentos fora do painel (decisoes-arquitetura.md 5.1 e 5.4). Permissão: Gates em AppServiceProvider.
 Route::middleware(['auth', 'auth.session', 'active'])->group(function () {

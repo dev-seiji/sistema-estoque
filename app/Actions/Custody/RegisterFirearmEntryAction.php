@@ -36,6 +36,7 @@ final readonly class RegisterFirearmEntryAction
                 $firearm = Firearm::withTrashed()
                     ->where('brand', $brand)
                     ->where('serial_number', $serial)
+                    ->orderByDesc('deleted_at') // NULL primeiro no PostgreSQL: a ficha ativa ganha da arquivada (QA A2).
                     ->lockForUpdate()
                     ->first();
 
@@ -61,6 +62,16 @@ final readonly class RegisterFirearmEntryAction
 
                 if ($firearm->open_service_order_id !== null) {
                     throw new FirearmAlreadyPresentException;
+                }
+
+                // Confere o dono de novo, travado: pode ter sido arquivado depois do validate() (QA A4).
+                // FOR SHARE: barra o arquivamento (UPDATE) sem conflitar com o FOR KEY SHARE que a FK de firearms
+                // já pôs no dono, nem com outra entrada do mesmo dono; FOR UPDATE aqui dava deadlock (revisão do QA).
+                $owner = Owner::whereKey($owner->id)->sharedLock()->first();
+                if ($owner === null || ! $owner->is_active) {
+                    throw ValidationException::withMessages([
+                        'owner_id' => 'O proprietário precisa estar cadastrado, ativo e não arquivado.',
+                    ]);
                 }
 
                 if ((int) $firearm->owner_id !== $owner->id) {
@@ -123,7 +134,7 @@ final readonly class RegisterFirearmEntryAction
         }
 
         if (! Documents::isValidSerial($serial)) {
-            $errors['serial_number'] = 'Número de série vazio ou inválido: use só letras, números, ponto, barra e hífen. Arma sem série legível não pode ser cadastrada.';
+            $errors['serial_number'] = 'Número de série vazio ou inválido: use letras, números, ponto, barra e hífen, com ao menos uma letra ou número. Arma sem série legível não pode ser cadastrada.';
         }
 
         $required = [

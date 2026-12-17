@@ -4,6 +4,7 @@ use App\Models\Firearm;
 use App\Models\Owner;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -11,16 +12,19 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 describe('acesso ao painel', function () {
-    it('libera só usuário ativo e não arquivado', function () {
+    it('libera só usuário ativo, não arquivado e com papel', function () {
+        $this->seed(RolesAndPermissionsSeeder::class);
         $painel = Filament::getPanel('admin');
-        $ativo = User::factory()->create();
+        $ativo = User::factory()->create()->assignRole('viewer');
+        $semPapel = User::factory()->create(); // D22: ativo sem papel não entra
         $inativo = User::factory()->create(['is_active' => false]);
         $arquivado = User::factory()->create();
         $arquivado->delete();
 
         expect($ativo->canAccessPanel($painel))->toBeTrue()
             ->and($inativo->canAccessPanel($painel))->toBeFalse()
-            ->and($arquivado->canAccessPanel($painel))->toBeFalse();
+            ->and($arquivado->canAccessPanel($painel))->toBeFalse()
+            ->and($semPapel->canAccessPanel($painel))->toBeFalse();
     });
 });
 

@@ -1,0 +1,143 @@
+/*
+ * Visual modelo A, preto fosco (DECISOES.md D24). CSS simples, sem Vite.
+ * Fica na camada "components" do Filament: assim os estados de foco, erro e
+ * desativado do Filament (seletores mais fortes) continuam valendo.
+ * Classes fi-* conferidas no Filament 5.12; revisar ao atualizar o Filament.
+ */
+@layer components {
+    .fi-body {
+        color: #fafafa;
+    }
+
+    /* Topo e menu na cor do fundo (#0a0a0a = gray-950 do Neutral), sem borda. */
+    .fi-topbar,
+    .fi-body-has-topbar .fi-sidebar-header {
+        background-color: #0a0a0a;
+        box-shadow: none;
+    }
+
+    /* Marca: logo com o nome ao lado (D26); no login, logo grande com o nome embaixo. */
+    .fi-logo:has(.painel-marca-logo) {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .painel-marca-logo {
+        height: 100%;
+        width: auto;
+        border-radius: 22%;
+    }
+
+    .fi-simple-header .fi-logo:has(.painel-marca-logo) {
+        height: auto !important; /* o Filament põe a altura inline */
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .fi-simple-header .painel-marca-logo {
+        height: 9rem;
+        max-width: 100%;
+        object-fit: contain; /* logo larga no celular encolhe sem achatar */
+    }
+
+        /* Área de conteúdo separada do menu. */
+    .fi-main-ctn {
+        background-color: #111111;
+        border-radius: 22px;
+        margin: 0 0.75rem 0.75rem;
+    }
+
+    .fi-body.fi-body-has-sidebar-collapsible-on-desktop .fi-main-ctn {
+        min-height: calc(100dvh - var(--topbar-height) - 0.75rem);
+    }
+
+    /* Cartões e seções: #171717 (gray-900), sem borda. */
+    .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+    .fi-ta-ctn,
+    .fi-wi-stats-overview-stat,
+    .fi-simple-main {
+        border-radius: 18px;
+        box-shadow: none;
+    }
+
+    .fi-ta-table > *,
+    .fi-ta-table > * > tr {
+        border-color: #262626;
+    }
+
+    /* Campos. */
+    .fi-input-wrp {
+        background-color: #1f1f1f;
+        border-radius: 12px;
+        --tw-ring-color: #404040;
+    }
+
+    input.fi-input::placeholder,
+    .fi-fo-textarea textarea::placeholder {
+        color: #a3a3a3;
+    }
+
+    .fi-btn {
+        border-radius: 12px;
+    }
+
+    /* Item ativo do menu. */
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        background-color: #1f1f1f;
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+        color: #fafafa;
+    }
+
+    /* Etiquetas: pílula cinza; a cor da situação fica só na bolinha. */
+    .fi-ta-text-has-badges .fi-badge,
+    .fi-in-text-has-badges .fi-badge {
+        background-color: #1f1f1f;
+        color: #e5e5e5;
+        border-radius: 9999px;
+        --tw-ring-color: #262626;
+    }
+
+    .fi-ta-text-has-badges .fi-badge::before,
+    .fi-in-text-has-badges .fi-badge::before {
+        content: '';
+        flex-shrink: 0;
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background-color: var(--gray-500);
+    }
+
+    .fi-ta-text-has-badges .fi-badge.fi-color::before,
+    .fi-in-text-has-badges .fi-badge.fi-color::before {
+        background-color: var(--color-300);
+    }
+}
+
+/*
+ * A cor do botão vem de classes dark:fi-bg-color-* na camada "utilities" do
+ * Filament, que vence a "components"; por isso esta regra fica em "utilities".
+ */
+@layer utilities {
+    .fi-btn.fi-color-primary:not(.fi-outlined) {
+        --dark-bg: #fafafa;
+        --dark-hover-bg: #e5e5e5;
+        --dark-text: #0a0a0a;
+        --dark-hover-text: #0a0a0a;
+    }
+
+    /* Chave ligada branca com a bolinha preta: em cinza ela parecia desligada. */
+    .fi-toggle.fi-toggle-on.fi-color-primary {
+        --dark-bg: #fafafa;
+    }
+
+    .fi-toggle.fi-toggle-on.fi-color-primary > :first-child {
+        background-color: #0a0a0a;
+    }
+}
