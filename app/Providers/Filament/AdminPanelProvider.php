@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Register;
 use App\Http\Middleware\Authenticate;
 use App\Support\CompanyLogo;
@@ -40,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->registration(Register::class)
             // 2FA por app autenticador, obrigatório para todos: o Filament avalia isRequired ao registrar as rotas,
             // sem usuário, então não dá para exigir só do admin. Cada um cadastra em "Perfil".
-            ->profile()
+            ->profile(EditProfile::class)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
             ->strictAuthorization()
             ->globalSearch(false)

@@ -15,6 +15,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
 use Throwable;
 
@@ -41,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // D31: senha mínima de 12 também onde o Filament usa Password::default() (tela Perfil).
+        Password::defaults(fn () => Password::min(12));
+
         // O model do activity_log fica no vendor: a descoberta automática não acha a policy (F3-057).
         Gate::policy(Activity::class, ActivityPolicy::class);
 
