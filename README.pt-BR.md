@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Pest-4-334155?style=flat-square&labelColor=0f172a" alt="Pest 4">
 </p>
 
-<p align="center"><a href="README.md">🇺🇸 English</a> · 🇧🇷 Português</p>
+<p align="center"><a href="README.md"><img src="docs/img/flag-us.png" height="14" alt=""> English</a> · <img src="docs/img/flag-br.png" height="14" alt=""> Português</p>
 
 <p align="center"><b><a href="#por-que-foi-feito-assim">Por que foi feito assim</a> &nbsp;|&nbsp; <a href="#telas">Telas</a> &nbsp;|&nbsp; <a href="#funcionalidades">Funcionalidades</a> &nbsp;|&nbsp; <a href="#como-começar">Como começar</a> &nbsp;|&nbsp; <a href="#como-usar-na-sua-oficina">Como usar na sua oficina</a> &nbsp;|&nbsp; <a href="#privacidade">Privacidade</a> &nbsp;|&nbsp; <a href="#licença">Licença</a></b></p>
 

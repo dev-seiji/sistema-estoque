@@ -89,7 +89,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Desmontagem completa, limpeza ultrassônica, lubrificação e aferição de mira.',
                 deliveredToName: $owners['eduardo']->name,
                 deliveredToDocument: $owners['eduardo']->document,
-                deliveredToIdDoc: 'RG 34.812.905-1 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.001-0 SSP/SP',
                 returnTransitDocNumber: 'GT-PF-88940',
                 returnTransitDocValidUntil: $today->subDays(30),
             ));
@@ -120,7 +120,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Ajuste de sincronismo do tambor, troca da mola real e teste funcional em bancada.',
                 deliveredToName: $owners['patricia']->name,
                 deliveredToDocument: $owners['patricia']->document,
-                deliveredToIdDoc: 'RG 41.209.634-8 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.002-0 SSP/SP',
                 returnTransitDocNumber: null,
                 returnTransitDocValidUntil: null,
             ));
@@ -173,7 +173,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Troca da mola recuperadora, limpeza do percussor e conferência de ciclagem.',
                 deliveredToName: $owners['clube']->responsible_name,
                 deliveredToDocument: $owners['clube']->responsible_cpf,
-                deliveredToIdDoc: 'RG 29.418.732-5 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.003-0 SSP/SP',
                 returnTransitDocNumber: 'GT-EB-31102',
                 returnTransitDocValidUntil: $today->addMonths(4),
             ));
@@ -184,7 +184,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Instalação e alinhamento de trilho Picatinny, limpeza geral e lubrificação.',
                 deliveredToName: $owners['ricardo']->name,
                 deliveredToDocument: $owners['ricardo']->document,
-                deliveredToIdDoc: 'CNH 05849123701 DETRAN/SP',
+                deliveredToIdDoc: 'CNH 00000000001 DETRAN/SP',
                 returnTransitDocNumber: 'GT-EB-31520',
                 returnTransitDocValidUntil: $today->addMonths(5),
             ));
@@ -237,7 +237,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Polimento técnico da rampa de alimentação, revisão do extrator e teste com munição inerte.',
                 deliveredToName: $owners['juliana']->name,
                 deliveredToDocument: $owners['juliana']->document,
-                deliveredToIdDoc: 'RG 45.731.209-4 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.004-0 SSP/SP',
                 returnTransitDocNumber: 'GT-PF-90488',
                 returnTransitDocValidUntil: $today->addDays(45),
             ));
@@ -269,7 +269,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Substituição dos dois percussores, ajuste da trava da báscula e lubrificação.',
                 deliveredToName: $owners['andre']->name,
                 deliveredToDocument: $owners['andre']->document,
-                deliveredToIdDoc: 'RG 38.904.115-2 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.005-0 SSP/SP',
                 returnTransitDocNumber: 'GT-EB-32601',
                 returnTransitDocValidUntil: $today->addMonths(6),
             ));
@@ -322,7 +322,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Limpeza completa, troca da alavanca de manejo e inspeção do extrator.',
                 deliveredToName: $owners['clube']->responsible_name,
                 deliveredToDocument: $owners['clube']->responsible_cpf,
-                deliveredToIdDoc: 'RG 29.418.732-5 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.003-0 SSP/SP',
                 returnTransitDocNumber: 'GT-EB-32880',
                 returnTransitDocValidUntil: $today->addMonths(6),
             ));
@@ -361,7 +361,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Calibragem do eixo central, ajuste de folga do tambor e limpeza geral.',
                 deliveredToName: $owners['eduardo']->name,
                 deliveredToDocument: $owners['eduardo']->document,
-                deliveredToIdDoc: 'RG 34.812.905-1 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.001-0 SSP/SP',
                 returnTransitDocNumber: 'GT-EB-33012',
                 returnTransitDocValidUntil: $today->addMonths(4),
             ));
@@ -452,7 +452,7 @@ class DemoSeeder extends Seeder
                 servicePerformed: 'Instalação e colimação das miras de trítio e regulagem do conjunto de gatilho.',
                 deliveredToName: $owners['eduardo']->name,
                 deliveredToDocument: $owners['eduardo']->document,
-                deliveredToIdDoc: 'RG 34.812.905-1 SSP/SP',
+                deliveredToIdDoc: 'RG 00.000.001-0 SSP/SP',
                 returnTransitDocNumber: 'GT-PF-91915',
                 returnTransitDocValidUntil: $today->addDays(30),
             ));
@@ -575,9 +575,9 @@ class DemoSeeder extends Seeder
         return [
             'eduardo' => Owner::create([
                 'document_type' => OwnerDocumentType::Cpf,
-                'document' => '24781390579',
+                'document' => '52998224725',
                 'name' => 'Eduardo Nogueira Campos',
-                'phone' => '11991423810',
+                'phone' => '11900000001',
                 'email' => 'eduardo.campos@exemplo.test',
                 'address_street' => 'Rua das Acácias',
                 'address_number' => '245',
@@ -590,9 +590,9 @@ class DemoSeeder extends Seeder
             ]),
             'patricia' => Owner::create([
                 'document_type' => OwnerDocumentType::Cpf,
-                'document' => '38519264719',
+                'document' => '11144477735',
                 'name' => 'Patrícia Helena Duarte',
-                'phone' => '11982547120',
+                'phone' => '11900000002',
                 'email' => 'patricia.duarte@exemplo.test',
                 'address_street' => 'Rua dos Pinheiros',
                 'address_number' => '810',
@@ -606,9 +606,9 @@ class DemoSeeder extends Seeder
             ]),
             'ricardo' => Owner::create([
                 'document_type' => OwnerDocumentType::Cpf,
-                'document' => '49172638591',
+                'document' => '12345678909',
                 'name' => 'Ricardo Vasconcelos Moura',
-                'phone' => '11973651940',
+                'phone' => '11900000003',
                 'email' => 'ricardo.moura@exemplo.test',
                 'address_street' => 'Alameda Rio Negro',
                 'address_number' => '503',
@@ -621,9 +621,9 @@ class DemoSeeder extends Seeder
             ]),
             'juliana' => Owner::create([
                 'document_type' => OwnerDocumentType::Cpf,
-                'document' => '61483925005',
+                'document' => '39053344705',
                 'name' => 'Juliana Teixeira Prado',
-                'phone' => '11964782055',
+                'phone' => '11900000004',
                 'email' => 'juliana.prado@exemplo.test',
                 'address_street' => 'Avenida Dom Pedro II',
                 'address_number' => '1140',
@@ -636,9 +636,9 @@ class DemoSeeder extends Seeder
             ]),
             'andre' => Owner::create([
                 'document_type' => OwnerDocumentType::Cpf,
-                'document' => '73826194519',
+                'document' => '16899535009',
                 'name' => 'André Luiz Barbosa',
-                'phone' => '11995814392',
+                'phone' => '11900000005',
                 'email' => 'andre.barbosa@exemplo.test',
                 'address_street' => 'Rua Bela Cintra',
                 'address_number' => '1420',
@@ -651,11 +651,11 @@ class DemoSeeder extends Seeder
             ]),
             'clube' => Owner::create([
                 'document_type' => OwnerDocumentType::Cnpj,
-                'document' => '42819635000165',
+                'document' => '11222333000181',
                 'name' => 'Clube de Tiro Horizonte Ltda.',
                 'responsible_name' => 'Sérgio Augusto Ferreira',
-                'responsible_cpf' => '85294716364',
-                'phone' => '1132849100',
+                'responsible_cpf' => '86288366757',
+                'phone' => '1110000001',
                 'email' => 'contato@clubehorizonte.exemplo.test',
                 'address_street' => 'Estrada da Aldeia',
                 'address_number' => '1850',
