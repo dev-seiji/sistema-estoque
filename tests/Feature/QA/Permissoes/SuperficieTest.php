@@ -38,3 +38,7 @@ it('rotas de módulo JS/CSS do Livewire respondem 404 sem procurar componente pe
 
     expect($procurados)->toBe([]);
 });
+
+it('rota pública de health check /up está desabilitada (F104)', function () {
+    $this->get('/up')->assertNotFound();
+});
