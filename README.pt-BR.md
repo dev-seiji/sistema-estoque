@@ -6,10 +6,17 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-334155?style=flat-square&labelColor=0f172a" alt="Windows 11">
-  <img src="https://img.shields.io/badge/PHP-8.4-334155?style=flat-square&logo=php&logoColor=white&labelColor=0f172a" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Laravel-13-334155?style=flat-square&logo=laravel&logoColor=white&labelColor=0f172a" alt="Laravel 13">
   <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square&labelColor=0f172a" alt="licença MIT">
   <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E?style=flat-square&labelColor=0f172a" alt="Feito com o Claude Code">
+  <img src="https://img.shields.io/badge/projeto-portf%C3%B3lio-334155?style=flat-square&labelColor=0f172a" alt="Projeto de portfólio">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-8.4-334155?style=flat-square&labelColor=0f172a&logo=php&logoColor=white" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/Laravel-13-334155?style=flat-square&labelColor=0f172a&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Filament-5-334155?style=flat-square&labelColor=0f172a" alt="Filament 5">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-334155?style=flat-square&labelColor=0f172a&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/Pest-4-334155?style=flat-square&labelColor=0f172a" alt="Pest 4">
 </p>
 
 <p align="center"><a href="README.md">🇺🇸 English</a> · 🇧🇷 Português</p>
