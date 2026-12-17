@@ -278,7 +278,8 @@ QUEUE_CONNECTION=sync
 BACKUP_LOG_PATH=C:\ProgramData\SistemaEstoque\logs\backup.log
 
 COMPANY_NAME="<nome da oficina>"
-COMPANY_CNPJ=<só números>
+# Impresso nos documentos exatamente como informado abaixo (com pontuação).
+COMPANY_CNPJ="<CNPJ formatado, ex.: 00.000.000/0001-00>"
 COMPANY_ADDRESS="<endereço completo>"
 COMPANY_PHONE=<só números>
 COMPANY_GUNSMITH_NAME="<armeiro responsável>"
@@ -409,7 +410,7 @@ Start-Service Apache2.4
 **Pronto:**
 - `Get-CimInstance Win32_Service -Filter "Name='Apache2.4' or Name='postgresql-x64-16'" | Select-Object Name, StartName, StartMode, State` mostra o Apache com `.\svc-estoque`, os dois `Auto` e `Running`;
 - `sc.exe qfailure Apache2.4` e `sc.exe qfailure postgresql-x64-16` mostram `REINICIAR` (`RESTART` no Windows em inglês);
-- `(Invoke-WebRequest http://localhost:8080/admin/login -UseBasicParsing).StatusCode` é `200`, e o login do admin funciona no navegador, com o tema carregado;
+- `(Invoke-WebRequest http://localhost:8080/admin/login -UseBasicParsing).StatusCode` é `200`, e o login do admin funciona no navegador, com o tema carregado; no primeiro acesso o painel pede o cadastro da **verificação em dois passos (2FA)** em app autenticador (D31/D39) — escanear o QR code e guardar os códigos de recuperação no cofre do dono;
 - extensões **no Apache**: `Set-Content C:\apps\sistema-estoque\public\info-temp.php '<?php phpinfo();'`, abrir `http://localhost:8080/info-temp.php`, conferir `pdo_pgsql`, `intl`, `mbstring` e `Thread Safety enabled`, e **apagar logo**: `Remove-Item C:\apps\sistema-estoque\public\info-temp.php`;
 - `C:\Apache24\logs\error.log` sem erros de permissão ou de DLL;
 - `curl.exe -s -o NUL -w "%{http_code}" -X TRACE http://localhost:8080/` mostra `405` (`TraceEnable Off`).
@@ -763,7 +764,7 @@ Conferir com o cliente que o Wi-Fi de visitantes está isolado da rede dos PCs (
 
 ### 14.1. Um login por pessoa (F5-029)
 
-No painel, como `admin`: **Usuários > Novo usuário**, um para cada pessoa, com o papel combinado (`admin`, `operator` ou `viewer`). Login individual, nunca compartilhado (o DPA-BASE também exige). A própria pessoa digita a senha.
+No painel, como `admin`: **Usuários > Novo usuário**, um para cada pessoa, com o papel combinado (`admin`, `operator` ou `viewer`). Login individual, nunca compartilhado (o DPA-BASE também exige). A própria pessoa digita a senha (mínimo 12 caracteres, D31). No primeiro acesso, o sistema exige o cadastro da **verificação em dois passos (2FA)** em app autenticador — inclusive para abrir termos e relatórios (D31/D39) — e gera códigos de recuperação que a pessoa deve guardar em local seguro. Se alguém perder o celular e os códigos, o `admin` usa **"Desligar verificação em dois passos"** na ficha do usuário.
 
 Quem usar o **"Não tem login? Faça aqui"** do login chega em Usuários como conta **desativada e sem papel** (D22): o admin confirma a pessoa, marca "Ativo", escolhe o papel e define a senha. Não há "Esqueci a senha" (D23): quem esquecer pede ao admin, que troca a senha em Usuários.
 
